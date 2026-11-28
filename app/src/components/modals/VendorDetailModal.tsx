@@ -12,6 +12,7 @@ import { getErrorMessage } from "@/lib/toastError";
 import { VENDOR_DETAIL_FIELDS } from "@/lib/vendorPatch";
 import { MAX_LEAD_TIME_DAYS } from "@/lib/vendorLeadTime";
 import type { VendorAliasRow } from "@/lib/vendors/vendorMergeShared";
+import { EdiIdentityFields } from "@/components/edi/EdiIdentityFields";
 
 export default function VendorDetailModal({
   vendor,
@@ -60,6 +61,10 @@ export default function VendorDetailModal({
       dropShips: form.dropShips === true,
       // Whether its items take customers' trade tiers (GAP-06 part C); on unless turned off.
       allowTradeDiscount: form.allowTradeDiscount !== false,
+      // EDI (docs/domains/edi.md): both parts or neither; the server checks.
+      ediQualifier: form.ediQualifier || null,
+      ediId: form.ediId || null,
+      ediLive: form.ediLive === true,
     };
     for (const field of VENDOR_DETAIL_FIELDS) body[field] = form[field] ?? null;
     const res = await fetch(`/api/vendors/${vendor.id}`, {
@@ -221,6 +226,41 @@ export default function VendorDetailModal({
           confirms one. Turn trade discounts off for a vendor whose items a trade customer&apos;s
           tier must not discount, such as one that sets its own minimum price.
         </p>
+
+        {/* EDI (docs/domains/edi.md): how this vendor's system is addressed. */}
+        <div className="mt-4 space-y-3 border-t border-brand-gray/20 pt-4">
+          <h3 className="text-sm font-semibold text-brand-blue">EDI</h3>
+          <EdiIdentityFields
+            idPrefix={`vendor-${vendor.id}-edi`}
+            disabled={!editing}
+            value={
+              form.ediQualifier || form.ediId
+                ? { qualifier: form.ediQualifier ?? "", id: form.ediId ?? "" }
+                : null
+            }
+            onChange={(identity) =>
+              setForm({
+                ...form,
+                ediQualifier: identity?.qualifier ?? null,
+                ediId: identity?.id ?? null,
+              })
+            }
+          />
+          <label className="flex items-center gap-3 text-sm text-brand-gray">
+            <input
+              type="checkbox"
+              disabled={!editing}
+              checked={form.ediLive === true}
+              onChange={(e) => setForm({ ...form, ediLive: e.target.checked })}
+            />
+            <span>Live: its EDI files are real orders</span>
+          </label>
+          <p className="text-xs text-brand-gray">
+            The id this vendor gave you for EDI, if it trades that way. While Live is off, every
+            file written for it is marked as a test file, which is what a vendor&apos;s test cycle
+            asks for. Your own id is in Admin → Settings.
+          </p>
+        </div>
 
         {editing ? (
           <div className="mt-4 flex justify-end">

@@ -67,6 +67,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
     screens: ["/app/admin/setup/trade-tiers"],
   },
   {
+    slug: "sending-a-purchase-order",
+    title: "Sending a purchase order to a vendor",
+    summary:
+      "Print or email a purchase order, record the vendor's acknowledgment, and trade both as EDI files with a vendor that works that way.",
+    screens: ["/app/purchasing/orders/[id]"],
+  },
+  {
     slug: "card-readers",
     title: "Card readers",
     summary:

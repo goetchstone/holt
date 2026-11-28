@@ -107,6 +107,11 @@ export const SEED_COVERAGE: Record<string, SeedCoverageEntry> = {
       "a reader is a device registered on the store's own card processor account; a seeded row would name one that does not exist there, and the register would send card payments to nothing",
   },
   Category: { status: "seeded" },
+  EdiDocument: {
+    status: "skipped",
+    reason:
+      "a file exchanged with a real vendor's system, written when a buyer writes a purchase order as an EDI file or reads a vendor's back in (lib/edi/ediDocuments.ts); the demo's vendors are invented and trade no files",
+  },
   Collection: { status: "todo", tranche: "catalog-depth" },
   CommissionPayout: { status: "seeded" },
   CommissionPayoutEdit: { status: "todo", tranche: "commission-completeness" },

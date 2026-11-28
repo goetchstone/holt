@@ -39,6 +39,7 @@ import { cipherKeyProblem, normalizeCipherKey } from "@/lib/labels/costCode";
 import { IDLE_LOGOFF_RULE, isIdleLogoffMinutes } from "@/lib/auth/idleLogoff";
 import { QUOTE_HOLD_RULE, isQuoteHoldMaxDays } from "@/lib/sales/quoteHoldsShared";
 import { splitPercentProblem } from "@/lib/commissionSplit";
+import { parseEdiIdentity } from "@/lib/edi/ediShared";
 
 const THEME_KEYS = Object.keys(DEFAULT_THEME) as ThemeKey[];
 
@@ -596,6 +597,18 @@ function parseIdleLogoff(body: Body, data: SettingsData): ParseError {
   return null;
 }
 
+// The store's own EDI identity (lib/edi/ediShared.ts): the kind of id and the
+// id itself, both or neither. Read only when the request names one of them;
+// both empty clears it, and no EDI file is written until it is set again.
+function parseEdiIdentitySetting(body: Body, data: SettingsData): ParseError {
+  if (body.ediQualifier === undefined && body.ediId === undefined) return null;
+  const parsed = parseEdiIdentity(body.ediQualifier ?? null, body.ediId ?? null);
+  if (!parsed.ok) return { error: parsed.error };
+  data.ediQualifier = parsed.identity?.qualifier ?? null;
+  data.ediId = parsed.identity?.id ?? null;
+  return null;
+}
+
 // How the store prices (GAP-06, lib/pricing/markup.ts and rounding.ts): the
 // store-wide markup, whether the vendor's or the category's markup wins, how
 // a computed retail is rounded, and whether a trade tier applies to a sale
@@ -702,6 +715,7 @@ const SETTINGS_PARSERS = [
   parseQuoteHoldMaxDays,
   parseLandedCostSplit,
   parseIdleLogoff,
+  parseEdiIdentitySetting,
   parsePricing,
   parseAcknowledgements,
 ];

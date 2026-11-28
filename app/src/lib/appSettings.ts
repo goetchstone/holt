@@ -18,6 +18,7 @@ import { isValidTimeZone } from "@/lib/reports/businessDay";
 import type { Branding } from "@/lib/branding";
 import { parseBookingConfig, BOOKING_DEFAULTS, type BookingConfig } from "@/lib/booking/config";
 import { parsePrefix } from "@/lib/numberingPrefix";
+import { parseEdiIdentity, type EdiParty } from "@/lib/edi/ediShared";
 import { isLandedCostSplit, type LandedCostSplit } from "@/lib/purchasing/landedCostShared";
 import { IDLE_LOGOFF_DEFAULT_MINUTES, isIdleLogoffMinutes } from "@/lib/auth/idleLogoff";
 import { QUOTE_HOLD_DEFAULT_MAX_DAYS, isQuoteHoldMaxDays } from "@/lib/sales/quoteHoldsShared";
@@ -138,6 +139,10 @@ export interface ResolvedAppSettings {
   orderNumberPrefix: string | null;
   /** The prefix set for generated barcodes, or null. As above. */
   barcodePrefix: string | null;
+  /** The store's own EDI identity, as vendors address it in an X12 file's
+   *  header (docs/domains/edi.md); null until it is set, and no EDI file is
+   *  written without it. */
+  ediIdentity: EdiParty | null;
   /** resolveTaxRate.ts's last-resort tax district; null = unset, and a sale
    *  whose store has no district of its own is then charged 0% tax. */
   defaultTaxDistrictId: number | null;
@@ -233,6 +238,7 @@ export const DEFAULT_APP_SETTINGS: ResolvedAppSettings = {
   portalTokenTtlHours: null,
   orderNumberPrefix: null,
   barcodePrefix: null,
+  ediIdentity: null,
   defaultTaxDistrictId: null,
   deliveryFeeTaxGroupId: null,
   discountLimitPercent: 0,
@@ -280,6 +286,8 @@ interface AppSettingsRow {
   portalTokenTtlHours?: number | null;
   orderNumberPrefix?: string | null;
   barcodePrefix?: string | null;
+  ediQualifier?: string | null;
+  ediId?: string | null;
   defaultTaxDistrictId?: number | null;
   deliveryFeeTaxGroupId?: number | null;
   discountLimitPercent?: number | null;
@@ -373,6 +381,8 @@ export function resolveAppSettings(row: AppSettingsRow | null): ResolvedAppSetti
     // A stored prefix that is not 1-6 letters or digits resolves to unset.
     orderNumberPrefix: parsePrefix(row.orderNumberPrefix),
     barcodePrefix: parsePrefix(row.barcodePrefix),
+    // Half an identity, or one that isn't valid, resolves to unset.
+    ediIdentity: storedEdiIdentity(row.ediQualifier, row.ediId),
     defaultTaxDistrictId: row.defaultTaxDistrictId ?? null,
     deliveryFeeTaxGroupId: row.deliveryFeeTaxGroupId ?? null,
     discountLimitPercent: row.discountLimitPercent ?? 0,
@@ -461,6 +471,12 @@ function subfolderList(value: unknown): string[] {
 // Honoured only as a whole number of hours inside 1..PORTAL_TOKEN_TTL_MAX_HOURS.
 // Anything else -- absent, zero, fractional, over the cap -- resolves to unset,
 // and the link falls back to its 48-hour default rather than a stretched window.
+/** The store's EDI identity as stored: both parts and valid, or unset. */
+function storedEdiIdentity(qualifier: unknown, id: unknown): EdiParty | null {
+  const parsed = parseEdiIdentity(qualifier ?? null, id ?? null);
+  return parsed.ok ? parsed.identity : null;
+}
+
 function parsePortalTokenTtlHours(raw: unknown): number | null {
   if (typeof raw === "number" && Number.isInteger(raw) && raw >= 1) {
     return raw <= PORTAL_TOKEN_TTL_MAX_HOURS ? raw : null;

@@ -12,7 +12,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission, type CallerAccess } from "@/lib/auth/requireAuth";
 import { canViewCost, WITH_COST } from "@/lib/auth/costVisibility";
 import { logError } from "@/lib/logger";
-import { poEditProblem } from "@/lib/purchasing/purchaseOrderShared";
+import { confirmProblem, poEditProblem } from "@/lib/purchasing/purchaseOrderShared";
 import { poLandedUnitCosts } from "@/lib/purchasing/landedCost";
 import { getAppSettings } from "@/lib/appSettings";
 import { addressLines, customerName } from "@/lib/purchasing/dropShip";
@@ -258,17 +258,15 @@ async function handlePut(
         });
       }
 
-      // Require ack number when moving to CONFIRMED
+      // Confirming records the vendor's own number: the one sent, else the one
+      // already on the PO (confirmProblem, shared with an EDI acknowledgment).
       if (status === "CONFIRMED" && !vendorAckNumber) {
         const current = await prisma.purchaseOrder.findUnique({
           where: { id: poId },
           select: { vendorAckNumber: true },
         });
-        if (!current?.vendorAckNumber) {
-          return res.status(400).json({
-            error: "Vendor acknowledgement number is required to confirm.",
-          });
-        }
+        const problem = confirmProblem(current?.vendorAckNumber);
+        if (problem) return res.status(400).json({ error: problem });
       }
     }
 

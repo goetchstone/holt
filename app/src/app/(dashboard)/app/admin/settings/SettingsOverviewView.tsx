@@ -28,6 +28,8 @@ import { isFeatureEnabled } from "@/lib/featureCatalog";
 import { ImageUploadField } from "@/components/cms/admin/ImageUploadField";
 import type { PricingConfig, ResolvedAppSettings } from "@/lib/appSettings";
 import { derivePrefix, effectivePrefix } from "@/lib/numberingPrefix";
+import { EdiIdentityFields } from "@/components/edi/EdiIdentityFields";
+import type { EdiParty } from "@/lib/edi/ediShared";
 import {
   LANDED_COST_SPLITS,
   LANDED_COST_SPLIT_KEYS,
@@ -466,6 +468,29 @@ function GiftCardRefundSection({
           </span>
         </span>
       </label>
+    </section>
+  );
+}
+
+// The store's own EDI identity (AppSettings.ediQualifier and ediId,
+// docs/domains/edi.md): how a vendor's system addresses this store. Until it
+// is set no EDI file is written, and one addressed to someone else is refused.
+function EdiSection({
+  value,
+  onChange,
+}: Readonly<{ value: EdiParty | null; onChange: (identity: EdiParty | null) => void }>) {
+  return (
+    <section id="edi" className="scroll-mt-6 space-y-4">
+      <h2 className="font-serif text-lg text-brand-blue">EDI with vendors</h2>
+      <p className="text-xs text-brand-gray">
+        A vendor that trades by EDI knows your store by an id, and you know them by theirs. Enter
+        yours here as you gave it to them, and each vendor&apos;s on the vendor (Inventory →
+        Vendors). A purchase order can then be written as an EDI file from its page, and the
+        vendor&apos;s acknowledgment read back in. Leave both empty if you don&apos;t use EDI.
+      </p>
+      <div className="max-w-xl">
+        <EdiIdentityFields idPrefix="store-edi" value={value} onChange={onChange} />
+      </div>
     </section>
   );
 }
@@ -1306,6 +1331,8 @@ export function SettingsOverviewView() {
           quoteHoldMaxDays: settings.quoteHoldMaxDays,
           landedCostSplit: settings.landedCostSplit,
           idleLogoffMinutes: settings.idleLogoffMinutes,
+          ediQualifier: settings.ediIdentity?.qualifier || null,
+          ediId: settings.ediIdentity?.id || null,
           pricing: settings.pricing,
         }),
       });
@@ -1492,6 +1519,12 @@ export function SettingsOverviewView() {
         }
       />
       <NumberingSection settings={settings} onChange={setPrefix} />
+      <EdiSection
+        value={settings.ediIdentity}
+        onChange={(identity) =>
+          setSettings((prev) => (prev ? { ...prev, ediIdentity: identity } : prev))
+        }
+      />
       <BookingSection config={settings.bookingConfig} onChange={setBookingConfig} />
       <ModulesSection
         features={features}

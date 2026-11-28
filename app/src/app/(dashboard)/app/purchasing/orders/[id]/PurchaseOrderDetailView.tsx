@@ -24,6 +24,7 @@ import Modal from "@/components/ui/Modal";
 import { getErrorMessage } from "@/lib/toastError";
 import type { LandedCostSplit } from "@/lib/purchasing/landedCostShared";
 import { LandedChargesPanel, TakeBackModal, type PoCharge } from "./LandedCharges";
+import { EdiPanel } from "./EdiPanel";
 
 interface ReceivingDetail {
   id: number;
@@ -189,10 +190,13 @@ function EmailPoModal({
 export function PurchaseOrderDetailView({
   id,
   canWrite = false,
+  canAcknowledge = false,
   canAdjust = false,
 }: {
   id: string;
   canWrite?: boolean;
+  /** May record a vendor's acknowledgment, so may read a vendor's EDI file in. */
+  canAcknowledge?: boolean;
   /** Holds "Adjust inventory": may take a receipt back (GAP-02). */
   canAdjust?: boolean;
 }) {
@@ -214,23 +218,28 @@ export function PurchaseOrderDetailView({
   const [shipDate, setShipDate] = useState("");
   const [deliveryDate, setDeliveryDate] = useState("");
 
-  const fetchPO = useCallback(async () => {
-    if (!id) return;
-    setLoading(true);
-    try {
-      const res = await axios.get(`/api/purchasing/orders/${encodeURIComponent(String(id))}`);
-      const data = res.data as PODetails;
-      setPo(data);
-      setAckNumber(data.vendorAckNumber || "");
-      setAckDate(data.vendorAckDate ? data.vendorAckDate.slice(0, 10) : "");
-      setShipDate(data.estimatedShipDate ? data.estimatedShipDate.slice(0, 10) : "");
-      setDeliveryDate(data.expectedDelivery ? data.expectedDelivery.slice(0, 10) : "");
-    } catch {
-      toast.error("Failed to load purchase order.");
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
+  // `quietly` re-reads behind the page that is up (after an EDI file changed
+  // the PO), so the panel that asked keeps what it is showing.
+  const fetchPO = useCallback(
+    async (quietly = false) => {
+      if (!id) return;
+      if (!quietly) setLoading(true);
+      try {
+        const res = await axios.get(`/api/purchasing/orders/${encodeURIComponent(String(id))}`);
+        const data = res.data as PODetails;
+        setPo(data);
+        setAckNumber(data.vendorAckNumber || "");
+        setAckDate(data.vendorAckDate ? data.vendorAckDate.slice(0, 10) : "");
+        setShipDate(data.estimatedShipDate ? data.estimatedShipDate.slice(0, 10) : "");
+        setDeliveryDate(data.expectedDelivery ? data.expectedDelivery.slice(0, 10) : "");
+      } catch {
+        toast.error("Failed to load purchase order.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [id],
+  );
 
   useEffect(() => {
     fetchPO();
@@ -418,6 +427,15 @@ export function PurchaseOrderDetailView({
           </Button>
         )}
       </div>
+
+      {/* The PO as an EDI file, and the vendor's files about it (docs/domains/edi.md) */}
+      <EdiPanel
+        poId={po.id}
+        canWrite={canWrite}
+        canAcknowledge={canAcknowledge}
+        sendable={po.status !== "CANCELLED" && !po.isReturn}
+        onApplied={() => void fetchPO(true)}
+      />
       {emailing && (
         <EmailPoModal
           po={po}

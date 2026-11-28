@@ -114,6 +114,7 @@ const ALL_TABLES = [
   "DeliveryZone",
   "DeliveryZoneZip",
   "Department",
+  "EdiDocument",
   "EmailQueue",
   "EmailQueueAttachment",
   "EmailTemplate",

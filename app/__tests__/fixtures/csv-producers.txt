@@ -53,6 +53,7 @@ src/pages/api/exports/windfall-customers.ts | helper
 src/pages/api/exports/windfall-sales.ts | helper
 src/pages/api/inventory/export-variance.ts | helper
 src/pages/api/proposals/[id]/generate-pdf.ts | excluded: PDF response, no CSV
+src/pages/api/purchasing/edi/[documentId].ts | excluded: an X12 EDI file as a download, no CSV
 src/pages/api/purchasing/orders/[id]/pdf.ts | excluded: PDF response, no CSV
 src/pages/api/reports/detailed-sales/export.ts | helper
 src/pages/api/reports/on-hold.ts | excluded: emits through lib/reports/onHold.ts (listed above)
