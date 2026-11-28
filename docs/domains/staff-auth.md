@@ -1247,6 +1247,9 @@ an allowlist, never a strip-list:
   `__tests__/genericExportColumns.test.ts` holds every exported model's columns
   to the schema: each is exported or excluded with a reason, and no exported
   column may carry a credential-shaped name.
+  A vendor's EDI identity (`ediQualifier`, `ediId`, `ediLive`, since 2026-11-28,
+  `docs/domains/edi.md`) is exported with its other details: an EDI id is an
+  address, like the account number beside it, not a credential.
 
 Real-DB proof: `__tests__/integration/staffCredentialsStayHome.integration.test.ts`
 and `__tests__/integration/genericExport.integration.test.ts`.

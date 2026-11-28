@@ -137,6 +137,10 @@ rule: `category === "core" || isModuleOn(features, key)`.
 
 - **`/admin/settings`** — overview. Branding, Theme, Localization, Booking
   (unchanged, not modularized — see [Design notes](#design-notes)), the
+  store-wide settings that are not a module's (discounts, numbering, and
+  since 2026-11-28 **EDI with vendors**: the store's own EDI identity,
+  `AppSettings.ediQualifier` and `ediId`, resolved as `settings.ediIdentity`
+  and saved as a pair by `parseEdiIdentitySetting`; `docs/domains/edi.md`), the
   Modules toggle grid, and a **Module settings** index: enabled modules that
   declare `settings` and/or `nav`, linking to `/admin/settings/[module]`.
   Disabled modules never appear here — `getModulesForSettingsIndex()` filters

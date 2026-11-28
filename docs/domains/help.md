@@ -51,8 +51,9 @@ Source read for this runbook: `lib/help/catalog.ts`, `lib/help/articles.ts`,
 | Scheduling a sale (GAP-06 part B) | `/app/inventory/sales` |
 | Trade pricing (GAP-06 part C) | `/app/admin/setup/trade-tiers` |
 | Card readers (GAP-03) | `/app/admin/setup/card-readers` |
+| Sending a purchase order to a vendor (print, email, EDI) | `/app/purchasing/orders/[id]` |
 
-252 screens have none yet: see the fixture.
+251 screens have none yet: see the fixture.
 
 The card readers article opens with a note that readers are not yet proven on a physical reader. It comes out when the first run in `docs/domains/pos.md` ("Card readers") is done.
 
