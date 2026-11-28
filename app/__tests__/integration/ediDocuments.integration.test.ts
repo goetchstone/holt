@@ -436,8 +436,11 @@ describe("a purchase order written as an EDI file", () => {
     expect(noCost.status).toBe(201);
     const stripped = await prisma.ediDocument.findUniqueOrThrow({ where: { id: noCost.body.id } });
     expect(stripped.withCost).toBe(false);
-    expect(stripped.content).toContain("PO1*1*2*EA***VP*SOFA-88*BP*FB-SOFA~");
-    expect(stripped.content).not.toContain("812");
+    // On the lines themselves: the file's own time of day can read "1812".
+    expect(stripped.content.split("~").filter((segment) => segment.startsWith("PO1"))).toEqual([
+      "PO1*1*2*EA***VP*SOFA-88*BP*FB-SOFA",
+      "PO1*2*4*EA***VP*FB-CHAIR",
+    ]);
 
     // Saved as a file, unchanged.
     const saved = await call(documentRoute, "oli", {
@@ -676,9 +679,11 @@ describe("a vendor's file read back in", () => {
       body: { content: vendorFile([po.poNumber]), apply: true },
     });
 
+    // The day it was kept, by the database's own clock (the store keeps UTC here).
+    const kept = await prisma.ediDocument.findFirstOrThrow({ where: { direction: "INBOUND" } });
     expect(again.status).toBe(409);
     expect(again.body.error).toBe(
-      "This file (number 777 from Fernbrook Upholstery) was already read on 2026-11-30.",
+      `This file (number 777 from Fernbrook Upholstery) was already read on ${kept.created.toISOString().slice(0, 10)}.`,
     );
     expect(await prisma.ediDocument.count()).toBe(2);
     expect((await poNow(po.id)).vendorAckNumber).toBe("CHANGED-BY-HAND");

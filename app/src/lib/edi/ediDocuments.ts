@@ -532,6 +532,7 @@ async function plan(content: string): Promise<Plan> {
   const vendors = await prisma.vendor.findMany({
     where: { ediQualifier: sender.qualifier, ediId: { equals: sender.id, mode: "insensitive" } },
     select: { id: true, name: true, ediLive: true },
+    orderBy: { id: "asc" },
     take: 2,
   });
   if (vendors.length === 0) {
