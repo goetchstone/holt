@@ -883,10 +883,53 @@ Landed cost itself is in `docs/domains/purchasing.md`. Tested in
 
 **Tests** (B-grade integration, `__tests__/integration/paymentServiceLedger.integration.test.ts`): 7 cases: `recordPayment` writes a negative PAYMENT entry and bumps `openArBalance`; `recordPayment` falls back to `SalesOrder.customerId`; `recordPayment` skips the ledger for a true walk-in; a throw after `Payment.create` rolls the Payment row back too; `processRefund` writes a positive REFUND_ISSUED entry; `processRefund` resolves the customer from the original payment; `processRefund` skips the ledger when neither Payment nor SalesOrder has a customer.
 
+## An order on its customer's account (2026-11-30)
+
+Owner, 2026-11-13: what a customer owes on an order is on their account from the moment a quote becomes an order. This is the customer's ledger only (`CustomerLedgerEntry`, `Customer.openArBalance`; `accounting.md`). The books are a separate matter: revenue and tax are recognised at delivery (`revenue-recognition.md`), and nothing here posts a journal.
+
+Until 2026-11-30 nothing posted it. A payment went on the ledger and the sale it paid for did not, so every customer who bought something after the backfill read as in credit by what they had paid, and the daily balance check reported each one.
+
+**One function, `syncOrderLedger(tx, orderId, actor)`** (`lib/sales/orderLedger.ts`). It never posts "this change". It reads what the order comes to now and what the ledger already holds for it (`CustomerLedgerEntry.salesOrderId`), and posts the difference through `appendEntry`. The rule itself is the pure `planOrderLedger`:
+
+- On the order's customer, its `SALE` entries come to what its counted lines are owed while it is a sale: `owedOnLines` in `lib/customerLedger.ts`, the same sum the balance check compares against (`netPrice + vatAmount` on counted lines for `ORDER`, `FULFILLED` and `RETURNED`; nothing for a quote or a cancelled order).
+- On the order's customer, its `PAYMENT` and `REFUND_ISSUED` entries come to what has been paid on it (`paidOn`, same file). The payment paths post those themselves as before; this adds to them only when they are short, which is a customer put on an order that already has payments, and a payment that never reached the ledger.
+- On anyone else, both come to nothing. An order that changes hands takes its sale and its payments with it.
+
+So a second call posts nothing, and it is safe to call wherever an order changes.
+
+| What happens | Where the call is | What is posted |
+| --- | --- | --- |
+| A quote takes its first payment, or is made an order with nothing paid | `promoteQuoteToOrder` (`lib/sales/quoteHolds.ts`) | `SALE` for the counted lines, tax included |
+| A quote is handed over without ever being made an order | `markHandedOver` (`lib/fulfilment/handover.ts`) | the same |
+| A proposal is converted | `pages/api/proposals/[id]/convert-to-order.ts` | the same |
+| A line is added to an order, or one is changed, cancelled or replaced | `orders/[id]/line-items.ts`, `orders/[id]/line-items/[lineItemId].ts` | `SALE` for the difference ("Order changed"). A replaced line and its replacement count once (rule 33) |
+| A delivery fee is charged, changed or taken off | `setDeliveryFee` (`lib/delivery/deliveryFee.ts`) | `SALE` for the difference |
+| The order is cancelled | `closeTheSale` (`lib/sales/cancelOrder.ts`) | `SALE` back to nothing ("Order cancelled"). The money's own entries, a refund or a credit, are the cancel's as before |
+| The order goes back to a quote | `pages/api/sales/orders/[id].ts` | `SALE` back to nothing ("Back to a quote"). A deposit stays, as a credit |
+| The order's customer is changed, added or taken off | `pages/api/sales/orders/[id].ts`; `import-hd-proposal.ts` for a quote imported again under another name | Off the old customer, `SALE` and `PAYMENT` reversed ("No longer this customer's order"). On the new one, `SALE` ("Order moved to this customer") and a `PAYMENT` for what was already paid ("Payments already taken on the order") |
+
+A quote with no money on it and nothing posted ends early, with no customer's row locked: that is most changes to a quote. Relinking a line to a product and removing a line from a quote do not call it, since neither can change what is owed.
+
+**A sale made before 2026-11-30 has no `SALE` entry.** It gets one the first time any path above runs for it, along with any payment of its own that never reached the ledger. Until then the balance check reports its customer. Nothing yet brings every such order up to date in one pass.
+
+**Locks.** The order's row first (`FOR NO KEY UPDATE`, as `lockOrder` in `cancelOrder.ts`), then each customer involved, lowest id first (`lockCustomerForLedger`). Under the order's row its customer cannot change and two changes to one order post one after the other. Under a customer's row a payment landing at the same moment is read whole or not at all, since every ledger writer takes that row before it writes. A payment on a sale with a gift card waiting takes the two the other way round (`issuePaidGiftCards` locks the order after the payment's ledger entry locked the customer), as a line change that credits an overpayment already did against it; Postgres ends one of two that cross, and that request fails and can be sent again. Not driven by a test.
+
+**Which writers call it is a list with a test.** `__tests__/orderLedgerCallers.test.ts` finds every file that writes a `SalesOrder` or an `OrderLineItem`, by searching for the writes, and holds each to "calls it" or a written reason it has no need to (rule 65). A new writer nobody listed fails it, as does a listed caller that stops calling. It reads source text, so it shows a file calls the function, not that each change in the file is followed; that is the integration test.
+
+**Not handled:**
+
+- **Imports.** `lib/adapters/legacyPos/runners.ts` does not call it. History a store brings with it is ledgered once by the backfill (`tools.md`), and an entry posted before the backfill makes the backfill hand that customer back for review. An import run again after the backfill, changing an order the backfill already ledgered, leaves the ledger behind until that order next changes here; the balance check reports it.
+- **A payment taken on an order with no customer at the very moment a customer is being put on it.** The payment read the order before the customer was there and posts nothing, and if the sync has already read the order's payments, that one is on nobody's ledger until the order is next synced. Narrow, and reported by the balance check. Closing it means every payment locking its order first.
+- **An authored invoice bound to a sales order** (`createDraftInvoice({ salesOrderId })`, which no screen sends) would bill the customer twice: the invoice's own `SALE` when issued, and the order's.
+- **Merging duplicate customers** (`pages/api/customers/merge-duplicates.ts`) does not move orders, payments or ledger entries to the customer it keeps, and never did. Deleting the duplicate leaves its orders and payments with no customer (their foreign keys set null), and is refused outright for a duplicate that has ledger entries (that key restricts), partway through the run. With sales now on the ledger, more duplicates are of the second kind.
+
+**Tests:** `__tests__/integration/orderLedger.integration.test.ts` (real routes and database, 28 cases: each row of the table, a walk-in, a customer the backfill ledgered, a sale made before this existed, a return's own entry agreeing, and two changes at once; every case ends at the balance check), a case in `reimportsFailClosed.integration.test.ts` (a quote imported again under another name), `__tests__/orderLedgerPlan.test.ts` (the rule) and `__tests__/orderLedgerCallers.test.ts` (the list).
+
 ## Verification Checklist
 
 - [ ] `npm test -- legacyPosShared` passes (no test file matches `importHelpers`; the status/return/rewrite helpers moved to `legacyPosShared.test.ts`, which also covers the `lib/importHelpers.ts` coercion helpers)
 - [ ] Any line item aggregation uses `COUNTED_ITEM_LINE` / `COUNTED_LINE_FILTER` (rule 33), never `{ not: "CANCELLED" }`
+- [ ] A new path that changes an order's status, its customer or its lines' money calls `syncOrderLedger` in the same transaction, and is listed in `__tests__/orderLedgerCallers.test.ts`
 - [ ] Return detection handles return-prefixed patterns (not just R/CR prefix)
 - [ ] Order rewrite suffixes (`- A`, `- B`) are not mistakenly treated as returns
 - [ ] Invoice import tries rewrite suffixes before base order number

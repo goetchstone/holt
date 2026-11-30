@@ -190,7 +190,7 @@ Starts on, at 4 AM. Walks every customer that had payment or ledger activity in 
   - **By recent activity** (default): replays the cron-style check on-demand. Default 26h lookback; widen to 7d / 30d to investigate older drift.
   - **Specific customer IDs**: paste a list of customer IDs (one per line or comma-separated). Validates exactly those customers regardless of recent activity. Use for a hand-picked pre-cutover validation pass against the source system's reported balances.
 
-**On drift detected:** investigate the listed customer ids. The most common causes are (a) a payment was written by code that bypassed `appendEntry`, (b) a payment got VOIDED after its ledger entry was written, (c) someone manually UPDATEd a SalesOrder/Payment via SQL. The drift report's `diff` is signed — NEGATIVE means stored is BELOW source (we believe they owe LESS than the source rows say — the under-billing case worth investigating first).
+**On drift detected:** investigate the listed customer ids. The most common causes are (a) a payment was written by code that bypassed `appendEntry`, (b) a payment got VOIDED after its ledger entry was written, (c) someone manually UPDATEd a SalesOrder/Payment via SQL, (d) a sale that became an order before 2026-11-30, when orders were first posted to the ledger, and has not changed since: its customer reads as in credit by what they paid, and its entry is posted the next time the order changes (`docs/domains/sales-orders.md`, "An order on its customer's account"). The drift report's `diff` is signed — NEGATIVE means stored is BELOW source (we believe they owe LESS than the source rows say — the under-billing case worth investigating first).
 
 ### Customer Level Recalculation
 

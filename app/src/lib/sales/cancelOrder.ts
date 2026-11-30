@@ -38,6 +38,7 @@ import { type RefundDestination } from "@/lib/returns/refundReturn";
 import { dropPoLines, keepPoAsStock, poOutcome, readSalePos, type SalePo } from "./salePos";
 import { type PoDecision } from "./salePosShared";
 import { giftCardLineChangeProblem, takeBackCardLine } from "@/lib/sales/giftCardLines";
+import { syncOrderLedger } from "./orderLedger";
 
 /** A cancel refused before anything moved; `status` is what the route answers. */
 export class CancelOrderError extends Error {
@@ -445,6 +446,8 @@ async function closeTheSale(
     where: { salesOrderId: orderId, lineItemStatus: "ACTIVE" },
     data: { lineItemStatus: "CANCELLED", cancelReason: reason },
   });
+  // And it comes off the customer's account (lib/sales/orderLedger.ts).
+  await syncOrderLedger(tx, orderId, actor);
   await release(orderId, tx);
 
   for (const po of await readSalePos(tx, orderId)) {

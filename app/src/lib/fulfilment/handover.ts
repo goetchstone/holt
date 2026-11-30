@@ -38,6 +38,7 @@ import { getActiveOrderLines, resyncOrderAllocation } from "@/lib/inventory/orde
 import { lockProducts } from "@/lib/inventory/ledger";
 import { roundQty, toQty } from "@/lib/inventory/quantity";
 import { isCountedItemLine } from "@/lib/salesOrderRevenue";
+import { syncOrderLedger } from "@/lib/sales/orderLedger";
 import { generateAppointmentNumber } from "@/lib/serviceDispatchService";
 
 type Tx = Prisma.TransactionClient;
@@ -171,6 +172,9 @@ export async function markHandedOver(tx: Tx, input: HandoverInput): Promise<Hand
   if (existing.status === "QUOTE") {
     await resyncOrderAllocation(input.salesOrderId, existing.storeLocation, tx);
   }
+  // And it is owed on the customer's account now, if it was not already: a
+  // quote handed over never went through promoteQuoteToOrder.
+  await syncOrderLedger(tx, input.salesOrderId, input.actor ?? null);
 
   // The goods left the building, so the stock did too. This used to happen only
   // as a side effect of the two status endpoints -- a completed delivery never

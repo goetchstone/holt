@@ -1993,6 +1993,37 @@ which fails the sweep.
 
 → `docs/PRODUCTION.md` §2, `docs/domains/cms.md`, `app/src/proxy.ts`
 
+## 63. An order is owed on its customer's account from the moment it is an order, and reaches the books at delivery (2026-11-13)
+
+**Decided (owner, 2026-11-13):** "an ordered is owed when we submit it, but we do not pay tax until it is delivered
+... we do show it as a sale on a sales report but it is not in the books until delivered, until then it is a
+liability on the ledger." Built 2026-11-30.
+
+- **The customer's account** (`CustomerLedgerEntry`, `Customer.openArBalance`) takes the order when a quote becomes
+  an order: a `SALE` for what its counted lines come to, tax included. A quote owes nothing.
+- **It follows the order after that:** a line added, changed or cancelled, a delivery fee, the order cancelled or
+  put back to a quote. An order that changes hands takes its sale, and the entries of the payments made on it, to
+  the customer it now has.
+- **One function posts it,** `syncOrderLedger`, and it posts the difference between what the order comes to and
+  what the ledger already holds for it, never "this change". A path that runs twice posts once, and an order that
+  got here some other way is put right the next time it changes.
+- **The books are untouched by any of it.** Revenue and sales tax are recognised at delivery, and money taken
+  before then is a liability (`docs/domains/revenue-recognition.md`). So before delivery the customers' accounts
+  are ahead of the AR control account by what is owed on orders not yet delivered. That gap is this decision, not
+  a fault: a reconciliation between the two has to allow for it, never close it by moving one side.
+
+Rejected: posting the sale to the customer's account at delivery, along with the books, which is what the AR design
+first said ("you owe nothing until invoiced"). A customer with a deposit on an order not yet delivered read as in
+credit, and one who had paid nothing read as owing nothing, on an order the store was already holding stock and
+raising purchase orders for. Also rejected: each route posting its own change. A route that forgot, or ran twice,
+left the account wrong with nothing saying so until the daily balance check.
+
+**Enforced by:** `__tests__/orderLedgerCallers.test.ts` (every file that writes an order or a line either calls
+the function or says why it has no need to) and `__tests__/integration/orderLedger.integration.test.ts` (each path,
+ending at the daily balance check).
+
+→ `docs/domains/sales-orders.md` ("An order on its customer's account"), `docs/domains/accounts-receivable.md`
+
 ## Adding an entry
 
 When a decision is argued and settled — especially when an alternative was

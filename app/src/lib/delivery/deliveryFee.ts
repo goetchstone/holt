@@ -23,6 +23,7 @@ import { issuePaidGiftCards } from "@/lib/sales/giftCardLines";
 import type { PrismaTx } from "@/lib/inventory/allocation";
 import { DELIVERY_FEE_MAPPING_LABEL, POS_TRANSACTIONS_SECTION } from "@/lib/glMapping";
 import { returnOrderEditProblem } from "@/lib/returns/bookReturn";
+import { syncOrderLedger } from "@/lib/sales/orderLedger";
 import { type LineTaxGroup, rateForLineAmount, resolveTaxDistrict } from "@/lib/tax/resolveTaxRate";
 import {
   type DeliveryFeeQuote,
@@ -249,6 +250,8 @@ export async function setDeliveryFee(
       updatedBy: input.actor,
     },
   });
+  // On an order the fee is owed like any line, so the customer's account follows it.
+  await syncOrderLedger(tx, order.id, input.actor);
   // A lower fee can leave the sale paid in full: its gift cards go live now, as with a payment.
   // The overpayment, if any, is the caller's; a card that can't be issued is left unissued with
   // why on the order (lib/sales/giftCardLines.ts).

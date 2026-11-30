@@ -30,6 +30,8 @@ ZIP-based delivery zone pricing. `DeliveryZone` has `DeliveryZoneZip` children m
 
 **The zone's fee goes on the order (GAP-09, 2026-10-29).** The zone's fee for a sale is `baseFee + perPieceFee × pieces` (`zoneFee()` in `lib/delivery/deliveryFeeShared.ts`). A piece is a unit of goods going out on the truck (`deliveryPieces()`). Returns, take-with lines, lines with no product and cancelled or zero lines don't count, and a cut length is one piece. The register shows the fee and the order charges it as a line of its own. See sales-orders.md, "Delivery fee".
 
+**A fee on an order is owed like any line (2026-11-30).** `setDeliveryFee` ends by bringing the customer's account into line with the order (`syncOrderLedger`, `lib/sales/orderLedger.ts`): a fee charged, changed or taken off an order posts the difference as a `SALE` entry, tax included. On a quote it posts nothing, since a quote's lines are not owed. `sales-orders.md`, "An order on its customer's account".
+
 **Customer address fallback**: the POS does not export delivery addresses (`SalesOrder.deliveryAddressId` is NULL for all imported orders). All dispatch APIs use the fallback chain: `deliveryAddress ?? customer.addresses[0]`. Any new dispatch code must follow this pattern.
 
 ## Conveyance / Delivery Method
@@ -317,7 +319,7 @@ Held by `serviceRouteKeys.integration.test.ts`.
 - `lib/fulfilment/stops.ts` -- what a stop's outcome does: `completeStop`, `failStop`
 - `lib/fulfilment/runs.ts` -- `setRunStatus`: a run's transitions, and no COMPLETED while a stop is open or anything is on the truck
 - `lib/fulfilment/truck.ts` -- the run's truck as a place: `boardRun` (loading), `unloadRun`, `aboard`, `retireTruckPlaces`
-- `lib/fulfilment/handover.ts` -- `markHandedOver` (the handover) and `recordDelivery` (a part delivery)
+- `lib/fulfilment/handover.ts` -- `markHandedOver` (the handover) and `recordDelivery` (a part delivery). Since 2026-11-30 the handover also puts the order on its customer's account if it was not there yet (`syncOrderLedger`): a quote handed over straight from the counter becomes `FULFILLED` without ever going through `promoteQuoteToOrder`, and was owed by nobody's ledger (`sales-orders.md`, "An order on its customer's account"). An order already on the account posts nothing more.
 - `lib/fulfilment/returnPickup.ts` -- `scheduleReturnPickup`, `completeReturnPickup`
 - `lib/fulfilment/deliveredLines.ts` -- the driver screen's delivered counts (pure)
 

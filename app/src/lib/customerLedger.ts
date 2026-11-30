@@ -373,8 +373,12 @@ export interface OrderForLedgerSource {
  * before: a quote's lines are no debt, and a cancelled order's are none
  * either. (Their payments still count: a deposit taken on a quote is money
  * the customer has paid.)
+ *
+ * Exported for the one function that posts an order to its customer's ledger
+ * (lib/sales/orderLedger.ts), so what is posted and what the drift check
+ * compares it against are the same sum.
  */
-function owedOnLines(order: OrderForLedgerSource): number {
+export function owedOnLines(order: Pick<OrderForLedgerSource, "status" | "lineItems">): number {
   if (!isRevenueStatus(order.status)) return 0;
   let due = 0;
   for (const li of order.lineItems) {
@@ -386,7 +390,7 @@ function owedOnLines(order: OrderForLedgerSource): number {
 }
 
 /** Money in hand against an order: refunds come back off, unpaid and voided rows don't count. */
-function paidOn(order: OrderForLedgerSource): number {
+export function paidOn(order: Pick<OrderForLedgerSource, "payments">): number {
   let paid = 0;
   for (const p of order.payments) {
     if (isPaymentExcludedFromBalance(p.status)) continue;

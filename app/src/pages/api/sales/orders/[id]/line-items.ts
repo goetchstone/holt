@@ -8,6 +8,7 @@ import { returnOrderEditProblem } from "@/lib/returns/bookReturn";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { logError } from "@/lib/logger";
 import { resyncOrderAllocation } from "@/lib/inventory/orderInventorySync";
+import { syncOrderLedger } from "@/lib/sales/orderLedger";
 import type { CallerAccess } from "@/lib/auth/gateOptions";
 import {
   DiscountApprovalError,
@@ -191,6 +192,8 @@ export async function handler(
         // than per-line delta math. See allocation.ts's release() doc
         // comment for why.
         await resyncOrderAllocation(orderId, order.storeLocation, tx);
+        // And what the order comes to on the customer's account.
+        await syncOrderLedger(tx, orderId, changedBy);
 
         return lineItem;
       });

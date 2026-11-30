@@ -26,6 +26,7 @@ import {
   type Approver,
 } from "@/lib/sales/discountApproval";
 import { promoteQuoteToOrder } from "@/lib/sales/quoteHolds";
+import { syncOrderLedger } from "@/lib/sales/orderLedger";
 import { deleteProblem, saleWithoutPaymentProblem } from "@/lib/sales/cancelOrder";
 import { readSalePos } from "@/lib/sales/salePos";
 import { computeBalance, isProcessorPayment, onSaleWentAhead } from "@/lib/paymentService";
@@ -171,6 +172,9 @@ export async function handler(
             actor: changedBy,
           });
         }
+        // Its place on the customer's account follows: owed once it is an
+        // order, not owed back as a quote, and with the customer it now has.
+        await syncOrderLedger(tx, result.id, changedBy);
 
         const saved = await tx.salesOrder.findUniqueOrThrow({
           where: { id: result.id },
