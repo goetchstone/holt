@@ -232,7 +232,7 @@ quote used to commit every line). Idempotent: a second run releases nothing.
 ### Email Queue
 
 Starts every 5 minutes. It first queues
-the automatic customer messages that are due (GAP-13, Settings › Customer
+the automatic customer messages that are due (GAP-13, Setup › Customer
 messages; `docs/domains/email.md`), the daily low-stock list (GAP-14) and the morning follow-up
 emails (GAP-36), then
 sends what is waiting in the email and text queues and retries what failed

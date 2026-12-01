@@ -180,7 +180,7 @@ export function EmailLookView({
               />
               {hasLogo
                 ? "Put your logo at the top"
-                : "Put your logo at the top (set one in Settings first)"}
+                : "Put your logo at the top (set one in Settings › Branding and theme first)"}
             </label>
             <div>
               <label htmlFor="email-footer" className="mb-1 block text-sm text-brand-gray">

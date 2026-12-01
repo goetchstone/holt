@@ -20,6 +20,7 @@ import { toast } from "react-toastify";
 import { Loader2 } from "lucide-react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SettingsAreaHeader } from "@/components/settings/SettingsPageHeader";
 import { getErrorMessage } from "@/lib/toastError";
 import type { PresetsGetResponse } from "@/lib/config/presetApiTypes";
 import type { ImportDefinitionPreset } from "@/lib/config/presetSchema";
@@ -111,14 +112,16 @@ export function ConfigurationView() {
 
   return (
     <div className="space-y-6 pb-16">
-      <div>
-        <h1 className="font-serif text-2xl text-brand-blue">Configuration</h1>
-        <p className="text-xs text-brand-gray">
-          Per-deployment mappings — same schema and same rows as the YAML/JSON files under{" "}
-          <code className="text-brand-black">config/</code>. A change made here can be exported back
-          to a file and committed.
-        </p>
-      </div>
+      <SettingsAreaHeader
+        slug="configuration"
+        summary={
+          <>
+            Where your data comes from, imports, and the history of configuration changes. The same
+            rows as the files under <code className="text-brand-black">config/</code>: a change made
+            here can be exported back to a file.
+          </>
+        }
+      />
 
       <DiskReportBanner diskReport={state.diskReport} />
 

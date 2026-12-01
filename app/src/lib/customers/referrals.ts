@@ -3,7 +3,7 @@
 // GAP-08: how a customer heard of the store, and who sent them (owner,
 // 2026-11-01: both).
 //
-//   ReferralSource        the store's own list, set up in Settings > Referral
+//   ReferralSource        the store's own list, set up in Setup > Referral
 //                         sources -- no fixed set ships (a store's sources are
 //                         its own: a magazine, a designer, a street sign). A
 //                         source customers use is switched off, never deleted,

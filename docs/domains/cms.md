@@ -109,8 +109,9 @@ marketing-site look). Stored as `mode` inside the `AppSettings.theme` JSON (no
 migration); `resolveAppSettings` surfaces it as `themeMode`, and the settings
 API's `parseTheme` carries it through explicitly (that function rebuilds the
 theme object from a whitelist, so an unhandled key would be dropped on every
-save — covered by `appSettings.test.ts`). Toggle lives in Admin → Settings →
-Theme colors → "Public site chrome". The back-office is unaffected.
+save — covered by `appSettings.test.ts`). The choice is "Look of the public site" in Admin → Settings →
+Branding and theme (until 2026-12-01, "Public site chrome" among the theme
+colours of the single Settings page). The back-office is unaffected.
 
 Built-in site pages (`/blog`, a post, `/book`, `/support`) put their own text on
 the page background, so it must follow the mode too. They use the

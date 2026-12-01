@@ -192,7 +192,7 @@ is the steps a kind of service job takes. "Recliner mechanism repair", for
 example, is photograph the mechanism, order the part, book the technician,
 confirm with the customer.
 
-- **Where they're set up.** Settings › Service › Checklists
+- **Where they're set up.** Setup › Service settings › Checklists
   (`ServiceChecklistsSection.tsx`), gated like the rest of that page
   (`admin.config`). The store makes its own, and none ship. A step has a title,
   an optional note, and how many days after the checklist is applied its task

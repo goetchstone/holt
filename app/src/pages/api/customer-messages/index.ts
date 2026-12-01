@@ -1,7 +1,7 @@
 // /app/src/pages/api/customer-messages/index.ts
 //
 // GAP-13: GET the store's automatic customer messages, one per kind, as
-// Settings › Customer messages shows them (lib/messages/settings.ts). Each
+// Setup › Customer messages shows them (lib/messages/settings.ts). Each
 // carries what the catalog says about its kind: what sends it, its timing and
 // the placeholders it can fill. admin.settings, the key the PUT saves with.
 

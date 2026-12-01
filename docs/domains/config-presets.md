@@ -59,6 +59,14 @@ sorted maps) so a re-export is never a spurious diff.
 Neither door is the "real" one. A shop that runs GitOps for everything can
 ignore the GUI; a shop with no engineers can ignore the files.
 
+The GUI door is `/app/admin/settings/configuration` (`ConfigurationView.tsx`,
+`admin.settings`), one of the Settings areas with a screen of its own
+(`lib/settings/settingsAreas.ts`; `docs/domains/modules.md`, "Settings routes"). Besides the
+preset panels it saves two keys of `PUT /api/admin/settings` from panels of its own: the
+source system (`sourceAdapterId`, `SourceSystemPanel.tsx`) and the store unmatched stock
+lands at (`unmatchedStockStoreLocationId`, `UnmatchedStockPanel.tsx`). Those two send no
+`settingsVersion`, so unlike a Settings area's Save they are not refused over a newer save.
+
 ## The three config sets
 
 | Directory          | Committed           | Purpose                                                                           |

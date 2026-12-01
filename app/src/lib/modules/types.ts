@@ -36,7 +36,7 @@ export interface SettingField {
 }
 
 export interface ModuleSettingsDef {
-  // Route segment under /admin/settings/[module]. By convention this is the
+  // Route segment under /admin/settings/modules/[module]. By convention this is the
   // module key, but kept explicit rather than implied.
   path: string;
   // Declarative fields render generically via the shared settings-field
@@ -74,7 +74,7 @@ export interface ModuleDef {
   // even sees the option. Provisioning an addon module is a seed/DB change,
   // not a UI discovery.
   category: ModuleCategory;
-  // Renders /admin/settings/[module] when present. Optional: a module with
+  // Renders /admin/settings/modules/[module] when present. Optional: a module with
   // nothing to configure doesn't need one.
   settings?: ModuleSettingsDef;
   // Surfaces this module's own routes (public pages, dashboard sub-pages,

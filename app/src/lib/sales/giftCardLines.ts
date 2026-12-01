@@ -125,7 +125,7 @@ function cardLineAmount(value: unknown): number | string {
 }
 
 /** Where a store turns refunding cards on, named in every refusal it causes. */
-const REFUND_SETTING = 'Settings, "Refund unused gift cards"';
+const REFUND_SETTING = 'Settings › Gift cards, "Refund unused gift cards"';
 
 /**
  * Why a card line can't take this change, or null (a line that isn't a card, or a change that's

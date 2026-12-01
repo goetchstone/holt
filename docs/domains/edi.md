@@ -59,7 +59,7 @@ The format itself, envelopes and separators, is `lib/edi/x12.ts`. All four modul
 
 A file's header says who sends it to whom, each as a kind of id (the "qualifier") and an id.
 
-- **The store's own**: `AppSettings.ediQualifier` and `ediId`, entered in Admin › Settings › "EDI with vendors" (`SettingsOverviewView.tsx` `EdiSection`; `parseEdiIdentitySetting` in `pages/api/admin/settings/index.ts`), resolved as `settings.ediIdentity`.
+- **The store's own**: `AppSettings.ediQualifier` and `ediId`, entered in Admin › Settings › EDI with vendors (`/app/admin/settings/edi`, `EdiForm` in `components/settings/areas/StockAreas.tsx`; `parseEdiIdentitySetting` in `pages/api/admin/settings/index.ts`), resolved as `settings.ediIdentity`.
 - **Each vendor's**: `Vendor.ediQualifier`, `ediId` and `ediLive`, entered on the vendor's form (`VendorDetailModal.tsx`; `readEdi` in `lib/vendorPatch.ts`, through `PATCH /api/vendors/[id]`, `catalog.pricing`).
 - **Both or neither** (`parseEdiIdentity`, `ediShared.ts`): half an identity is refused when saved, and resolves to unset if it is ever stored. The kinds offered are `EDI_QUALIFIERS` (01 D-U-N-S, 08 UCC, 12 phone number, 14 D-U-N-S plus suffix, ZZ agreed between the two). An id is 1 to 15 characters, stored upper-cased, never containing a character that splits a file.
 - **Test or live** is per vendor: `ediLive` is false until the store turns it on, and every file written for that vendor is then marked as a test file. A vendor's test cycle asks for exactly that, and a file can never be mistaken for a live order by default.

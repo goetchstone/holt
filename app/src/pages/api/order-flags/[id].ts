@@ -1,7 +1,7 @@
 // /app/src/pages/api/order-flags/[id].ts
 //
 // Rename, recolour, reorder, switch off or delete one of the store's order
-// flags (Settings > Order flags). One orders carry is switched off, not
+// flags (Setup > Order flags). One orders carry is switched off, not
 // deleted (lib/sales/orderFlags.ts).
 
 import type { NextApiRequest, NextApiResponse } from "next";

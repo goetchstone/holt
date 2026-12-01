@@ -2,7 +2,7 @@
 //
 // GAP-07: the store's order flags (lib/sales/orderFlags.ts). GET is the active
 // list for the order page and the orders list, so anyone who reads sales can
-// read it; GET ?all=1 (with each flag's order count) and POST are Settings >
+// read it; GET ?all=1 (with each flag's order count) and POST are Setup >
 // Order flags, admin.settings. Per-method gates follow referral-sources/index.ts.
 
 import type { NextApiRequest, NextApiResponse } from "next";

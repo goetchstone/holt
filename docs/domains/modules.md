@@ -43,7 +43,7 @@ export interface SettingField {
 }
 
 export interface ModuleSettingsDef {
-  path: string;              // route segment under /admin/settings/[module]
+  path: string;              // route segment under /admin/settings/modules/[module]
   fields?: SettingField[];   // declarative -> renders generically
   custom?: boolean;          // escape hatch; NOT the default path (none use it)
 }
@@ -135,32 +135,97 @@ rule: `category === "core" || isModuleOn(features, key)`.
 
 ## Settings routes
 
-- **`/admin/settings`** — overview. Branding, Theme, Localization, Booking
-  (unchanged, not modularized — see [Design notes](#design-notes)), the
-  store-wide settings that are not a module's (discounts, numbering, and
-  since 2026-11-28 **EDI with vendors**: the store's own EDI identity,
-  `AppSettings.ediQualifier` and `ediId`, resolved as `settings.ediIdentity`
-  and saved as a pair by `parseEdiIdentitySetting`; `docs/domains/edi.md`), the
-  Modules toggle grid, and a **Module settings** index: enabled modules that
-  declare `settings` and/or `nav`, linking to `/admin/settings/[module]`.
-  Disabled modules never appear here — `getModulesForSettingsIndex()` filters
-  on `isModuleOn()` first. That's the nav-level expression of the same rule
-  the 404 route guards enforce at the route level.
-- **`/admin/settings/[module]`** — one module's settings, rendered generically
-  from its `ModuleDef` (`ModuleSettingsView.tsx`): a "Pages" section from
-  `nav`, a "Settings" section from `settings.fields` (see
-  [the fields path](#the-fields-path-not-yet-load-bearing) below), a
-  `docs` pointer. 404s (`isModuleSettingsRoutable()`) for an unknown key, a
-  disabled module, or a module with neither `settings` nor `nav` — same rule
-  the index uses to decide whether to link there, so the page isn't reachable
-  by guessing a URL either.
-- **`/admin/settings/integrations`** — moved out of the old monolithic
-  Settings page (previously ~600 lines: Branding + Theme + Localization +
-  Booking + Modules + Integrations stacked vertically on one route). Same
-  `INTEGRATION_PROVIDERS` catalog, same `/api/admin/settings/integrations{,/test}`
-  contract, unchanged behavior — just its own route now.
+Admin › Settings is a set of **areas**, each a page with its own Save, reached
+from one menu down the left. Until 2026-12-01 it was one long page with one Save
+for everything; owner: "a jumble ... we need to tighten it all up and ensure it
+is logical", and "I can't even set the thing up the way it is".
 
-All three keep the `requirePage(["ADMIN"])` gate the old single page had.
+`lib/settings/settingsAreas.ts` is the one list of them (rule 37): each area's
+address, title, one-line summary, group (Your business, Sales, Customers, Stock
+and purchasing, Staff, System), the keys of `PUT /api/admin/settings` its Save
+sends (`fields`), keys a button of its own sends (`actions`: Currency and time
+zone's "Confirm currency and time zone" sends `setupConfirmed`), and the module
+it only matters with. The menu (`components/settings/SettingsShell.tsx`), the
+home page's cards, the `[area]` route and the coverage test all read it.
+
+- **`/admin/settings`** — every area as a card, by group (`SettingsHome.tsx`).
+  An address from the old page's anchors (`#follow-ups`, `#low-stock-alert`,
+  `#localization` and the rest of `OLD_SECTION_ANCHORS`) is sent on to the area
+  that section became.
+- **`/admin/settings/[area]`** — each area edited on the shared page
+  (`SettingsAreaView.tsx`, with a form per area in `components/settings/areas/`).
+  It loads the settings and shows the area's form; a save bar appears only while
+  something differs from what was loaded (`changedFields` in
+  `lib/settings/areaValues.ts`). Save sends that area's keys and nothing else,
+  with the version it loaded (`saveBody`), so saving one area never writes
+  another's, and a save made over a newer one is refused (409, the route's
+  `settingsVersion` check) with the route's message. Leaving with unsaved
+  changes asks first (`SettingsShell.tsx`): any link that would open another
+  page in this tab, whether in the settings menu, inside a form or in the app's
+  own menu (one click listener; `lib/settings/leavingLink.ts` decides which
+  clicks, unit-tested in `__tests__/leavingLink.test.ts`), and closing or
+  reloading the tab, unless a sign-out is under way (`isEndingSession`,
+  `docs/domains/staff-auth.md`). A button that navigates in code, and the
+  browser's Back, don't ask. Checked in a headless browser on 2026-12-01: the
+  app's menu, the settings menu and a form's link each asked, "Keep editing"
+  kept the change, and closing the tab raised the browser's prompt.
+  An area that only matters with a module (Gift cards, Online booking, Low
+  stock alert, Landed cost, EDI with vendors) says when that module is off and
+  links to Modules. A slug that isn't an area but is an enabled module with a
+  page is redirected to `/admin/settings/modules/<key>`, that page's address
+  before 2026-12-01; anything else 404s.
+- **`/admin/settings/modules`** — the Modules area: the on/off switches
+  (`getToggleableModules`) and, from the **saved** switches, links to the pages
+  of modules that have one (`getModulesForSettingsIndex`), so a module switched
+  on but not yet saved shows no link to a page that would 404. Disabled modules
+  never get a link. That is the nav-level expression of the rule the module
+  page enforces at the route level.
+- **`/admin/settings/modules/[module]`** — one module's page, rendered
+  generically from its `ModuleDef` (`ModuleSettingsView.tsx`): a "Pages" section
+  from `nav`, a "Settings" section from `settings.fields` (see
+  [the fields path](#the-fields-path-not-yet-load-bearing) below), a `docs`
+  pointer. 404s (`isModuleSettingsRoutable()`) for an unknown key, a disabled
+  module, or a module with neither `settings` nor `nav`, the same rule Modules
+  uses to decide whether to link there, so the page isn't reachable by guessing
+  a URL either.
+- **`/admin/settings/integrations`** and **`/admin/settings/configuration`** —
+  screens with saves of their own (`ownScreen` in the list). Integrations keeps
+  the `INTEGRATION_PROVIDERS` catalog and the
+  `/api/admin/settings/integrations{,/test}` contract; Configuration is the GUI
+  half of config presets (`config-presets.md`). Each also sends keys of
+  `PUT /api/admin/settings` from buttons of its own, listed as its `actions`:
+  Google sign-in and the cash-only acknowledgement on Integrations, the data
+  source and the unmatched-stock store on Configuration.
+
+Every one of these pages takes Change settings
+(`requirePage(undefined, { permission: "admin.settings" })`, listed in
+`lib/auth/pagePermissions.ts`). The settings frame (`layout.tsx`) shows no
+settings and checks nothing itself; each page checks its own.
+
+**Every setting has one home on screen** (rule 65).
+`__tests__/settingsAreas.test.ts` reads the keys `PUT /api/admin/settings`
+accepts from the route, and fails when a key has no area, has two, or an area
+names a key the route doesn't read. Keys no area saves are in `SAVED_ELSEWHERE`
+with the screen that saves them (the three email-look keys: Admin › Setup ›
+Email look and wording) or why they aren't a setting (`settingsVersion`). The
+same test checks that each area's values are exactly its `fields`, and that every
+area edited on the shared page has a form. Proven both ways on 2026-12-01: a key
+taken out of its area, a made-up key added to one, a key given to two areas, and
+a new key read by the route each failed it, and it passed once each was undone.
+
+`__tests__/integration/settingsAreas.integration.test.ts` saves each area through
+the real route and database: what every area sends comes back as it went, a
+change in one area leaves every other area as it was, and a save made over a
+newer one is refused. Its isolation check failed against a route changed to reset
+the gift-card setting whenever a save didn't send it, and passed on the real one.
+
+**Adding a setting:** read it in the route, add its key to one area's `fields`
+(or a new area's), give that area's picker in `lib/settings/areaValues.ts` the
+value in the shape the route takes, and put the control on the area's form. The
+unit test names any of those left out. **Adding an area:** an entry in
+`SETTINGS_AREAS`, a picker, and a form in `components/settings/areas/index.ts`.
+Its slug may never be a module's key, since that address is the redirect to the
+module's page (also tested).
 
 ## Adding a module: the checklist
 
@@ -183,11 +248,12 @@ and the settings index all update themselves from step 1 onward.
 
 ## Design notes
 
-### Branding/Theme/Localization/Booking are not modules
+### Branding, region and booking are settings areas, not module pages
 
-These four sections stayed on the `/admin/settings` overview page rather than
-becoming manifest entries. Branding/Theme/Localization aren't gated modules at
-all — always-on account configuration. Booking IS a module (`booking` key,
+Branding and theme, Currency and time zone, and Online booking are areas of
+Settings (`lib/settings/settingsAreas.ts`), not manifest entries. Branding and
+region aren't gated modules at all: always-on account configuration. Booking IS
+a module (`booking` key,
 its own `FEATURES` entry, default on) with real configurable fields
 (`windowDays`, `startHour`, `endHour`, `slotMinutes`) that could have become
 the manifest's first `settings.fields` demo. It didn't, on purpose: those

@@ -640,7 +640,11 @@ The Admin entry carries a count of getting-started items still to do
 (`lib/gettingStarted.ts`). The sidebar asks `/api/admin/getting-started`
 (`admin.settings`, like its sibling `/api/admin/settings`) only when the viewer
 holds `admin.settings`, and again on each navigation so the count drops as items
-are finished; the Admin hub shows the full list.
+are finished; the Admin hub shows the full list. Each item links to the page that
+finishes it (`HREF` in `gettingStarted.ts`); since 2026-12-01 the default tax
+district and the currency and time zone open their own Settings pages
+(`/app/admin/settings/sales-tax`, `/app/admin/settings/region`) instead of a
+section of the old single Settings page.
 
 The `NavPermission` table is gone — dropped by migration `20260807120000_drop_nav_permission`, along with the `/admin/setup/permissions` page and its `pages/api/admin/permissions` route. Nav is presentation, not enforcement: the viewer's permission keys ride on the NextAuth session as a display convenience, and the grant table read per request by `permissionResolver.ts` is what actually admits a request.
 
@@ -681,7 +685,7 @@ role constants (`MANAGER_ADMIN`, `PIPELINE_ROLES`, `ADMIN_MARKETING`,
 
 ## Page-Level Auth
 
-Every App Router page calls `await requirePage()` (`lib/auth/requirePage.ts`) in its server component. Most gate on a capability via `requirePage(undefined, { permission })`: 258 of the 263 page files on 2026-11-21. Two are open to every signed-in staff member (`/app` and `/app/scan`, each with a reason in the manifest), and three pass a POSITIONAL role list, `requirePage(["MANAGER", "ADMIN", "DESIGNER"])`. Which key each page answers to is the page access manifest `PAGE_ACCESS` in `lib/auth/pagePermissions.ts`, one entry per page; `__tests__/pagePermissions.test.ts` fails on a page with no entry, or one whose entry disagrees with the guard the page calls. (This paragraph said "four pages" until 2026-10-29, long after the manifest moved most of them.) Settings → Payment Types (`admin/setup/payment-types`) answers to `admin.settings`, the key its API `/api/tenders` writes with. The purchase-order list and detail pages left their role list (MANAGER/ADMIN/WAREHOUSE) for `purchasing.read` on 2026-10-30 (GAP-01), the key their routes were already on, so a Buyer can open the POs they write. The same day, Receive moved from `purchasing.write` to `purchasing.receive`, the key its receive route uses (`docs/domains/purchasing.md`). `requirePage` resolves through the same `decideRoleAccess`/`resolvePermissionAccess` helpers as the API guards. The bootstrap safeguard skips role enforcement until at least one active signed-in privileged user (SUPER_ADMIN/ADMIN/MANAGER) exists.
+Every App Router page calls `await requirePage()` (`lib/auth/requirePage.ts`) in its server component. Most gate on a capability via `requirePage(undefined, { permission })`: 258 of the 263 page files on 2026-11-21. Two are open to every signed-in staff member (`/app` and `/app/scan`, each with a reason in the manifest), and three pass a POSITIONAL role list, `requirePage(["MANAGER", "ADMIN", "DESIGNER"])`. Which key each page answers to is the page access manifest `PAGE_ACCESS` in `lib/auth/pagePermissions.ts`, one entry per page; `__tests__/pagePermissions.test.ts` fails on a page with no entry, or one whose entry disagrees with the guard the page calls. (This paragraph said "four pages" until 2026-10-29, long after the manifest moved most of them.) Setup › Payment types (`admin/setup/payment-types`) answers to `admin.settings`, the key its API `/api/tenders` writes with. Every Admin › Settings page answers to `admin.settings` too: the home page, `[area]` (each area with its own Save), `modules`, `modules/[module]`, `integrations` and `configuration` (2026-12-01, when the single page became areas; `docs/domains/modules.md`, "Settings routes"). The purchase-order list and detail pages left their role list (MANAGER/ADMIN/WAREHOUSE) for `purchasing.read` on 2026-10-30 (GAP-01), the key their routes were already on, so a Buyer can open the POs they write. The same day, Receive moved from `purchasing.write` to `purchasing.receive`, the key its receive route uses (`docs/domains/purchasing.md`). `requirePage` resolves through the same `decideRoleAccess`/`resolvePermissionAccess` helpers as the API guards. The bootstrap safeguard skips role enforcement until at least one active signed-in privileged user (SUPER_ADMIN/ADMIN/MANAGER) exists.
 
 The 2026-11 role-list sweep moved 57 pages off their role lists, each onto the
 key of the data routes it loads, so a page opens exactly when its data does. The
@@ -846,6 +850,13 @@ the home dashboard nor the Up Board keeps a session alive by refreshing itself.
   that.
 - **The tripwire.** `__tests__/lib/auth/endSession.test.ts` fails if any file
   but the helper calls next-auth's `signOut`.
+- **A page that asks before it is left doesn't hold a sign-out up.** A Settings
+  page with unsaved changes asks before it is closed or reloaded (the browser's
+  "Leave site?", `components/settings/SettingsShell.tsx`). `signOutTo` and `leaveTo`
+  mark the page as ending first, and the page skips its question once
+  `isEndingSession()` says so, so an automatic sign-out never leaves that page
+  waiting on an unattended screen (2026-12-01). Unit-tested in `endSession.test.ts`;
+  not exercised through an actual idle sign-out in a browser.
 
 **A change in Settings** takes effect on the server at a session's next
 request (settings are cached for up to a minute). The browser picks it up at its

@@ -1,6 +1,6 @@
 "use client";
 
-// /app/src/app/(dashboard)/app/admin/settings/[module]/ModuleSettingsView.tsx
+// /app/src/app/(dashboard)/app/admin/settings/modules/[module]/ModuleSettingsView.tsx
 //
 // Generic renderer for a module's manifest entry (lib/modules/types.ts
 // ModuleDef). Two sections, each optional:
@@ -21,6 +21,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { ModuleDef } from "@/lib/modules";
+import { SettingsPageHeader } from "@/components/settings/SettingsPageHeader";
 
 export function ModuleSettingsView({ module: mod }: Readonly<{ module: ModuleDef }>) {
   const hasNav = (mod.nav?.length ?? 0) > 0;
@@ -29,13 +30,12 @@ export function ModuleSettingsView({ module: mod }: Readonly<{ module: ModuleDef
   return (
     <div className="max-w-2xl space-y-8 pb-16">
       <div>
-        <div className="flex items-center gap-2">
-          <h1 className="font-serif text-2xl text-brand-blue">{mod.name}</h1>
-          <span className="rounded-full border border-brand-accent-gray px-2 py-0.5 text-[10px] uppercase tracking-wide text-brand-gray">
-            {mod.category}
-          </span>
-        </div>
-        <p className="mt-1 text-sm text-brand-gray">{mod.description}</p>
+        <SettingsPageHeader
+          title={mod.name}
+          eyebrow={`Modules · ${mod.category}`}
+          summary={mod.description}
+          back={{ href: "/app/admin/settings/modules", label: "Modules", always: true }}
+        />
         {mod.docs && (
           <p className="mt-2 text-xs text-brand-gray">
             Runbook: <code className="text-brand-black">{mod.docs}</code>

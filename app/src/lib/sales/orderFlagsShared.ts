@@ -2,7 +2,7 @@
 //
 // GAP-07: what a flag on an order looks like, read by both the server
 // (lib/sales/orderFlags.ts, which refuses any other colour) and every screen
-// that draws one (the order page, the orders list, dispatch, Settings > Order
+// that draws one (the order page, the orders list, dispatch, Setup > Order
 // flags), so a colour the store picks always draws.
 //
 // The store names its own flags; the colours are a fixed set of tones because

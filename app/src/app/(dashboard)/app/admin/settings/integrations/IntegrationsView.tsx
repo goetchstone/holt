@@ -16,6 +16,8 @@ import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/toastError";
 import { INTEGRATION_PROVIDERS } from "@/lib/integrationCatalog";
+import { INPUT_CLASS } from "@/components/settings/SettingsFields";
+import { SettingsAreaHeader } from "@/components/settings/SettingsPageHeader";
 
 interface MaskedCred {
   provider: string;
@@ -75,7 +77,7 @@ function IntegrationCard({
   onTest: (provider: string) => void;
 }>) {
   return (
-    <div className="rounded-md border border-brand-accent-gray p-4">
+    <div className="rounded-xl border border-border/70 bg-card p-5 shadow-sm">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-brand-black">{provider.name}</h3>
@@ -112,7 +114,7 @@ function IntegrationCard({
                   placeholder={field.placeholder ?? "Enter new value"}
                   value={drafts[draftKey] ?? ""}
                   onChange={(e) => onDraft(draftKey, e.target.value)}
-                  className="w-full rounded-md border border-brand-accent-gray px-3 py-2 text-brand-black focus:border-brand-blue focus:outline-none"
+                  className={INPUT_CLASS}
                 />
               </div>
               <Button variant="secondary" size="sm" onClick={() => onSave(provider.id, field.key)}>
@@ -182,7 +184,7 @@ function CashOnlyCard() {
   if (loading) return null;
 
   return (
-    <div className="rounded-md border border-brand-accent-gray p-4">
+    <div className="rounded-xl border border-border/70 bg-card p-5 shadow-sm">
       <h3 className="text-sm font-semibold text-brand-black">Card payments</h3>
       <p className="mb-3 text-xs text-brand-gray">
         Set up Stripe or Square below to take cards. If this store takes no card payments at all,
@@ -269,11 +271,10 @@ function GoogleDriveProjectsCard() {
 
   if (loading) return null;
 
-  const inputClass =
-    "w-full rounded-md border border-brand-accent-gray px-3 py-2 text-brand-black focus:border-brand-blue focus:outline-none";
+  const inputClass = INPUT_CLASS;
 
   return (
-    <div className="rounded-md border border-brand-accent-gray p-4">
+    <div className="rounded-xl border border-border/70 bg-card p-5 shadow-sm">
       <div className="mb-3">
         <h3 className="text-sm font-semibold text-brand-black">Google Drive Projects</h3>
         <p className="text-xs text-brand-gray">
@@ -419,13 +420,11 @@ export function IntegrationsView() {
   }
 
   return (
-    <div className="space-y-6 pb-16">
-      <div>
-        <h1 className="font-serif text-2xl text-brand-blue">Integrations</h1>
-        <p className="text-xs text-brand-gray">
-          Keys are encrypted at rest and never shown again. Enter a new value to replace one.
-        </p>
-      </div>
+    <div className="max-w-3xl space-y-6 pb-16">
+      <SettingsAreaHeader
+        slug="integrations"
+        summary="Card payments, email, text messages and the other services Holt connects to. Keys are encrypted when saved and never shown again: enter a new value to replace one, and use Test to check it."
+      />
       <CashOnlyCard />
       {INTEGRATION_PROVIDERS.map((p) => (
         <IntegrationCard

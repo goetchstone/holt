@@ -2,7 +2,7 @@
 //
 // The morning email (GAP-36): each salesperson's follow-ups due, quotes waiting and past
 // clients worth a call. The email-queue cron asks here on each run, so it goes in the first
-// run after the store's hour (Settings > Morning email), once a store day. Each person can
+// run after the store's hour (Settings > Morning email and follow-ups), once a store day. Each person can
 // turn theirs off on My Clients. Nobody gets an empty one. Claiming the day and queuing are
 // one transaction, so two runs at once send one set, and a failure tries again next run.
 

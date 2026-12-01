@@ -2,7 +2,7 @@
 //
 // GAP-07: the store's disclaimers (lib/sales/orderDisclaimers.ts). GET is the
 // active list for the order page, so anyone who reads sales can read it; GET
-// ?all=1 (with how many orders each is on) and POST are Settings >
+// ?all=1 (with how many orders each is on) and POST are Setup >
 // Disclaimers, admin.settings. Per-method gates follow referral-sources/index.ts.
 
 import type { NextApiRequest, NextApiResponse } from "next";

@@ -35,7 +35,10 @@ minutes.
 
 - **The morning email, low stock list and customer messages** have settings of their own, and go
   out through "Send waiting emails and texts". The screen links to them and shows their state, so
-  each fact keeps one home (rule 6). It links to how all of them look and read too, at Admin › Setup
+  each fact keeps one home (rule 6): Settings › Morning email and follow-ups
+  (`/app/admin/settings/follow-ups`), Settings › Low stock alert (`/app/admin/settings/low-stock`)
+  and Admin › Setup › Customer messages (`screen.ts`). The first two were sections of one
+  Settings page until 2026-12-01. It links to how all of them look and read too, at Admin › Setup
   › Email look and wording (`docs/domains/email.md`).
 - **Database and upload backups** stay in the host's cron (`scripts/install-cron.sh`). They run
   outside the app, on the server's files, and shouldn't depend on the app being up.

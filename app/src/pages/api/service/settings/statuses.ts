@@ -1,10 +1,10 @@
 // /app/src/pages/api/service/settings/statuses.ts
 //
 // The service-case statuses. The list (GET) fills the case page's status
-// changer ("View service") and Settings > Service ("Manage configuration"), and
+// changer ("View service") and Setup > Service settings ("Manage configuration"), and
 // takes the same keys as the type and priority lists beside it. Adding a status
 // (POST) is setup: "Set up service" (service.setup), or "Manage
-// configuration", the key Settings > Service opens on.
+// configuration", the key Setup > Service settings opens on.
 
 import { getErrorCode } from "@/lib/errorCode";
 import { prisma } from "@/lib/prisma";

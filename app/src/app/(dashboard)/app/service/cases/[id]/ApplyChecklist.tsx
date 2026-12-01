@@ -2,7 +2,7 @@
 
 // /app/src/app/(dashboard)/app/service/cases/[id]/ApplyChecklist.tsx
 //
-// GAP-11: give the case one of the store's checklists (Settings > Service).
+// GAP-11: give the case one of the store's checklists (Setup > Service settings).
 // Each step becomes one of the case's tasks, due its days after today
 // (POST /api/service/cases/[id]/checklist). Shows nothing while the store has
 // no checklists switched on.

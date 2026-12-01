@@ -6,14 +6,11 @@
 // its claims.
 
 import { signCapabilityToken, verifyCapabilityToken } from "@/lib/capabilityToken";
+import { DEFAULT_PORTAL_TOKEN_TTL_HOURS } from "@/lib/portalLinkLifetime";
+
+export { DEFAULT_PORTAL_TOKEN_TTL_HOURS } from "@/lib/portalLinkLifetime";
 
 const AUDIENCE = "holt-portal";
-
-/**
- * Lifetime when the deployment has not set AppSettings.portalTokenTtlHours.
- * These links are not revocable, so they expire quickly (it was 7 days).
- */
-export const DEFAULT_PORTAL_TOKEN_TTL_HOURS = 48;
 
 interface PortalTokenPayload {
   orderId: number;

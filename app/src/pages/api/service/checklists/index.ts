@@ -2,7 +2,7 @@
 //
 // GAP-11: the store's service checklists (lib/service/checklists.ts). GET is the
 // active list a case can be given, so anyone who works service cases can read
-// it; GET ?all=1 (with every step) and POST are Settings > Service, gated like
+// it; GET ?all=1 (with every step) and POST are Setup > Service settings, gated like
 // that page: admin.config. Per-method gates follow referral-sources/index.ts.
 
 import type { NextApiRequest, NextApiResponse } from "next";

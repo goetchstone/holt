@@ -1,7 +1,7 @@
 // /app/src/pages/api/referral-sources/[id].ts
 //
 // Rename, reorder, switch off or delete one of the store's referral sources
-// (Settings > Referral sources). One customers use is switched off, not deleted
+// (Setup > Referral sources). One customers use is switched off, not deleted
 // (lib/customers/referrals.ts).
 
 import type { NextApiRequest, NextApiResponse } from "next";

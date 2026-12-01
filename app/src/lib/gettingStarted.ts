@@ -70,8 +70,8 @@ export function taxDistrictConfigured(
 const HREF = {
   stores: "/app/admin/setup/stores",
   taxDistricts: "/app/admin/setup/tax",
-  defaultTaxDistrict: "/app/admin/settings#sales-tax",
-  region: "/app/admin/settings#localization",
+  defaultTaxDistrict: "/app/admin/settings/sales-tax",
+  region: "/app/admin/settings/region",
   markup: "/app/admin/pricing/configurator",
   staff: "/app/admin/staff",
   payments: "/app/admin/settings/integrations",

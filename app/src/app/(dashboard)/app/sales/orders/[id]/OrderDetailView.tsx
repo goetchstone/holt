@@ -1149,7 +1149,8 @@ export function OrderDetailView({
           <h2 className="text-xl font-semibold mb-3">Customer Portal (Test Mode)</h2>
           <p className="text-xs text-brand-gray mb-3">
             Generate a shareable link for the customer to view their order and make payments, or
-            text it to them. A link expires after the time set in Settings.
+            text it to them. A link expires after the time set in Settings › Links sent to
+            customers.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={handleGeneratePortalLink} disabled={portalLinkLoading}>

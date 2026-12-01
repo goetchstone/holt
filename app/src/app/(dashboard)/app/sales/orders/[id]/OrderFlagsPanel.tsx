@@ -1,7 +1,7 @@
 "use client";
 
 // GAP-07: the store's flags on an order, on the order screen. Each shows as a
-// chip; staff add one from the store's list (Settings > Order flags) or take
+// chip; staff add one from the store's list (Setup > Order flags) or take
 // one off, through orders/[id]/flags PUT (lib/sales/orderFlags.ts). A flag
 // switched off in Settings stays on the orders that carry it and is offered to
 // no new one.

@@ -126,7 +126,7 @@ export function EmailQueueView() {
         <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           SMTP isn&apos;t configured, so emails stay queued (PENDING) and aren&apos;t sent. Add SMTP
           credentials in{" "}
-          <Link href="/app/admin/settings" className="font-medium underline">
+          <Link href="/app/admin/settings/integrations" className="font-medium underline">
             Settings → Integrations
           </Link>{" "}
           (or set the <code>SMTP_*</code> env vars), then Process now.

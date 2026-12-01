@@ -17,7 +17,7 @@ real setup, using "Set it up" and "Check it works" below.
   `IntegrationCredential`, with `TWILIO_*` env vars as the fallback, like SMTP's. The
   Test button proves the credentials by reading the account (`testConnection`), which
   sends nothing and costs nothing.
-- **Settings › Customer messages:** how each automatic message goes: email (where every
+- **Setup › Customer messages:** how each automatic message goes: email (where every
   message starts), text, both, or whichever the customer prefers. Each has its own text
   wording (640 characters), and its own choice of whether the text carries the order
   link. The link is about 250 characters: the arrival text measured 401 with it, which

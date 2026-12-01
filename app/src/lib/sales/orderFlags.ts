@@ -2,7 +2,7 @@
 //
 // GAP-07: flags on an order (owner, 2026-11-03: the store's own).
 //
-//   OrderFlag       the store's list, set up in Settings > Order flags -- no
+//   OrderFlag       the store's list, set up in Setup > Order flags -- no
 //                   fixed set ships ("Call before delivery", "Fragile", "VIP"
 //                   are a store's own words). A flag can warn whoever opens an
 //                   order carrying it. One orders carry is switched off, never

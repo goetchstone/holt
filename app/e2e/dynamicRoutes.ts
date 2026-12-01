@@ -16,6 +16,7 @@ import { generateClientPortalToken } from "../src/lib/clientPortalToken";
 import { HELP_ARTICLES } from "../src/lib/help/catalog";
 import { isModuleSettingsRoutable } from "../src/lib/modules";
 import { MODULES } from "../src/lib/modules/registry";
+import { SETTINGS_AREAS } from "../src/lib/settings/settingsAreas";
 
 export type DynamicRoute =
   { find: (db: PrismaClient) => Promise<string | null> } | { skip: string };
@@ -85,12 +86,20 @@ export const DYNAMIC_ROUTES: Record<string, DynamicRoute> = {
       db.giftCard.findFirst({ where: { status: "ACTIVE" }, orderBy: asc, select: { id: true } }),
     ),
   },
+  // An area of Settings edited on the shared page (src/lib/settings/settingsAreas.ts):
+  // the first one, Business details. Every such area is this page with its own form.
+  "/app/admin/settings/[area]": {
+    find: async () => {
+      const area = SETTINGS_AREAS.find((a) => !a.ownScreen);
+      return area ? `/app/admin/settings/${area.slug}` : null;
+    },
+  },
   // A module key from the compile-time registry (src/lib/modules/registry.ts):
   // the first one this deployment would route, i.e. switched on and with settings
   // or a nav to render (isModuleSettingsRoutable, the page's own test). Only
   // dmarcTools qualifies today and it is off by default, so this finds one when
   // SMOKE_ALL_MODULES=1 has switched it on, as CI does.
-  "/app/admin/settings/[module]": {
+  "/app/admin/settings/modules/[module]": {
     find: async (db) => {
       const row = await db.appSettings.findFirst({
         where: { organizationId: ORG },
@@ -98,7 +107,7 @@ export const DYNAMIC_ROUTES: Record<string, DynamicRoute> = {
       });
       const features = (row?.features ?? {}) as Record<string, boolean>;
       const key = MODULES.map((m) => m.key).find((k) => isModuleSettingsRoutable(features, k));
-      return key ? `/app/admin/settings/${key}` : null;
+      return key ? `/app/admin/settings/modules/${key}` : null;
     },
   },
   // PickList.id, one with items to pick

@@ -40,7 +40,8 @@ const ITEMS: CardGridItem[] = [
   },
   {
     title: "Settings",
-    description: "Branding, theme colors, localization, modules, and integration keys.",
+    description:
+      "How Holt works for your business: branding, sales tax, sale rules, emails, modules and integrations.",
     href: "/app/admin/settings",
   },
   {

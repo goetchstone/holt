@@ -17,8 +17,8 @@ export function ReferralsView({ report }: Readonly<{ report: ReferralReport }>) 
         <h1 className="text-2xl text-brand-blue font-semibold">Referrals</h1>
         <p className="text-sm text-brand-gray">
           How customers heard of you and who sent them, with what they have spent: sales less
-          returns, leaving out cancelled lines. All time. Sources are set up in Settings › Referral
-          sources; staff record them on each customer.
+          returns, leaving out cancelled lines. All time. Sources are set up in Admin › Setup ›
+          Referral sources; staff record them on each customer.
         </p>
       </div>
 

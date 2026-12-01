@@ -1,6 +1,6 @@
 # Customer Portal
 
-Token-gated, no-login customer-facing surfaces. Customers receive a link via email or text and can view their order balance, pay via Stripe, or submit a return request — all without logging in. An order link expires after the store's link lifetime: 48 hours unless `AppSettings.portalTokenTtlHours` sets another, from 1 to 168. Only `PUT /api/admin/settings` sets it; no Settings screen has a field for it yet ("Link generation paths" below). A return link is the Return's own `portalToken` and does not expire ("Return request flow" below).
+Token-gated, no-login customer-facing surfaces. Customers receive a link via email or text and can view their order balance, pay via Stripe, or submit a return request — all without logging in. An order link expires after the store's link lifetime: 48 hours unless `AppSettings.portalTokenTtlHours` sets another, from 1 to 168. The store sets it in Admin › Settings › Links sent to customers ("Link generation paths" below). A return link is the Return's own `portalToken` and does not expire ("Return request flow" below).
 
 ## Scope
 
@@ -21,7 +21,7 @@ Token-gated, no-login customer-facing surfaces. Customers receive a link via ema
 
 - **Generation**: `generatePortalToken(orderId, customerId, ttlHours = 48)` returns a signed JWT. Callers go through `portalOrderUrl` (`lib/portalLink.ts`), which passes the store's lifetime
 - **Verification**: `verifyPortalToken(token)` returns the payload OR `null` (never throws — caller must null-check)
-- **Expiry**: `DEFAULT_PORTAL_TOKEN_TTL_HOURS` (48, in `lib/portalToken.ts`) unless `AppSettings.portalTokenTtlHours` sets another. `getAppSettings` reads a stored value outside 1 to 168 as unset. If you need to extend a stale link, regenerate; don't lengthen.
+- **Expiry**: `DEFAULT_PORTAL_TOKEN_TTL_HOURS` (48) unless `AppSettings.portalTokenTtlHours` sets another. `getAppSettings` reads a stored value outside 1 to `PORTAL_TOKEN_TTL_MAX_HOURS` (168) as unset. Both numbers live in `lib/portalLinkLifetime.ts` and nowhere else: the server signs and checks with them (`portalToken.ts` re-exports the default), and the Settings screen shows them, without pulling the signing code into the browser. If you need to extend a stale link, regenerate; don't lengthen.
 
 The token payload is **NOT a session** — it's a per-order scope. A token for order 123 cannot read order 124 even if the customer owns both. Each order link is independent.
 
@@ -82,7 +82,7 @@ Every order link is built by `portalOrderUrl(orderId, customerId, ttlHours)` in 
 - "Text the link" on the same card (`POST /api/portal/text-link`, `sales.write`) texts a fresh link. Who may get a text: `sms.md`
 - Each automatic customer message (`lib/messages/due.ts`) carries a fresh link when its email or its text is set to include the order link.
 
-**No Settings screen sets the lifetime.** `PUT /api/admin/settings` (`admin.settings`) is the only way in: `portalTokenTtlHours` is a whole number of hours from 1 to 168, or null for the 48-hour default. No component reads or writes it, though the order page's card says a link "expires after the time set in Settings".
+**Where the lifetime is set.** Admin › Settings › Links sent to customers (`/app/admin/settings/customer-links`, `CustomerLinksForm` in `components/settings/areas/CustomerAreas.tsx`; added 2026-12-01, when Settings became areas). It saves `portalTokenTtlHours` through `PUT /api/admin/settings` (`admin.settings`): a whole number of hours from 1 to 168, or empty for the 48-hour default. The route refuses anything else with a 400 that says why. The order page's card says a link "expires after the time set in Settings › Links sent to customers". Tested through the real route in `__tests__/integration/settingsAreas.integration.test.ts`: 72 saved and read back, 169 refused, empty saved as unset.
 
 ## Verification checklist (before touching portal code)
 

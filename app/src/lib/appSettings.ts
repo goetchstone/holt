@@ -18,6 +18,7 @@ import { isValidTimeZone } from "@/lib/reports/businessDay";
 import type { Branding } from "@/lib/branding";
 import { parseBookingConfig, BOOKING_DEFAULTS, type BookingConfig } from "@/lib/booking/config";
 import { parsePrefix } from "@/lib/numberingPrefix";
+import { PORTAL_TOKEN_TTL_MAX_HOURS } from "@/lib/portalLinkLifetime";
 import { parseEdiIdentity, type EdiParty } from "@/lib/edi/ediShared";
 import { isLandedCostSplit, type LandedCostSplit } from "@/lib/purchasing/landedCostShared";
 import { IDLE_LOGOFF_DEFAULT_MINUTES, isIdleLogoffMinutes } from "@/lib/auth/idleLogoff";
@@ -195,10 +196,9 @@ export interface ResolvedAppSettings {
   cashOnlyAcknowledgedAt: string | null;
 }
 
-/** Upper bound on an order-portal link's lifetime: those links are not
- * revocable, so the setting may shorten the window but never stretch it past
- * the 7 days it was fixed at before SEC-08. */
-export const PORTAL_TOKEN_TTL_MAX_HOURS = 168;
+// The longest an order link may last: lib/portalLinkLifetime.ts, shared with the
+// Settings screen that sets it.
+export { PORTAL_TOKEN_TTL_MAX_HOURS };
 
 // The subfolders created in each project folder when the deployment has not
 // configured its own list. Order is the display/creation order.

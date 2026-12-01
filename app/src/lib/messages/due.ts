@@ -5,7 +5,7 @@
 // scripts/install-cron.sh) runs this before it drains the queue, so a message
 // goes within one run of its event.
 //
-// Only kinds the store switched on (Settings › Customer messages), and only
+// Only kinds the store switched on (Setup › Customer messages), and only
 // events after it switched each one on (CustomerMessageSetting.activeSince):
 // switching a message on sends nothing about what had already happened.
 //
