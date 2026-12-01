@@ -6,7 +6,9 @@
 // rule applies (rule 42 -- one function per path, so none can be missed):
 //
 //   promoteQuoteToOrder  a quote becomes an order: payment, a status change.
-//                        Its lines all commit now, held or not.
+//                        Its lines all commit now, held or not, and what it
+//                        comes to goes on the customer's account
+//                        (lib/sales/orderLedger.ts).
 //   setLineHold          staff hold a quote line until a day, or take the hold off.
 //   endQuoteHolds        a quote is archived: the customer said no, so its holds end.
 //   releaseExpiredHolds  the scheduled sweep: holds past their day go back on sale.
@@ -27,6 +29,7 @@ import {
 } from "./quoteHoldsShared";
 import { STOCKED_SELECT, isStockedProduct } from "@/lib/inventory/stocked";
 import { businessDayKey } from "@/lib/reports/businessDay";
+import { syncOrderLedger } from "./orderLedger";
 
 type Tx = Prisma.TransactionClient;
 type Db = PrismaClient | Tx;
@@ -40,7 +43,8 @@ export async function quoteHoldContext(
 }
 
 /**
- * A quote becomes an order, and every line commits stock. Returns false (and
+ * A quote becomes an order: every line commits stock, and the order is owed on
+ * its customer's account from here (owner, 2026-11-13). Returns false (and
  * does nothing) when the order was not a quote. The status moves only from
  * QUOTE, in one statement, so two payments arriving together promote it once.
  */
@@ -59,6 +63,7 @@ export async function promoteQuoteToOrder(
     select: { storeLocation: true },
   });
   await resyncOrderAllocation(orderId, order.storeLocation, tx);
+  await syncOrderLedger(tx, orderId, actor);
   return true;
 }
 

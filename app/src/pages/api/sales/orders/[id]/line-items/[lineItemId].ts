@@ -34,6 +34,7 @@ import { lineDiscountPercent } from "@/lib/sales/discountPolicyShared";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { logError } from "@/lib/logger";
 import { resyncOrderAllocation } from "@/lib/inventory/orderInventorySync";
+import { syncOrderLedger } from "@/lib/sales/orderLedger";
 import { HoldError, quoteHoldContext, setLineHold } from "@/lib/sales/quoteHolds";
 import { readLineNote } from "@/lib/sales/lineNotesShared";
 
@@ -295,7 +296,8 @@ export async function handler(
           });
 
           // Relinking can change which product this line commits stock
-          // against -- full resync rather than delta math.
+          // against -- full resync rather than delta math. Its money is
+          // untouched, so the customer's account has nothing to follow.
           await resyncOrderAllocation(orderId, order.storeLocation, tx);
 
           return updated;
@@ -383,6 +385,7 @@ export async function handler(
           // Cancelling a line changes what the order has committed --
           // full resync rather than delta math.
           await resyncOrderAllocation(orderId, order.storeLocation, tx);
+          await syncOrderLedger(tx, orderId, changedBy);
           // A change that leaves the sale paid in full issues its gift cards: no payment is
           // coming to do it. Its money has moved already, so a card that can't be issued is
           // left unissued with why on the order (lib/sales/giftCardLines.ts).
@@ -518,6 +521,7 @@ export async function handler(
           // The original line is now REPLACED (inactive) and the new line
           // is ACTIVE -- full resync rather than delta math.
           await resyncOrderAllocation(orderId, order.storeLocation, tx);
+          await syncOrderLedger(tx, orderId, changedBy);
           // A change that leaves the sale paid in full issues its gift cards: no payment is
           // coming to do it. Its money has moved already, so a card that can't be issued is
           // left unissued with why on the order (lib/sales/giftCardLines.ts).
@@ -659,6 +663,7 @@ export async function handler(
           // A quantity change moves what the order has committed -- full
           // resync rather than delta math.
           await resyncOrderAllocation(orderId, order.storeLocation, tx);
+          await syncOrderLedger(tx, orderId, changedBy);
           // A change that leaves the sale paid in full issues its gift cards: no payment is
           // coming to do it. Its money has moved already, so a card that can't be issued is
           // left unissued with why on the order (lib/sales/giftCardLines.ts).
@@ -747,7 +752,9 @@ export async function handler(
         });
 
         // Removing a line changes what the order has committed -- full
-        // resync rather than delta math.
+        // resync rather than delta math. Only a quote's line is removed
+        // (above), and a quote's lines are not owed, so the customer's
+        // account has nothing to follow.
         await resyncOrderAllocation(orderId, order.storeLocation, tx);
         // A change that leaves the sale paid in full issues its gift cards: no payment is
         // coming to do it. Its money has moved already, so a card that can't be issued is

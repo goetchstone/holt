@@ -37,6 +37,7 @@ import { invalidateRoleGrantCache } from "@/lib/auth/permissionResolver";
 import { parseNuOrderPDF, type NuOrderPO } from "@/lib/pricing/nuorderParser";
 import { parseZSupplyPDF, type ZSupplyInvoice } from "@/lib/pricing/zSupplyParser";
 import { parseHDProposal, type HDProposal } from "@/lib/pricing/hdProposalParser";
+import { recordPayment } from "@/lib/paymentService";
 import { createSecureForm } from "@/lib/secureUpload";
 import orderConfirmationRoute from "@/pages/api/purchasing/import-nuorder";
 import invoiceRoute from "@/pages/api/purchasing/import-zsupply";
@@ -426,6 +427,30 @@ describe("importing a proposal again", () => {
     const now = await quote();
     expect(now.status).toBe("QUOTE");
     expect(now.lineItems.map((l) => Number(l.netPrice))).toEqual([1400]);
+  });
+
+  it("takes a deposit to the new customer's account when the proposal comes back under another name", async () => {
+    await importProposal(proposal);
+    const first = await quote();
+    // A quote holding a deposit: the payment's own entry is on its customer's ledger.
+    await recordPayment(first.id, { amount: 200, method: "CHECK" });
+    const owes = async (customerId: number | null) =>
+      Number(
+        (await prisma.customer.findUniqueOrThrow({ where: { id: customerId! } })).openArBalance,
+      );
+    expect(await owes(first.customerId)).toBe(-200);
+
+    const renamed = { ...proposal, customer: { ...proposal.customer, name: "Ben Marsh" } };
+    expect((await importProposal(renamed)).statusCode).toBe(200);
+
+    const now = await quote();
+    expect(now.status).toBe("QUOTE");
+    expect(now.customerId).not.toBe(first.customerId);
+    // The deposit went with the quote (lib/sales/orderLedger.ts): nothing is
+    // left on the first customer, and no sale is owed on a quote.
+    expect(await owes(first.customerId)).toBe(0);
+    expect(await owes(now.customerId)).toBe(-200);
+    expect(await prisma.customerLedgerEntry.count({ where: { type: "SALE" } })).toBe(0);
   });
 
   it("refuses once the quote has become a sale, and leaves its lines and payment alone", async () => {

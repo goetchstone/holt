@@ -17,6 +17,7 @@ import { requirePermission } from "@/lib/auth/requireAuth";
 import { ApiError } from "@/lib/apiResponse";
 import { logError } from "@/lib/logger";
 import { findOrCreateVendorId } from "@/lib/vendors/vendorByName";
+import { syncOrderLedger } from "@/lib/sales/orderLedger";
 export const config = { api: { bodyParser: { sizeLimit: "10mb" } } };
 
 function splitCustomerName(fullName: string): { firstName: string; lastName: string } {
@@ -287,6 +288,10 @@ export default requirePermission(
             },
           });
         }
+
+        // A quote owes nothing, but a deposit taken on it is on its customer's
+        // account, and importing it again can name another customer.
+        await syncOrderLedger(tx, orderId, userEmail);
 
         return {
           orderId,

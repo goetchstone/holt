@@ -21,6 +21,7 @@ import { nextOrderNumber } from "@/lib/orderNumber";
 import { effectivePrefix } from "@/lib/numberingPrefix";
 import { toQty } from "@/lib/inventory/quantity";
 import { sellerColumns } from "@/lib/sales/orderSeller";
+import { syncOrderLedger } from "@/lib/sales/orderLedger";
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
@@ -146,6 +147,9 @@ export default requirePermission(
             },
           });
         }
+
+        // Made an order outright, so it is owed on the customer's account from here.
+        await syncOrderLedger(tx, order.id, session.user?.email ?? null);
 
         // Mark proposal as accepted
         await tx.proposal.update({
