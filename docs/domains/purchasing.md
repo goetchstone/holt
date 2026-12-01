@@ -199,6 +199,15 @@ text extractor.
 - a logo on the PDF;
 - a vendor-facing confirmation link.
 
+## A purchase order as an EDI file (since 2026-11-28)
+
+A vendor that trades by EDI can be sent the PO as an X12 850 file, and its acknowledgment (855) read back in to confirm the PO, from an **EDI** section on the PO's page. It is a second format for the same two steps this runbook already describes (send, acknowledge), not a separate flow. Everything about it is in `docs/domains/edi.md`. What touches this runbook's ground:
+
+- **Confirming a PO has one rule in two places.** `confirmProblem` (`lib/purchasing/purchaseOrderShared.ts`): a PO is Confirmed only with the vendor's own order number. The PO screen's route (`orders/[id].ts` PUT, "Mark Acknowledged") and an acknowledgment read from a vendor's file both ask it (rule 42).
+- **A vendor's file can confirm a Draft.** By hand the route moves Draft → Submitted → Confirmed. An acknowledgment from the vendor is itself the proof the order reached them, so it confirms from Draft, Submitted or Confirmed (`ACKNOWLEDGEABLE_PO_STATUSES`), and never a PO that is received, closed or cancelled.
+- **Writing the file changes no status.** Unlike the email, which marks a draft Submitted when it goes, a saved file has not reached anyone; the buyer presses Submit to Vendor.
+- The PO page reads `purchasing.receive` as well as `purchasing.write` now (`orders/[id]/page.tsx`, `canAcknowledge`): either may read a vendor's file in, as either may record an acknowledgment by hand.
+
 ## Landed cost and receiving corrections (GAP-02, since 2026-10-30)
 
 **Landed cost** (owner's decision, `docs/DECISIONS.md` 26).
@@ -616,6 +625,7 @@ for one vendor in a file used to make two POs.
 - `pages/api/purchasing/` -- PO CRUD, receiving endpoints. Native receiving (`orders/[id]/receive.ts`) adds stock through `lib/inventory/ledger.ts`, the single writer of `InventoryPosition` (see `docs/domains/inventory.md`). Until 2026-10-14 it wrote the user's email into `ReceivingRecord.receiverUserId`, a foreign key to `User.id`, so every native receipt failed; it now uses the session's user id.
 - `pages/api/purchasing/orders/index.ts` -- the PO list, gated on `purchasing.read` ("View purchasing"); its totals go only to holders of "View cost" (`catalog.cost`). A service case does not use it: it finds a PO to link through `pages/api/service/purchase-order-lookup.ts`, which returns number and vendor only. Its POST creates a stock PO (`purchasing.write`, above)
 - `lib/purchasing/stockPurchaseOrder.ts`, `purchaseOrderShared.ts`, `poNumber.ts`, `purchaseOrderDocument.ts`, `purchaseOrderPdf.ts` -- stock POs written by hand: create, change, duplicate, number, print and email (section above)
+- `lib/edi/`, `pages/api/purchasing/edi/`, `pages/api/purchasing/orders/[id]/edi.ts`, `orders/[id]/EdiPanel.tsx` -- a PO as an EDI file and a vendor's file read back (`docs/domains/edi.md`)
 - `lib/purchasing/landedCost.ts`, `landedCostShared.ts`, `unreceive.ts` -- landed charges, the average landed cost, and taking a receipt back (GAP-02, section above)
 - `app/(dashboard)/app/purchasing/orders/PurchaseOrderEditor.tsx` -- the New and Edit PO screen
 - `lib/purchasing/productSources.ts`, `productSourcesShared.ts`, `pages/api/products/[id]/sources/` -- an item's other vendors and `buyingTerms`, the rule for what a PO's vendor may order (GAP-22, section above)

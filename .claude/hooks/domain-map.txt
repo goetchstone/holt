@@ -85,6 +85,12 @@ app/src/lib/reports/balanceAging.ts|docs/domains/accounts-receivable.md
 app/src/app/(dashboard)/app/reports/balance-aging/*|docs/domains/accounts-receivable.md
 
 # Purchasing + receiving (consignment receiving is in consignment.md above)
+# EDI with vendors (more specific than the generic purchasing patterns below)
+app/src/lib/edi/*|docs/domains/edi.md
+app/src/components/edi/*|docs/domains/edi.md
+app/src/pages/api/purchasing/edi/*|docs/domains/edi.md
+app/src/pages/api/purchasing/orders/[id]/edi.ts|docs/domains/edi.md
+app/src/app/(dashboard)/app/purchasing/orders/[id]/EdiPanel.tsx|docs/domains/edi.md
 app/src/pages/api/purchasing/*|docs/domains/purchasing.md
 app/src/app/(dashboard)/app/purchasing/*|docs/domains/purchasing.md
 

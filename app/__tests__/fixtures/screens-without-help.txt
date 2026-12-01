@@ -142,7 +142,6 @@
 /app/purchasing/low-stock
 /app/purchasing/needs-ordering
 /app/purchasing/orders
-/app/purchasing/orders/[id]
 /app/purchasing/orders/[id]/edit
 /app/purchasing/orders/[id]/receive
 /app/purchasing/orders/new

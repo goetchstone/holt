@@ -151,6 +151,15 @@ model Vendor {
   /// its POs can then name the customer's address as ship-to.
   dropShips Boolean @default(false)
 
+  // EDI (docs/domains/edi.md): how this vendor is addressed in an X12 file's
+  // header, both or neither. ediLive false marks every file written for it as a
+  // test file, the state a vendor's test cycle needs and the one a file can
+  // never be mistaken for a live order in.
+  ediQualifier String?
+  ediId        String?
+  ediLive      Boolean       @default(false)
+  ediDocuments EdiDocument[]
+
   consignmentItems         ConsignmentItem[]
   consignmentReceipts      ConsignmentReceipt[]
   consignmentPayments      ConsignmentPaymentBatch[]
@@ -2463,6 +2472,55 @@ model InventoryTransfer {
 // PURCHASING & RECEIVING
 // ---------------------------------------------------------------------------
 
+enum EdiDirection {
+  OUTBOUND
+  INBOUND
+}
+
+// One EDI document sent to a vendor or read from one (docs/domains/edi.md): a
+// purchase order (850), its acknowledgment (855), or the receipt for a file
+// (997). A row per document, so each purchase order lists its own; a file that
+// holds several documents is several rows carrying the same file.
+//
+// It is the record of what was said, never changed after it is written, with
+// one exception: receivedAt/receivedAs on a document we sent, set when the
+// vendor's receipt for it is read.
+model EdiDocument {
+  id              Int            @id @default(autoincrement())
+  direction       EdiDirection
+  // The X12 number of the document: "850", "855", "997".
+  transactionSet  String
+  vendorId        Int
+  vendor          Vendor         @relation(fields: [vendorId], references: [id])
+  // The purchase order it is about, when it is about exactly one of ours.
+  purchaseOrderId Int?
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id])
+  // The file's number in its sender's count (ISA13): ours counts up per vendor
+  // on what we send, theirs is as they sent it. With the document's own number
+  // in the file (ST02) it names one document, and refuses the same file twice.
+  controlNumber   Int
+  setNumber       String
+  // A 997 only: the control number of the file it is the receipt for.
+  answers         Int?
+  // Marked as a test file in its header.
+  test            Boolean
+  // An 850 written with costs on its lines: read back only by a holder of
+  // "View cost".
+  withCost        Boolean        @default(false)
+  // The whole file, as sent or as read.
+  content         String
+  // A document we sent: when the vendor's receipt for it was read, and what it
+  // said (the 997's own code: A, E, P or R).
+  receivedAt      DateTime?
+  receivedAs      String?
+
+  created   DateTime @default(now())
+  createdBy String?
+
+  @@unique([direction, vendorId, controlNumber, setNumber])
+  @@index([purchaseOrderId])
+}
+
 enum PurchaseOrderStatus {
   DRAFT
   SUBMITTED
@@ -2524,6 +2582,8 @@ model PurchaseOrder {
   // `realPoId` of the join table). Replaces the prior 1:1 shape from
   // Slice 6.13 — see `BuyerDraftPoRealPoLink` for the M:N rationale.
   buyerDraftLink          BuyerDraftPoRealPoLink?
+  // The EDI files written for it and read about it (docs/domains/edi.md).
+  ediDocuments            EdiDocument[]
 
   created   DateTime  @default(now())
   updated   DateTime? @updatedAt
@@ -6191,6 +6251,11 @@ model AppSettings {
   // session ends (GAP-27, lib/auth/idleLogoff.ts): 5 to 720, or 0 for never.
   // How strict to be is the store's call. The default, 15, is the strict one.
   idleLogoffMinutes Int @default(15)
+
+  // The store's own EDI identity, as vendors address it (docs/domains/edi.md).
+  // Both or neither.
+  ediQualifier String?
+  ediId        String?
 
   /// Which SourceAdapter (lib/adapters/) pulls data from the system this
   /// deployment ran before holt. "none" is the shipped default and a real

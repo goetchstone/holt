@@ -66,6 +66,7 @@ export const VENDOR_REFERENCES = {
   ImportDefinition: "moved",
   VendorAlias: "moved",
   CommissionPlanRule: "refused: a rule for the duplicate must be changed first",
+  EdiDocument: "refused: a vendor with EDI files keeps them, numbered in its own count",
 } as const;
 
 type Tx = Prisma.TransactionClient;
@@ -135,6 +136,9 @@ const TAKEN = [
   ["zip", "zip"],
   ["phone", "phone"],
   ["email", "email"],
+  // An EDI identity is the pair: the kept vendor has both or neither, so both are taken or neither.
+  ["ediQualifier", "kind of EDI id"],
+  ["ediId", "EDI id"],
 ] as const;
 
 type TakenField = (typeof TAKEN)[number][0];
@@ -157,6 +161,8 @@ const VENDOR = {
   zip: true,
   phone: true,
   email: true,
+  ediQualifier: true,
+  ediId: true,
 } as const satisfies Record<TakenField | "id" | "name" | "isConsignment" | "notes", true>;
 
 type MergeVendor = Prisma.VendorGetPayload<{ select: typeof VENDOR }>;
@@ -350,6 +356,17 @@ export async function planVendorMerge(
     const named = rules.map((r) => `"${r.label}" in ${r.plan.name}`);
     problems.push(
       `${rules.length === 1 ? "A commission rule is" : "Commission rules are"} for ${from.name}: ${some(named)}. Change or remove ${rules.length === 1 ? "it" : "them"} first, so the merge doesn't change what anyone earns.`,
+    );
+  }
+
+  // EDI files are numbered in the vendor's own count and addressed to its own
+  // id (docs/domains/edi.md): moved, two counts would collide and the history
+  // would read as the other vendor's.
+  const ediFiles = await db.ediDocument.count({ where: { vendorId: from.id } });
+  if (ediFiles > 0) {
+    problems.push(
+      `${from.name} has ${ediFiles === 1 ? "an EDI file" : `${ediFiles} EDI files`} exchanged under its own EDI id. ` +
+        "A vendor that has traded by EDI is kept, not merged away: merge the other one into it.",
     );
   }
 

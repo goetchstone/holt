@@ -285,6 +285,31 @@ describe("resolveAppSettings google (VAL-04 Drive/Slides config)", () => {
   });
 });
 
+describe("resolveAppSettings EDI identity (docs/domains/edi.md)", () => {
+  it("is unset for a null row, an unset column, and half an identity", () => {
+    expect(resolveAppSettings(null).ediIdentity).toBeNull();
+    expect(resolveAppSettings(row()).ediIdentity).toBeNull();
+    // Both parts or it addresses nothing: no EDI file is written on half of one.
+    expect(resolveAppSettings(row({ ediQualifier: "ZZ", ediId: null })).ediIdentity).toBeNull();
+    expect(
+      resolveAppSettings(row({ ediQualifier: null, ediId: "HOLTHOME" })).ediIdentity,
+    ).toBeNull();
+  });
+
+  it("is the stored pair, and unset when what is stored could not be one", () => {
+    expect(resolveAppSettings(row({ ediQualifier: "ZZ", ediId: "holthome" })).ediIdentity).toEqual({
+      qualifier: "ZZ",
+      id: "HOLTHOME",
+    });
+    expect(
+      resolveAppSettings(row({ ediQualifier: "99", ediId: "HOLTHOME" })).ediIdentity,
+    ).toBeNull();
+    expect(
+      resolveAppSettings(row({ ediQualifier: "ZZ", ediId: "HOLT*HOME" })).ediIdentity,
+    ).toBeNull();
+  });
+});
+
 describe("resolveAppSettings numbering prefixes (USE-12)", () => {
   it("is unset (null) for a null row or an unset column, so the initials default applies", () => {
     expect(resolveAppSettings(null).orderNumberPrefix).toBeNull();

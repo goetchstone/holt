@@ -37,6 +37,25 @@ export interface NewPoInput extends Omit<PoDraftInput, "shipToLocationId" | "dro
 export const MAX_PO_NOTES = 2000;
 
 /**
+ * A vendor's acknowledgment can be recorded on a PO in these statuses: before
+ * anything is received on it and while it is not cancelled. By hand a PO is
+ * confirmed from Submitted; an acknowledgment read from the vendor's own file
+ * (lib/edi/ediDocuments.ts) also confirms a Draft, since the file is itself the
+ * proof that the order reached them.
+ */
+export const ACKNOWLEDGEABLE_PO_STATUSES: readonly string[] = ["DRAFT", "SUBMITTED", "CONFIRMED"];
+
+/**
+ * Why a PO can't be marked Confirmed, or null when it can. Confirmed means the
+ * vendor took the order, and their own number for it is the record of that:
+ * the PO screen's route and an acknowledgment read from a file ask this one
+ * question (rule 42).
+ */
+export function confirmProblem(vendorAckNumber: string | null | undefined): string | null {
+  return vendorAckNumber?.trim() ? null : "Vendor acknowledgement number is required to confirm.";
+}
+
+/**
  * A product the editor's picker offers for a PO's vendor (GET
  * /api/purchasing/vendor-products): one of that vendor's own, or one it sells
  * us besides (GAP-22, buyingTerms in productSourcesShared.ts).

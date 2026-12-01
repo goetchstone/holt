@@ -7,8 +7,8 @@
 // address, phone, email -- to the same route, which ignored all of it and still
 // answered 200: an edited address was "saved" and nothing changed. The vendor's
 // contact details and its lead time are accepted here too, so the modal saves
-// what it shows. Anything else in the body (id, timestamps, relations) is
-// ignored.
+// what it shows, and its EDI identity with them (docs/domains/edi.md). Anything
+// else in the body (id, timestamps, relations) is ignored.
 //
 // The NAME stays out, as the 2026-06-10 security sweep left it. Importers find a
 // vendor by its name, so a rename here would make the next import create a
@@ -17,6 +17,7 @@
 import type { Prisma } from "@prisma/client";
 import { parseLeadTimeDays } from "@/lib/vendorLeadTime";
 import { markupProblem } from "@/lib/pricing/markup";
+import { parseEdiIdentity } from "@/lib/edi/ediShared";
 
 /** Plain-text contact details the edit modal can change. */
 export const VENDOR_DETAIL_FIELDS = ["address", "city", "state", "zip", "phone", "email"] as const;
@@ -41,6 +42,9 @@ export function parseVendorPatch(body: Record<string, unknown>): VendorPatchPars
     data[field] = raw?.trim() || null;
   }
 
+  const ediProblem = readEdi(body, data);
+  if (ediProblem) return { ok: false, error: ediProblem };
+
   if ("leadTimeDays" in body) {
     const lead = parseLeadTimeDays(body.leadTimeDays);
     if (!lead.ok) return { ok: false, error: lead.error };
@@ -51,6 +55,22 @@ export function parseVendorPatch(body: Record<string, unknown>): VendorPatchPars
     return { ok: false, error: "No updatable fields in request" };
   }
   return { ok: true, data };
+}
+
+/**
+ * EDI (docs/domains/edi.md): how the vendor is addressed in a file's header,
+ * both parts or neither, and whether files written for it are live orders or
+ * test files. Returns why the identity can't be saved, or null.
+ */
+function readEdi(body: Record<string, unknown>, data: Prisma.VendorUpdateInput): string | null {
+  if ("ediQualifier" in body || "ediId" in body) {
+    const edi = parseEdiIdentity(body.ediQualifier ?? null, body.ediId ?? null);
+    if (!edi.ok) return edi.error;
+    data.ediQualifier = edi.identity?.qualifier ?? null;
+    data.ediId = edi.identity?.id ?? null;
+  }
+  if (typeof body.ediLive === "boolean") data.ediLive = body.ediLive;
+  return null;
 }
 
 /**
