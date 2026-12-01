@@ -23,6 +23,20 @@ open-item** AR without a hard mode switch, and never drift.
 - **AR credit** (PAYMENT entry): on payment received (incl. the Stripe/portal
   paths — Risk 1). REFUND mirrors.
 
+**Not so for sales orders (owner, 2026-11-13; built 2026-11-30).** An order is
+owed on the customer's account from the moment a quote becomes one, so its
+`SALE` goes on the subledger then, and follows the order as it changes
+(`lib/sales/orderLedger.ts`; `sales-orders.md`, "An order on its customer's
+account"). The GL is not touched at that point: revenue and tax are recognised
+at delivery, and money taken before then is a liability
+(`revenue-recognition.md`). The sales journal debits AR for what is still owing
+only when it recognises the order (`lib/journalEntry.ts`, the `arDebits` leg).
+So for sales orders the subledger says what customers owe from the moment an
+order is an order, and the AR control account says it only once the order is
+delivered: between the two, the subledger is ahead by what is owed on orders
+not yet delivered. The two bullets above still describe an authored invoice,
+which posts both at issue.
+
 ## Open-item layer (the "in some cases" part)
 
 New model:
@@ -63,6 +77,11 @@ payment. A tenant that never applies is balance-forward by behavior.
 1. **Per JE:** `SUM(debit) == SUM(credit)` — enforced at create + DB constraint (Risk 2).
 2. **Subledger ↔ GL:** `SUM(Customer.openArBalance) == GL AR control-account balance`.
    This is the gold-standard tie-out we don't have yet. Add to the daily recon cron.
+   Since 2026-11-30 the subledger also carries each sales order from the moment
+   it is an order, which the GL shows as receivable only at delivery
+   (Recognition triggers, above). A tie-out has to allow for that: what is owed
+   on orders not yet delivered is on the subledger and not in the control
+   account.
 3. **Open-item ↔ balance-forward:** `SUM(invoice.openBalance) - SUM(payment.unappliedAmount) == customer.openArBalance == computeSourceBalance`.
 4. Existing: subledger ↔ source (orders/payments), already reconciled.
 

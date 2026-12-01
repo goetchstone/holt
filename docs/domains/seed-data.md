@@ -469,12 +469,14 @@ At both: every stored balance equal to its ledger's sum, every delivered order
 paid in full, no customer in credit, and the sampled journals balanced with no
 over or short. The pure rule is tested in `__tests__/seedDeposits.test.ts`.
 
-**What a seeded ledger does not show.** The application does not yet post a SALE
-to the ledger when a quote becomes an order (`docs/domains/accounting.md`,
-"Still missing"). A sale rung in a seeded database afterwards adds only its
-payments to that customer's ledger, so their balance goes down by what they
-paid. That is the application's gap, not the seed's; the daily drift check
-reports it.
+**A sale rung up after seeding posts itself.** Since 2026-11-30 the application
+puts an order on its customer's ledger when a quote becomes one, and keeps it in
+step after that (`docs/domains/sales-orders.md`, "An order on its customer's
+account"), so a seeded customer's balance stays right as the database is used.
+Before then it posted only the payments, and a sale rung up in a seeded database
+left its customer reading as in credit. A database seeded and used before
+2026-11-30 still holds those sales with no SALE entry: each gets one the first
+time its order next changes, and the daily balance check reports the rest.
 
 ### Today, and the same date last year
 
@@ -628,8 +630,11 @@ invoice dated the return day; and the refund `Payment` on that return order (`is
 true`, positive `paymentAmount` — `processRefund`'s real sign convention,
 `originalPaymentId` the sale payment). The original order is never rewritten and stays
 paid in full. The seed writes these rows itself rather than calling `bookReturn`,
-because `bookReturn` also appends to the customer's AR ledger and this seed writes no
-ledger for any sale or payment yet (`CustomerLedgerEntry` is `todo` in `coverage.ts`).
+because `bookReturn` also appends to the customer's AR ledger as it goes, and the
+seed's ledgers are built last, by the backfill, which hands back any customer who
+already has an entry ("Deposits, and what customers owe"). (This said the seed wrote
+no ledger at all, and that `CustomerLedgerEntry` was `todo` in `coverage.ts`; it has
+been `seeded` since 2026-11-28.)
 
 **Until 2026-10-27 the negative line and the refund sat on the ORIGINAL order**, a
 shape production never writes. The journal skips a refund of a settled sale unless it
@@ -865,10 +870,11 @@ keep around.
 - **The AR ledger: no longer left out (2026-11-28).** This bullet said the ledger was
   skipped because writing it for payments and refunds alone would leave it half
   consistent. It is now built whole, at the end of the seed, from every order and
-  payment ("Deposits, and what customers owe"). What is still not modelled is the
-  application's own gap: nothing posts a SALE to the ledger when a quote becomes an
-  order (`docs/domains/accounting.md`, "Still missing"), so a sale rung in a seeded
-  database after seeding adds only its payments to that customer's ledger.
+  payment ("Deposits, and what customers owe"). The seed still writes its orders
+  straight to the database and ledgers them last through the backfill; it does not
+  go through the application's own posting (`lib/sales/orderLedger.ts`), which is
+  for a sale made live and would make the backfill hand each customer back for
+  review.
 - **`InvoiceLineItem` rows on order invoices.** `generateSalesJournal` never reads them
   (only `invoices.length > 0`), and skipping them lets order-line creation batch through
   `createMany`. See "Floor sales, delivery orders, and when a delivery order is
