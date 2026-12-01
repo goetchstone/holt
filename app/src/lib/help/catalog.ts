@@ -18,20 +18,6 @@ export interface HelpArticle {
 
 export const HELP_ARTICLES: HelpArticle[] = [
   {
-    slug: "settings",
-    title: "Settings",
-    summary:
-      "How Settings is laid out, how each area saves on its own, and what to set first for a new store.",
-    screens: [
-      "/app/admin/settings",
-      "/app/admin/settings/[area]",
-      "/app/admin/settings/modules",
-      "/app/admin/settings/modules/[module]",
-      "/app/admin/settings/integrations",
-      "/app/admin/settings/configuration",
-    ],
-  },
-  {
     slug: "importing-a-price-book",
     title: "Importing a vendor's price book",
     summary:
@@ -93,6 +79,20 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary:
       "Put a card reader at a register, take a card on it, cancel a payment that is waiting, and try it all with a test reader.",
     screens: ["/app/admin/setup/card-readers"],
+  },
+  {
+    slug: "settings",
+    title: "Settings",
+    summary:
+      "How Settings is laid out, how each area saves on its own, and what to set first for a new store.",
+    screens: [
+      "/app/admin/settings",
+      "/app/admin/settings/[area]",
+      "/app/admin/settings/modules",
+      "/app/admin/settings/modules/[module]",
+      "/app/admin/settings/integrations",
+      "/app/admin/settings/configuration",
+    ],
   },
 ];
 
