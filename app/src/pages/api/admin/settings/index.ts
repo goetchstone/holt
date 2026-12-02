@@ -40,6 +40,7 @@ import { IDLE_LOGOFF_RULE, isIdleLogoffMinutes } from "@/lib/auth/idleLogoff";
 import { QUOTE_HOLD_RULE, isQuoteHoldMaxDays } from "@/lib/sales/quoteHoldsShared";
 import { splitPercentProblem } from "@/lib/commissionSplit";
 import { parseEdiIdentity } from "@/lib/edi/ediShared";
+import { DEFAULT_PORTAL_TOKEN_TTL_HOURS } from "@/lib/portalLinkLifetime";
 
 const THEME_KEYS = Object.keys(DEFAULT_THEME) as ThemeKey[];
 
@@ -344,7 +345,7 @@ function parsePortalTokenTtl(body: Body, data: SettingsData): ParseError {
     hours > PORTAL_TOKEN_TTL_MAX_HOURS
   ) {
     return {
-      error: `portalTokenTtlHours must be a whole number of hours from 1 to ${PORTAL_TOKEN_TTL_MAX_HOURS}, or null for the 48-hour default`,
+      error: `portalTokenTtlHours must be a whole number of hours from 1 to ${PORTAL_TOKEN_TTL_MAX_HOURS}, or null for the ${DEFAULT_PORTAL_TOKEN_TTL_HOURS}-hour default`,
     };
   }
   data.portalTokenTtlHours = hours;

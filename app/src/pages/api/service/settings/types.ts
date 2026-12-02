@@ -1,10 +1,10 @@
 // /app/src/pages/api/service/settings/types.ts
 //
 // The service-case types. The list (GET) fills the Service queue's filter
-// ("View service"), New case's picker ("Work service") and Settings > Service
+// ("View service"), New case's picker ("Work service") and Setup > Service settings
 // ("Manage configuration"), so any of those keys reads it, as does "Set up
 // service". Adding a type (POST) is setup: "Set up service" (service.setup),
-// or "Manage configuration", the key Settings > Service opens on. The status
+// or "Manage configuration", the key Setup > Service settings opens on. The status
 // and priority lists beside this one are gated the same way.
 
 import { getErrorCode } from "@/lib/errorCode";

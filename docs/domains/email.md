@@ -114,7 +114,9 @@ says, with a live preview that runs the real template on invented details.
 
 - **The look** is one setting for all of them: a colour for headings, links, buttons and table rules,
   whether the logo heads them, and what the foot says (`AppSettings.emailAccentColor`, `emailShowLogo`,
-  `emailFooter`; `lib/email/look.ts`). A button's text goes dark or light to stay readable on the colour.
+  `emailFooter`; `lib/email/look.ts`). The logo is the one set in Admin › Settings › Branding and theme,
+  which the logo option names when none is set. These three keys are the only ones of
+  `PUT /api/admin/settings` no Settings page saves (`SAVED_ELSEWHERE` in `lib/settings/settingsAreas.ts`). A button's text goes dark or light to stay readable on the colour.
 - **The wording** is per email: subject, heading, opening and closing, with `{placeholders}`
   (`EmailWording`, `lib/email/wordingCatalog.ts`). A blank field is the suggested wording, so an email a
   store never touched follows the catalog. Refused on save: a placeholder that email doesn't have, or an
@@ -147,7 +149,7 @@ configurations". DECISIONS 39.
   - `DELIVERY_REMINDER`: some days before the delivery.
   - `REVIEW_INVITE`: some days after the handover.
 - **The store's setting** is one `CustomerMessageSetting` row per kind
-  (`lib/messages/settings.ts`; Settings › Customer messages,
+  (`lib/messages/settings.ts`; Admin › Setup › Customer messages,
   `/app/admin/setup/customer-messages`; `GET /api/customer-messages`,
   `PUT /api/customer-messages/[kind]`; admin.settings). It holds:
   - on or off;
@@ -211,7 +213,8 @@ customer a quote hold is ending, and sending a message again by hand.
   kind, and `lowStock` is what became of the daily list: how many it went to, or `off`,
   `not-yet`, `already-sent` or `nothing-low`. `messages` or `lowStock` is null if it
   failed; the drain runs anyway.
-- **Admin viewer** `/app/admin/email` — SMTP-configured banner, per-status
+- **Admin viewer** `/app/admin/email` — SMTP-configured banner (with no SMTP it links to
+  Settings › Integrations, `/app/admin/settings/integrations`, where the credentials go), per-status
   counts, recent rows + last error, "Process now", and the same for texts. Card on
   the Admin hub.
 - **Sending** is "Send waiting emails and texts" at Admin → Automations, every 5 minutes to start

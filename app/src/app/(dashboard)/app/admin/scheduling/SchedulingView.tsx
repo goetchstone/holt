@@ -86,7 +86,8 @@ export function SchedulingView() {
           <Link href="/book" className="text-brand-blue hover:underline">
             booking page
           </Link>
-          . With no services + windows, booking falls back to the flat hours in Settings.
+          . With no services + windows, booking falls back to the flat hours in Settings › Online
+          booking.
         </p>
       </header>
 

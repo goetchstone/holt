@@ -531,6 +531,9 @@ app/src/lib/hooks/useFeatures.ts|docs/domains/modules.md
 app/src/pages/api/settings/*|docs/domains/modules.md
 app/src/pages/api/admin/settings/*|docs/domains/modules.md
 app/src/app/(dashboard)/app/admin/settings/*|docs/domains/modules.md
+app/src/components/settings/*|docs/domains/modules.md
+app/src/lib/settings/*|docs/domains/modules.md
+app/src/lib/portalLinkLifetime.ts|docs/domains/portal.md
 
 # Staff, roles, login, navigation and the staff home page
 app/src/pages/auth/*|docs/domains/staff-auth.md

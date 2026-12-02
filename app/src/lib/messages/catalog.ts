@@ -2,7 +2,7 @@
 //
 // GAP-13: the messages Holt sends a customer by itself, as the code knows them.
 // The kind decides which event sends it and what it may say. The store's row
-// (CustomerMessageSetting, Settings › Customer messages) decides whether it
+// (CustomerMessageSetting, Setup › Customer messages) decides whether it
 // goes at all, its wording, whether it carries the order link, and when it
 // goes (rule 62: config selects behaviour, it never supplies it). Every kind
 // starts off, and a store switches on the ones it wants (owner, 2026-11-03:

@@ -2,7 +2,7 @@
 
 // /app/src/app/(dashboard)/app/admin/setup/service/ServiceChecklistsSection.tsx
 //
-// GAP-11: Settings > Service > Checklists. The store's own checklists for kinds
+// GAP-11: Setup > Service settings > Checklists. The store's own checklists for kinds
 // of service job, each a list of steps with how many days after it's applied
 // each task is due. None ship. Staff add one to a case from the case page.
 // Reads and writes /api/service/checklists (lib/service/checklists.ts).

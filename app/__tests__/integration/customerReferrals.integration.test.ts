@@ -127,7 +127,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("Settings › Referral sources", () => {
+describe("Setup › Referral sources", () => {
   it("adds, renames, switches off and deletes the store's own sources", async () => {
     const added = await call(sourcesRoute, "POST", {}, { name: "  Instagram " });
     expect([added.statusCode, added.body.name]).toEqual([201, "Instagram"]);

@@ -71,7 +71,7 @@ export async function loadAutomationsScreen(now: Date = new Date()): Promise<Aut
           app.followUpEmailHour === null
             ? "Off"
             : `Every morning at ${hourLabel(app.followUpEmailHour)}`,
-        href: "/app/admin/settings#follow-ups",
+        href: "/app/admin/settings/follow-ups",
       },
       {
         name: "Low stock list",
@@ -79,7 +79,7 @@ export async function loadAutomationsScreen(now: Date = new Date()): Promise<Aut
           app.lowStockAlertHour === null || !app.lowStockAlertEmails
             ? "Off"
             : `Every day at ${hourLabel(app.lowStockAlertHour)}`,
-        href: "/app/admin/settings#low-stock-alert",
+        href: "/app/admin/settings/low-stock",
       },
       {
         name: "Customer messages",

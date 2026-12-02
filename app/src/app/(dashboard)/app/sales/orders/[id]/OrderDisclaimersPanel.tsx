@@ -1,7 +1,7 @@
 "use client";
 
 // GAP-07: the disclaimers an order prints, on the order screen. Staff add one
-// from the store's list (Settings > Disclaimers), which copies its text onto
+// from the store's list (Setup > Disclaimers), which copies its text onto
 // the order, or take one off -- only while the order is a quote or an order
 // (lib/sales/orderDisclaimersShared.ts). Each prints on the invoice and the
 // receipt, above the store-wide footer.

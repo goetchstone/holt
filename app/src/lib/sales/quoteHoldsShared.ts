@@ -68,7 +68,7 @@ export function holdDateProblem(
   ctx: { today: string; maxDays: number },
 ): string | null {
   const latest = latestHoldDate(ctx.today, ctx.maxDays);
-  if (latest == null) return "This store's quotes don't hold stock (Settings › Sales).";
+  if (latest == null) return "This store's quotes don't hold stock (Settings › Quote holds).";
   if (!isDayKey(holdUntil)) return "holdUntil must be a date (YYYY-MM-DD).";
   if (holdUntil < ctx.today) return "A hold can't end before today.";
   if (holdUntil > latest) {

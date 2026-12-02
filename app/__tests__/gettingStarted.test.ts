@@ -118,7 +118,7 @@ describe("buildGettingStarted", () => {
         "tax",
       );
       expect(tax.done).toBe(false);
-      expect(tax.href).toBe("/app/admin/settings#sales-tax");
+      expect(tax.href).toBe("/app/admin/settings/sales-tax");
       expect(tax.detail).toBe(
         "Annex has no tax district and there is no default, so sales there are charged 0% tax.",
       );
@@ -157,7 +157,7 @@ describe("buildGettingStarted", () => {
     it("is not done while they are only defaults, and links to Localization", () => {
       const region = item(ready({ setupConfirmedAt: null }), "region");
       expect(region.done).toBe(false);
-      expect(region.href).toBe("/app/admin/settings#localization");
+      expect(region.href).toBe("/app/admin/settings/region");
     });
   });
 

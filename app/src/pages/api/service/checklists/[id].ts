@@ -1,7 +1,7 @@
 // /app/src/pages/api/service/checklists/[id].ts
 //
 // Rename, reorder, switch off, re-step or delete one of the store's service
-// checklists (Settings > Service). Cases already given it keep their tasks
+// checklists (Setup > Service settings). Cases already given it keep their tasks
 // (lib/service/checklists.ts).
 
 import type { NextApiRequest, NextApiResponse } from "next";

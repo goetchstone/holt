@@ -3,7 +3,7 @@
 // GAP-07: a disclaimer printed on an order, beside the store-wide receiptFooter
 // (owner, 2026-11-03: picked from the store's own list).
 //
-//   OrderDisclaimer       the store's list, written in Settings > Disclaimers --
+//   OrderDisclaimer       the store's list, written in Setup > Disclaimers --
 //                         "Sold as-is", "Special order: no cancellations". No
 //                         fixed set ships.
 //   SalesOrderDisclaimer  one on an order: its text COPIED as it read, the way a

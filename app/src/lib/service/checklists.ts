@@ -2,7 +2,7 @@
 //
 // GAP-11: service checklists (owner, 2026-11-01: task checklists). The store
 // sets up the steps a kind of service job takes -- "order the part, book the
-// tech, confirm with the customer" -- in Settings > Service; none ship. Staff
+// tech, confirm with the customer" -- in Setup > Service settings; none ship. Staff
 // apply one to a case, and each step becomes one of the case's tasks, due the
 // step's number of days after today on the store's calendar.
 //

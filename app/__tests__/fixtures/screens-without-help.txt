@@ -62,10 +62,6 @@
 /app/admin/service/delivery-zones
 /app/admin/service/installers
 /app/admin/service/vehicles
-/app/admin/settings
-/app/admin/settings/[module]
-/app/admin/settings/configuration
-/app/admin/settings/integrations
 /app/admin/setup
 /app/admin/setup/accounting
 /app/admin/setup/customer-messages

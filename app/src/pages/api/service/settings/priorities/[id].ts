@@ -1,6 +1,6 @@
 // /app/src/pages/api/service/settings/priorities/[id].ts
 //
-// Editing or deleting a service-case priority, from Settings > Service. Setup:
+// Editing or deleting a service-case priority, from Setup > Service settings. Setup:
 // "Set up service" (service.setup), or "Manage configuration", the key that
 // screen opens on.
 

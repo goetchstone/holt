@@ -55,7 +55,7 @@ export function getModulesForSettingsIndex(features: Record<string, boolean>): M
   );
 }
 
-// A module is reachable at /admin/settings/[module] only when it's both
+// A module is reachable at /admin/settings/modules/[module] only when it's both
 // enabled AND declares something to render -- the same rule the index above
 // uses to decide whether to link to it in the first place.
 export function isModuleSettingsRoutable(features: Record<string, boolean>, key: string): boolean {

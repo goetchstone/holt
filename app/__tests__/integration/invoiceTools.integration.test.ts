@@ -5,7 +5,7 @@
 //
 //   - Line notes: a note on an order line, printed under it and found by the
 //     orders search. OrderLineItem had no notes column.
-//   - Order flags: the store's own list in Settings; staff put them on orders;
+//   - Order flags: the store's own list in Setup; staff put them on orders;
 //     the orders list shows and filters by them; one can warn on opening.
 //   - Disclaimers: the store's own list; an order is given a COPY of one, so
 //     rewording or deleting it changes no order. Printed above the footer.
@@ -238,7 +238,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("Settings › Order flags", () => {
+describe("Setup › Order flags", () => {
   it("adds, recolours, switches off and deletes the store's own flags", async () => {
     const added = await gated(flagsListRoute, "POST", {}, { name: " Fragile ", color: "amber" });
     expect([added.statusCode, added.body.name, added.body.color]).toEqual([
@@ -342,7 +342,7 @@ describe("flags on an order", () => {
   });
 });
 
-describe("Settings › Disclaimers, and disclaimers on an order", () => {
+describe("Setup › Disclaimers, and disclaimers on an order", () => {
   it("copies the text onto the order, which rewording or deleting the store's changes nothing on", async () => {
     const w = await world();
     const order = await simpleOrder(w);

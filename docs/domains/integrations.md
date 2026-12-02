@@ -2,6 +2,16 @@
 
 Catch-all runbook for external integrations not covered by their own domain doc. The major ones — the POS (`import-pipeline.md`), Mailchimp (`mailchimp.md`), Google Gmail (in `import-pipeline.md`), Stripe (in `pos.md`), GitHub Issues (`feedback.md`) — have their own runbooks. This is the rest.
 
+## Where a store enters its keys
+
+Admin › Settings › Integrations (`/app/admin/settings/integrations`, `IntegrationsView.tsx`,
+`admin.settings`), one of the Settings areas with a screen of its own
+(`lib/settings/settingsAreas.ts`, `docs/domains/modules.md` "Settings routes"). It lists each
+provider of `INTEGRATION_PROVIDERS` (`lib/integrationCatalog.ts`) with a **Test** button. Keys
+are encrypted when saved and never sent back: a new value replaces the old one. The same screen
+holds two keys of `PUT /api/admin/settings` behind buttons of its own: "We take cash and checks
+only" on Card payments (`cashOnlyAcknowledged`) and Google Drive Projects (`google`).
+
 ## A practice copy has no integrations
 
 `resolveCredential` returns nothing on a practice copy, so everything here behaves as unconfigured,

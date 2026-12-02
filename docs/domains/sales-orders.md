@@ -301,7 +301,9 @@ allowed" (`docs/DECISIONS.md` 28).
   `AppSettings.quoteHoldMaxDays` days from today. That is Settings › Quote
   holds, 0 to 365, where 0 means quotes hold nothing. The default is 3, the
   strict end (a CHECK in the migration and in `prisma/testing/db-guards.sql`).
-  `holdDateProblem` says which rule a day breaks.
+  `holdDateProblem` says which rule a day breaks; at 0 it says "This store's
+  quotes don't hold stock (Settings › Quote holds)", the page that sets it
+  (until 2026-12-01 it named a Sales section that Settings never had).
 - **Setting one.** The quote builder offers "Hold until" on a floor-stock catalog
   line, and the create-from-cart body takes `items[].holdUntil`. The order screen
   holds, moves or takes off a quote line's hold through
@@ -492,7 +494,7 @@ configurations"), and a duplicate is priced at today's prices. `docs/DECISIONS.m
   route's existing refusals); a delivered order's lines do, since a note
   changes no money. The invoice prints it under the line, and the orders list
   search (`GET /api/sales/orders?search=`) finds an order by any line's note.
-- **Order flags.** `OrderFlag` is the store's list, set up in Settings › Order
+- **Order flags.** `OrderFlag` is the store's list, set up in Admin › Setup › Order
   flags (`/api/order-flags`, `admin.settings`), with a colour from a fixed set of
   tones (`lib/sales/orderFlagsShared.ts`) and an optional **warn when opened**.
   `SalesOrderFlag` puts one on an order. `setOrderFlags` (`lib/sales/orderFlags.ts`)
@@ -504,7 +506,7 @@ configurations"), and a duplicate is priced at today's prices. `docs/DECISIONS.m
     `?flag=`), the dispatch board, a run's page and the driver's screen.
   - **Warn when opened.** The order page opens with a dialog naming the flags
     set to warn, once per visit (`openingAlerts`).
-- **Disclaimers.** `OrderDisclaimer` is the store's list, set up in Settings ›
+- **Disclaimers.** `OrderDisclaimer` is the store's list, set up in Admin › Setup ›
   Disclaimers (`/api/order-disclaimers`, `admin.settings`): a name staff pick by,
   and the text that prints.
   - **A copy.** Adding one to an order copies its text into
@@ -707,8 +709,8 @@ built from the free text when it's saved, so the pipeline's search can read it. 
 customer takes the profile. `lib/clientProfile.ts` validates it, and the merge route moves
 it (`fillProfileGaps`: what the kept record says stays, and the duplicate fills the blanks).
 
-**The lists are the store's.** `AppSettings.clientProfileChoices`, under Settings > Client
-profile choices. A store starts on `DEFAULT_CLIENT_PROFILE_CHOICES`, list by list, until it
+**The lists are the store's.** `AppSettings.clientProfileChoices`, under Settings › Client
+info choices. A store starts on `DEFAULT_CLIENT_PROFILE_CHOICES`, list by list, until it
 sets its own. Emptying a list takes that field's choices off the form. An answer already on
 a client stays valid after its choice is removed (`withSavedAnswer`), both in the form and
 when saving; any other answer outside the list is refused.

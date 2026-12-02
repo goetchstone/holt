@@ -80,6 +80,20 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Put a card reader at a register, take a card on it, cancel a payment that is waiting, and try it all with a test reader.",
     screens: ["/app/admin/setup/card-readers"],
   },
+  {
+    slug: "settings",
+    title: "Settings",
+    summary:
+      "How Settings is laid out, how each area saves on its own, and what to set first for a new store.",
+    screens: [
+      "/app/admin/settings",
+      "/app/admin/settings/[area]",
+      "/app/admin/settings/modules",
+      "/app/admin/settings/modules/[module]",
+      "/app/admin/settings/integrations",
+      "/app/admin/settings/configuration",
+    ],
+  },
 ];
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

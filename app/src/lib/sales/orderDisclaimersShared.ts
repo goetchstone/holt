@@ -1,7 +1,7 @@
 // /app/src/lib/sales/orderDisclaimersShared.ts
 //
 // GAP-07: the facts about an order's disclaimers that both the server
-// (lib/sales/orderDisclaimers.ts) and the screens (Settings > Disclaimers, the
+// (lib/sales/orderDisclaimers.ts) and the screens (Setup > Disclaimers, the
 // order page) read, so the limits and the "can it change now" rule are one.
 
 export const DISCLAIMER_NAME_MAX = 60;

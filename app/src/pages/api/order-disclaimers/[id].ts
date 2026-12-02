@@ -1,7 +1,7 @@
 // /app/src/pages/api/order-disclaimers/[id].ts
 //
 // Reword, rename, reorder, switch off or delete one of the store's disclaimers
-// (Settings > Disclaimers). Orders already given it keep the text they were
+// (Setup > Disclaimers). Orders already given it keep the text they were
 // given (lib/sales/orderDisclaimers.ts).
 
 import type { NextApiRequest, NextApiResponse } from "next";

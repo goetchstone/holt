@@ -164,7 +164,7 @@ describe("getModulesForSettingsIndex -- the Settings sub-nav", () => {
   });
 });
 
-describe("isModuleSettingsRoutable -- /admin/settings/[module] gate", () => {
+describe("isModuleSettingsRoutable -- /admin/settings/modules/[module] gate", () => {
   it("false for an unknown key", () => {
     expect(isModuleSettingsRoutable({}, "not-a-module")).toBe(false);
   });

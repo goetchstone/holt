@@ -303,7 +303,7 @@ Answers the marketing director's real question: **"which campaigns made us money
 **How a customer heard of the store, and who sent them** (owner, 2026-11-01: both).
 
 - **Sources are the store's own list.** `ReferralSource` rows are set up in
-  Settings › Referral sources (`/app/admin/setup/referral-sources`, admin.settings);
+  Setup › Referral sources (`/app/admin/setup/referral-sources`, admin.settings);
   no fixed set ships. A source customers have is switched off, not deleted
   (`deleteReferralSource` refuses with how many have it), so their record keeps
   it. A switched-off source stays on a customer who has it and is offered to

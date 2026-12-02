@@ -5,7 +5,10 @@ ported from the upstream RMS codebase (Service / StaffAvailability / CalendarBlo
 Holt's idiom. **Non-breaking**: when no services + windows are configured the
 public booking flow falls back to the flat `AppSettings.bookingConfig` hours, so
 existing deployments keep working with zero config. Gated by the existing
-`booking` feature flag.
+`booking` feature flag. Those flat hours (how far ahead, slot length, first and
+last hour) are Admin › Settings › Online booking, which links here for services,
+weekly hours and time off; this screen names that page where it mentions the
+fallback (2026-12-01, when Settings became one page per area).
 
 ## Data model (migration `20260603220533_add_scheduling`)
 

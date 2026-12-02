@@ -812,9 +812,9 @@ describe("the screen", () => {
       {
         name: "Morning follow-up email",
         state: "Every morning at 8 AM",
-        href: "/app/admin/settings#follow-ups",
+        href: "/app/admin/settings/follow-ups",
       },
-      { name: "Low stock list", state: "Off", href: "/app/admin/settings#low-stock-alert" },
+      { name: "Low stock list", state: "Off", href: "/app/admin/settings/low-stock" },
       {
         name: "Customer messages",
         state: "0 of 4 on",

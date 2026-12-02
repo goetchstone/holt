@@ -1,11 +1,13 @@
-// /app/src/app/(dashboard)/app/admin/settings/[module]/page.tsx
+// /app/src/app/(dashboard)/app/admin/settings/modules/[module]/page.tsx
 //
 // A single module's settings page, rendered generically from its manifest
-// entry (lib/modules -- docs/domains/modules.md). ADMIN only, same as the
-// rest of Settings. 404s when the key isn't a known module, the module is
-// disabled, or it declares neither `settings` nor `nav` -- same rule the
-// Settings overview uses to decide whether to link here in the first place,
-// so a disabled (or never-enabled) module's page is unreachable by URL too.
+// entry (lib/modules -- docs/domains/modules.md), under Settings › Modules.
+// On Change settings, same as the rest of Settings. 404s when the key isn't a
+// known module, the module is disabled, or it declares neither `settings` nor
+// `nav` -- same rule Settings › Modules uses to decide whether to link here in
+// the first place, so a disabled (or never-enabled) module's page is
+// unreachable by URL too. It was /app/admin/settings/<module> until 2026-12-01;
+// that address is sent here ([area]/page.tsx).
 
 import { notFound } from "next/navigation";
 import { requirePage } from "@/lib/auth/requirePage";

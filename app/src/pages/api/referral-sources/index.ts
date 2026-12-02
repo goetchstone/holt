@@ -3,7 +3,7 @@
 // GAP-08: the store's referral sources -- how customers heard of it
 // (lib/customers/referrals.ts). GET is the active list for the customer form,
 // so anyone who reads customers can read it; GET ?all=1 (with each source's
-// customer count) and POST are Settings > Referral sources, admin.settings.
+// customer count) and POST are Setup > Referral sources, admin.settings.
 // Per-method gates follow tenders/index.ts.
 
 import type { NextApiRequest, NextApiResponse } from "next";

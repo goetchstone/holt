@@ -19,7 +19,7 @@ export interface ChecklistStepInput {
   dueAfterDays: number | null;
 }
 
-/** A checklist as Settings > Service lists it: GET /api/service/checklists?all=1. */
+/** A checklist as Setup > Service settings lists it: GET /api/service/checklists?all=1. */
 export interface ChecklistRow {
   id: number;
   name: string;

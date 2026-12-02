@@ -79,6 +79,32 @@ describe("signing out", () => {
   });
 });
 
+describe("a page that asks before it is left with unsaved changes", () => {
+  // Settings asks before it is left (components/settings/SettingsShell.tsx). An automatic
+  // sign-out must not wait on that question, or the page stays on an unattended screen.
+  async function freshModule() {
+    let mod!: typeof import("@/lib/auth/endSession");
+    await jest.isolateModulesAsync(async () => {
+      mod = await import("@/lib/auth/endSession");
+    });
+    return mod;
+  }
+
+  it("is told the page is ending once a sign-out begins, and not before", async () => {
+    const mod = await freshModule();
+    expect(mod.isEndingSession()).toBe(false);
+    await mod.signOutTo("/auth/login?reason=idle");
+    expect(mod.isEndingSession()).toBe(true);
+  });
+
+  it("is told too when the session ended in another tab", async () => {
+    const mod = await freshModule();
+    expect(mod.isEndingSession()).toBe(false);
+    mod.leaveTo("/auth/login");
+    expect(mod.isEndingSession()).toBe(true);
+  });
+});
+
 describe("the sign-in screen", () => {
   it("signs out a session a late response put back", async () => {
     storage.setItem("holt:signingOut", "1");

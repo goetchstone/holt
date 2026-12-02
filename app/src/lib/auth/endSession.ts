@@ -20,6 +20,8 @@
 import { getSession, signOut } from "next-auth/react";
 
 const MARK = "holt:signingOut";
+/** Set once this page starts ending the session: it is about to be replaced. */
+let ending = false;
 /** Sign-outs the sign-in screen tries before giving up on a stubborn session. */
 const CONFIRM_TRIES = 3;
 
@@ -41,8 +43,19 @@ function takeMark(): boolean {
   }
 }
 
+/**
+ * True once a sign-out from this page has begun. A page that asks before it is
+ * left with unsaved changes (components/settings/SettingsShell.tsx) lets a
+ * sign-out through: an automatic sign-out held up by the browser's "Leave site?"
+ * would keep that page on an unattended screen.
+ */
+export function isEndingSession(): boolean {
+  return ending;
+}
+
 /** Sign out, then go to `url` -- the sign-in screen, which makes sure of it. */
 export async function signOutTo(url: string): Promise<void> {
+  ending = true;
   setMark();
   await signOut({ redirect: false });
   window.location.assign(url);
@@ -50,6 +63,7 @@ export async function signOutTo(url: string): Promise<void> {
 
 /** The session ended in another tab: go to the sign-in screen, which makes sure of it. */
 export function leaveTo(url: string): void {
+  ending = true;
   setMark();
   window.location.assign(url);
 }

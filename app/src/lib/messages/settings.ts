@@ -1,7 +1,7 @@
 // /app/src/lib/messages/settings.ts
 //
 // GAP-13: the store's automatic customer messages as it set them up
-// (Settings › Customer messages, /api/customer-messages). One row per kind in
+// (Setup › Customer messages, /api/customer-messages). One row per kind in
 // lib/messages/catalog.ts; a kind with no row yet is written with its default
 // wording and timing, switched off. Switching one on stamps activeSince, and
 // only events after it send (lib/messages/due.ts).
