@@ -40,6 +40,12 @@
       "advisory": "GHSA-gg6h-894w-4m9c",
       "reason": "Quadratic-time matching in Machine.match when the opt-in LOOKBEHINDS flag is set (find() restarts the scan at offset 0); fixed in 2.8.7. It reaches the DEV tree only, via markdownlint-cli2 0.24.0 -> markdownlint 0.42.0, which pins re2js at exactly 2.8.6, and 0.42.0 is still markdownlint's latest (checked 2026-10-29), so an override is the only lever. Tilde, not caret: a caret resolved 2.9.1, a new minor published 2026-10-28; ~2.8.7 keeps the 2.8 line markdownlint was built against and takes only patches (2.8.8, 2026-10-17). Verified after a clean `npm ci`: re2js 2.8.8 resolves under markdownlint, `npm run lint:md` lints the tracked Markdown with 0 issues, and validate plus the unit suite pass. Exploitability is nil here: markdownlint compiles its rules with re2js's `re` template tag and never sets LOOKBEHINDS (no match for it anywhere in node_modules/markdownlint/lib), and it only ever reads this repo's own Markdown. Drop the override once markdownlint depends on re2js >= 2.8.7.",
       "review": "2027-01-29"
+    },
+    "dompurify": {
+      "range": "^3.5.1",
+      "advisory": "GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q",
+      "reason": "SAFE_FOR_TEMPLATES bypass through nested <form> elements and orphaned end tags; GHSA-hrxw (high) is fixed in 3.5.0 and GHSA-qm7q (medium) in 3.4.18. It reaches the PRODUCTION tree only through jspdf 4.2.1, which asks for ^3.3.1 as an optional dependency, so the override is the floor that keeps the lock off the vulnerable range; 3.5.1 resolves as the one copy. Not exposed before the fix: jspdf requires dompurify only inside loadDomPurify(), which its html() method uses, and Holt's three jspdf modules (billing/invoicePdf.ts, proposalPdf.ts, purchasing/purchaseOrderPdf.ts) never call html(); no Holt file imports dompurify. Drop the override once jspdf depends on dompurify >= 3.5.0.",
+      "review": "2027-03-09"
     }
   }
 }
