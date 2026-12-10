@@ -249,6 +249,18 @@ the two are compared, and nothing compares them.
     consumer imports from it. (Specialisation of 6 and 7 for enum-like
     catalogs — `permissionCatalog`, the runner registry,
     `SALES_REVENUE_STATUSES`.)
+67. **A comment says why and points; it never copies a live fact.** People and
+    agents act on comments as true, and nothing updates a comment when the
+    code it describes moves. So a comment states what the code cannot (the
+    constraint, the invariant, the lesson of an incident) in the fewest words
+    that prevent the mistake, and points at the one home of anything that can
+    change: the test or ratchet holding a count, the DECISIONS entry, the
+    runbook section, the ROADMAP item. Never a count ("334 of 335 routes"), a
+    state ("not yet implemented") or history (a date, "was X until", "Slice
+    6.14"): git and DECISIONS keep history. Keep the lesson, drop the story,
+    and make the pointer resolve. An outside review read two such comments as
+    fact and both were false; the sweep that followed corrected about seventy
+    more (ledger 2026-12-10). Flagged by `__tests__/commentDrift.test.ts`.
 
 ### 7. Deployment facts are configuration
 
