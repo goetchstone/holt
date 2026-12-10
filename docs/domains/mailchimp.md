@@ -79,7 +79,7 @@ Ranks campaigns by attributed revenue within a 30-day window from open/click. Tw
 
 Both endpoints (`/api/mailchimp/campaigns/db` list, `/api/mailchimp/campaigns/[id]` detail) pull engagements + orders + `Customer.firstOrderDate` in parallel. Detail pulls cross-campaign engagements for engaged customers so last-touch resolves identically to the list.
 
-**Respects** CLAUDE.md rule 33 (cancelled line items excluded) and the netPrice invariant (no qty multiplication).
+**Respects** CLAUDE.md rule 33 (cancelled line items excluded) and the netPrice invariant (`reporting.md`, "The netPrice = Line Total Rule": no qty multiplication).
 
 ## CRITICAL: revenue queries MUST include `RETURNED` in the status filter
 

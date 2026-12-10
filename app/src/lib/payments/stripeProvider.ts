@@ -12,8 +12,8 @@
 // PaymentIntent, with the `payment_intent.succeeded` webhook as the backstop
 // for a register that closed mid-payment. Nothing runs in the browser. It
 // works with Stripe's smart readers (S700, WisePOS E and the like), not its
-// Bluetooth mobile readers. NOT YET RUN AGAINST STRIPE OR A READER: see
-// docs/domains/pos.md, "Card readers".
+// Bluetooth mobile readers. Before relying on it with a real reader, check
+// what has been run: docs/domains/pos.md, "Card readers" (GAP-03).
 
 import Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";

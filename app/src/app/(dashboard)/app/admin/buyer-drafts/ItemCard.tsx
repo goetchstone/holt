@@ -29,10 +29,11 @@ function formatDim(value: string | null): string | null {
 }
 
 function ItemCard({ item, formatMoney, onEdit, onDuplicate, onDelete }: Readonly<ItemCardProps>) {
-  // Slice 6.1: when this draft is linked to a real Product (via Slice 5
-  // auto-link or a manual override), fall back to the catalog's data for
-  // fields the buyer left blank. The pure helper handles precedence; we
-  // render with `display.X` and surface a "from catalog" hint on linked fields.
+  // When this draft is linked to a real Product (Stock-by-Item auto-link or a
+  // manual override), fall back to the catalog's data for fields the buyer
+  // left blank (docs/domains/buyer-drafts.md "Linked-Product display
+  // fallback"). The pure helper handles precedence; we render with
+  // `display.X` and surface a "from catalog" hint on linked fields.
   const display = resolveDraftDisplay(
     {
       description: item.description,

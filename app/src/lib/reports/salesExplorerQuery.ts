@@ -2,7 +2,7 @@
 //
 // Sales Explorer: holt-native two-period, four-dimension (store/department/
 // category/vendor) cell aggregation + a product-level drilldown. NOT a port
-// of furniture-configurator's SQL — that file assumes a different schema and
+// of the earlier tool's SQL — that file assumes a different schema and
 // this codebase's reporting invariants (docs/domains/reporting.md) are strict
 // enough that a naive transplant would violate them. Built from the same
 // Prisma patterns as lib/reports/comparativeSales.ts (order -> line-item
@@ -14,9 +14,9 @@
 //
 //   (a) Cancelled-line rule — every OrderLineItem fetch below carries the
 //       `...COUNTED_ITEM_LINE` (CLAUDE.md rule 33), which leaves out cancelled
-//       and replaced lines, and a gift card line, which isn't sales.
-//       LineItemStatus is non-nullable in the current schema (backfilled
-//       2026-05-05, see reporting.md), so this specific `not:` is NOT a
+//       and replaced lines, and a gift card line, which isn't sales. Its
+//       status part is an `in:` allow-list on a non-nullable column and its
+//       gift-card part a positive `giftCardNumber: null`, so it is NOT a
 //       NULL-trap case — but see (b) for the ones that would be.
 //   (b) Nullable-column NULL trap — this file adds no `not:`/`notIn:` filter
 //       on any OTHER nullable column, so the trap doesn't come up here. Where

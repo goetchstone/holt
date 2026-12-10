@@ -178,8 +178,8 @@ export async function seedInventory(
   // marks these as unavailable, not the location's name. The product is one of
   // the order's own lines, never more than it ordered: committed stock the
   // order has no line for is nothing a pull list, a pick or a delivery can
-  // use (it picked any catalog product until 2026-10-16). One draw of each
-  // kind per order either way, so the rest of the seed is unchanged.
+  // use. One draw of each kind per order either way, so the random sequence
+  // the rest of the seed draws from does not shift.
   for (const order of committedOrders) {
     const line = pick(invRng, order.lineItems.length ? order.lineItems : [null]);
     const wanted = randInt(invRng, 1, 3);

@@ -408,7 +408,7 @@ describe("buildBuyerWorkbook — Floor Plan sheet", () => {
   });
 });
 
-// ─── Buys summary sheet (slice 4-buys) ─────────────────────────────────
+// ─── Buys summary sheet ────────────────────────────────────────────────
 
 describe("buildBuyerWorkbook — Buys sheet", () => {
   it("is omitted when no buys are passed", () => {

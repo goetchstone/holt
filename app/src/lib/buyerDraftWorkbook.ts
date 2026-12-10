@@ -31,10 +31,10 @@ export interface WorkbookItem {
   // Description column — already assembled / chosen by the caller.
   // (XLSX cells render newlines fine if the cell is wrapText-styled.)
   description: string | null;
-  // Barcode / UPC (2026-05-13). Populated for items added via the
+  // Barcode / UPC. Populated for items added via the
   // barcode-lookup quick-add modal, where the scanned UPC is the
   // canonical identifier the buyer used. Per-vendor sheet shows this
-  // in a new "Barcode" column so the buyer can match against the
+  // in a "Barcode" column so the buyer can match against the
   // physical tags / inbound packing lists.
   barcode: string | null;
   // Money + qty
@@ -54,14 +54,14 @@ export interface WorkbookItem {
   // shows a "Stocking" tag or not (matches OTB convention).
   stockProgram: boolean;
   // Expected ship month — drives the TOTAL pivot column. Accepts:
-  //  - Date (post-2026-05-13 DateTime promotion; first-of-month UTC)
+  //  - Date (the column is `DateTime?`; first-of-month UTC)
   //  - YYYY-MM string (canonical legacy / iPad input)
   //  - MM-YYYY string (iPad-Safari quirk)
   //  - null → "Unscheduled" bucket
   // `expectedShipMonthToMonthName` handles all four shapes and
   // returns the canonical long month-name key.
   expectedShipMonth: Date | string | null;
-  // Buy linkage (slice 4-buys, 2026-05-09). Items inherit their Buy
+  // Buy linkage. Items inherit their Buy
   // through the PO they're attached to. May be null when the item's
   // PO has no Buy assigned, or the item has no PO yet.
   buyName: string | null;
@@ -102,15 +102,15 @@ export interface BuildWorkbookOptions {
   /** Months to use as TOTAL pivot columns. Default: standard 12. */
   pivotMonths?: readonly string[];
   /** Buys to include in the per-Buy summary sheet. If empty / omitted,
-   *  the Buys sheet is skipped (slice 4-buys, 2026-05-09). */
+   *  the Buys sheet is skipped. */
   buys?: readonly WorkbookBuy[];
 }
 
 // ─── Column shapes ─────────────────────────────────────────────────────
 
 // Per-vendor sheet — match the buyer's OTB workbook columns exactly.
-// "Barcode" added 2026-05-13 for barcode-lookup-created items where
-// the UPC is the canonical identifier the buyer used.
+// "Barcode" carries the UPC for barcode-lookup-created items, where it
+// is the canonical identifier the buyer used.
 export const VENDOR_SHEET_HEADERS = [
   "Item#",
   "Item Name",
@@ -152,7 +152,7 @@ export const FLOOR_PLAN_HEADERS = [
   "Stocking",
 ] as const;
 
-// Buys summary sheet (slice 4-buys, 2026-05-09). One row per Buy:
+// Buys summary sheet. One row per Buy:
 //   identity columns + budget tracking + item/PO counts.
 // Items not assigned to any Buy roll up into a synthetic "(Unassigned)"
 // row at the bottom so the buyer sees what's still drifting.
@@ -198,7 +198,7 @@ export function buildBuyerWorkbook(
     );
   }
 
-  // Buys summary sheet (slice 4-buys). Sits between TOTAL and the
+  // Buys summary sheet. Sits between TOTAL and the
   // per-vendor sheets in spreadsheet apps that show tabs alphabetically;
   // we append it BEFORE Floor Plan so it lands right after the per-vendor
   // sheets when the buyer reads left-to-right.
@@ -214,7 +214,7 @@ export function buildBuyerWorkbook(
   return wb;
 }
 
-// ─── Buys summary (slice 4-buys) ───────────────────────────────────────
+// ─── Buys summary ──────────────────────────────────────────────────────
 
 /** Compute the spent-vs-budget rollup per Buy from the items list, plus
  * a synthetic "(Unassigned)" row for items whose PO has no Buy.

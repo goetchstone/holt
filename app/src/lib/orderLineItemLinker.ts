@@ -99,12 +99,11 @@ export async function backfillLineItemProductLinks(
   // 2 (partNo == upc), then 3 (barcode == upc). Within a rank, prefer a
   // product with a department set and oldest id.
   //
-  // 2026-05-16: also sets `productName` to the matched product's name when
-  // the existing productName is NULL/empty. The old version only updated
-  // productId — leaving productName blank — which broke the designer-credit
-  // report's description column for any line linked by this helper. Lines
-  // with an existing non-empty productName are left alone (could be
-  // order-specific customization).
+  // Also sets `productName` to the matched product's name when the existing
+  // productName is NULL/empty: a line given a productId but no name breaks
+  // the designer-credit report's description column. Lines with an existing
+  // non-empty productName are left alone (could be order-specific
+  // customization).
   const sql = `
     UPDATE "OrderLineItem" li
     SET "productId" = sub.picked_id,
@@ -166,8 +165,8 @@ export async function backfillLineItemProductLinks(
 
   const updated = await client.$executeRawUnsafe(sql, ...(partNos ? [partNos] : []));
 
-  // Phase 2: fix wrong-but-non-NULL links via UPC match. Same consignment
-  // exclusion as the one-shot 2026-05-15 migration. Re-links productId AND
+  // Mode 2 (fixWrongLinks): fix wrong-but-non-NULL links via UPC match,
+  // skipping consignment-to-consignment re-links. Re-links productId AND
   // syncs productName to the new product's name (the line's productName is
   // denormalized; if we don't sync, the designer-credit report's filter
   // keeps reading the stale "DELIVERY CHARGE" or whatever and still

@@ -48,17 +48,16 @@ export async function seedOrg(prisma: PrismaClient): Promise<OrgSetup> {
       locale: "en-US",
       timezone: SEED_TIME_ZONE,
       // "Ink and clay": warm near-black and oatmeal, with clay as the only hue.
-      // Chosen 2026-10-17 to read as restrained and premium in a demo -- one
-      // confident accent on warm neutrals, the pattern Square, Lightspeed and
-      // Linear use, with the clay and oatmeal carrying the furniture-showroom
-      // warmth. WCAG contrast on the page, computed: text 15.9:1, primary
-      // 14.9:1, muted text 5.5:1, clay 4.9:1, secondary blue 5.2:1; white on
-      // the primary 16.0:1 and on clay 5.3:1 -- all past AA's 4.5:1.
+      // Chosen to read as restrained and premium in a demo -- one confident
+      // accent on warm neutrals, with the clay and oatmeal carrying the
+      // furniture-showroom warmth. WCAG contrast on the page, computed: text
+      // 15.9:1, primary 14.9:1, muted text 5.5:1, clay 4.9:1, secondary blue
+      // 5.2:1; white on the primary 16.0:1 and on clay 5.3:1 -- all past AA's
+      // 4.5:1.
       //
       // Still deliberately unlike the built-in default (navy / linen / gold),
       // which real deployments start from, so anyone with several Holt
-      // instances open can tell the demo apart at a glance. It replaces a deep
-      // teal with a burnt-orange accent on a cool off-white.
+      // instances open can tell the demo apart at a glance.
       //
       // Slots are the AppSettings.theme keys (lib/appSettings.ts DEFAULT_THEME):
       // navy = primary and sidebar, linen = page, gold = accent, gray = muted

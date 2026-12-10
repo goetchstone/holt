@@ -1,6 +1,6 @@
 // /app/__tests__/customerLedgerBackfill.test.ts
 //
-// Phase 0.5.3 — A-grade unit tests for the pure event-builder. The
+// A-grade unit tests for the pure event-builder. The
 // DB-touching `backfillCustomerLedger` is exercised in
 // `__tests__/integration/customerLedgerBackfill.integration.test.ts` —
 // see that file's header for the atomic-append + reconciliation
@@ -131,7 +131,7 @@ describe("buildBackfillEvents — simple cases", () => {
     const refundEvent = events.find((e) => e.type === "REFUND_ISSUED");
     expect(refundEvent).toBeDefined();
     // Positive — refund INCREASES balance owed because it reverses
-    // the prior payment. Bug fixed 2026-05-07; see signForType.
+    // the prior payment. Easy to get backwards; see signForType.
     expect(refundEvent?.amount).toBe(500);
   });
 });

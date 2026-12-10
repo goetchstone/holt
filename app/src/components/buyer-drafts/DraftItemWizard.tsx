@@ -90,7 +90,7 @@ interface ItemFormState {
   departmentId: number | null;
   categoryId: number | null;
   typeId: number | null;
-  // Configurator-style structured fields (slice 4a + 4-lite-v2)
+  // Configurator-style structured fields
   itemType: "UPHOLSTERY" | "CASE_GOODS" | "OTHER";
   grade: string; // upholstery: "13" / "C"; case goods: wood species
   fabric: string;
@@ -122,7 +122,7 @@ interface ItemFormState {
   // Misc
   notes: string;
   status: "DRAFT" | "READY";
-  // Catalog linkage (slice 4-lite). Populated when the buyer pre-fills
+  // Catalog linkage. Populated when the buyer pre-fills
   // from a VendorStyle via the Pick from catalog button. Source defaults
   // to MANUAL; the picker flips it to CONFIGURATOR.
   vendorStyleId: number | null;
@@ -283,8 +283,8 @@ export default function DraftItemWizard({
   };
 
   // Validation: minimum required fields to save.
-  // Department + Category required (slice 4a — buyer asked to enforce the
-  // dept→cat hierarchy). Type stays optional because not every product has one.
+  // Department + Category required (buyers asked to enforce the dept→cat
+  // hierarchy). Type stays optional because not every product has one.
   const canSave =
     form.vendorName.trim().length > 0 &&
     form.partNumber.trim().length > 0 &&

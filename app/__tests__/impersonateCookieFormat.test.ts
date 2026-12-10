@@ -1,6 +1,6 @@
 // /app/__tests__/impersonateCookieFormat.test.ts
 //
-// Tripwire for the 2026-04-30 impersonation lockout bug.
+// Tripwire for the impersonation lockout bug.
 //
 // Symptom: ADMIN clicked "Stop Impersonating" → button did nothing → user
 // was stuck. Root cause: the Set-Cookie header in `pages/api/admin/
@@ -17,8 +17,9 @@
 // attributes are assembled via array+join, never raw template
 // concatenation, so the missing-semicolon shape can't reappear.
 //
-// Source-text tripwire (B- per Phase 0.6 grading) — picks up an
-// accidental refactor back to the broken shape. Real-DB integration
+// Source-text tripwire (B- per the test-grade rubric, docs/FRAMEWORK.md
+// "Mocked-only tests") — picks up an accidental refactor back to the
+// broken shape. Real-DB integration
 // would be A-grade but isn't worth the harness cost for a route this
 // narrow; the source-text scan is sufficient for the "developer
 // reverts the fix by accident" failure mode.

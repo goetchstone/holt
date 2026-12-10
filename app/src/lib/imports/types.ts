@@ -2,8 +2,8 @@
 //
 // Client/server-safe contract for the configurable import engine. Mirrors
 // the intent of genericImport.ts (rule 7: shared client/server contracts
-// live in one file) but scoped to the pieces added in Stage 1: the pure
-// execution engine, the runner registry, and definition validation. No
+// live in one file) but scoped to the configurable engine's own pieces: the
+// pure execution engine, the runner registry, and definition validation. No
 // Prisma import here — the literal string unions below mirror the
 // ImportMode / ImportTransform enums in prisma/schema.prisma; keep them in
 // sync by hand when either changes.

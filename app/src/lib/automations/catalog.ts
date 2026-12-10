@@ -2,8 +2,8 @@
 //
 // GAP-37: the things Holt does by itself, as the code knows them. The key decides
 // what runs. The store's row (AutomationSetting, Admin › Automations) decides
-// whether it runs and when (owner, 2026-11-06: "Any automation should be something
-// the user can configure"). Config selects behaviour, it never supplies it (rule 62).
+// whether it runs and when (owner decision, docs/DECISIONS.md #48). Config selects
+// behaviour, it never supplies it (rule 62).
 //
 // What a job starts as: on if skipping it would quietly hurt the books, stock or
 // email. Off if it changes data a store may want left alone, or needs an outside

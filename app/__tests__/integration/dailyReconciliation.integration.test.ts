@@ -1,15 +1,14 @@
 // /app/__tests__/integration/dailyReconciliation.integration.test.ts
 //
-// Phase 0.6.3 conversion: dailyReconciliation orchestration. Replaces
-// the C+ mocked-Prisma block in __tests__/dailyReconciliation.test.ts.
-// The compareReconciliation pure-helper tests in that file stay where
-// they are (A grade).
+// Real-DB coverage of the dailyReconciliation orchestration. The
+// compareReconciliation pure-helper tests stay in
+// __tests__/dailyReconciliation.test.ts (A grade).
 //
-// Why this conversion: the orchestration test was Control C1 of the
-// SOR plan. We bet the books on it. A mocked test that returns canned
-// data via jest.fn() doesn't tell us whether the real query against
-// the schema picks up the right rows — date-range edge cases, FK
-// joins, decimal precision, status filters. This file does.
+// Why real DB: this is control C1 (docs/domains/accounting.md, "Daily
+// reconciliation cron"). We bet the books on it. A mocked test that
+// returns canned data via jest.fn() doesn't tell us whether the real
+// query against the schema picks up the right rows — date-range edge
+// cases, FK joins, decimal precision, status filters. This file does.
 
 import { prisma } from "@/lib/prisma";
 import { resetTestDb } from "@/lib/testing/withTestDb";

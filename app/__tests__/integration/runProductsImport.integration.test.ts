@@ -2,7 +2,7 @@
 //
 // Real-DB integration tests for runProductsImport — the shared runner
 // behind both the manual product upload AND the daily item-export
-// auto-import added 2026-05-26.
+// auto-import.
 //
 // What we're protecting:
 //

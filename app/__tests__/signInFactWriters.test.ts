@@ -13,11 +13,10 @@
 //     declare, or put email, isActive, userId or passwordHash on a StaffMember
 //     (a write whose data the test cannot read is refused for that class).
 //
-// Until 2026-11-21 the Staff routes wrote a member's email, active status and
-// login link on staff.manage alone (pages/api/staff/[id].ts), which made a
-// General Manager able to sign in as the Owner. The rule now lives in
-// lib/auth/roleAssignment.ts (signInChangeRefusal); this keeps a new writer
-// from going around it unseen.
+// A member's email, active status and login link decide who can sign in as
+// them. Written on staff.manage alone, they let a General Manager sign in as
+// the Owner. The rule lives in lib/auth/roleAssignment.ts
+// (signInChangeRefusal); this keeps a new writer from going around it unseen.
 //
 // Writers are found with the TypeScript parser, not a regex over the text:
 // `<anything>.staffMember.<write>(...)` and `<anything>.user.<write>(...)`, raw

@@ -1,11 +1,9 @@
 // /app/src/lib/protectionPlanCommission.ts
 //
-// A commission plan of its own for protection plans (GAP-24, DECISIONS 56). Owner,
-// 2026-11-10: "I think we need to be able to build a plan for the protection plans as a
-// separate thing". Protection plans stay ordinary items; a store puts them in a category
+// A commission plan of its own for protection plans (GAP-24, owner decision,
+// DECISIONS 56). Protection plans stay ordinary items; a store puts them in a category
 // and builds a PROTECTION_PLAN commission plan for that category. Whether those sales
-// also count toward a salesperson's main brackets is the store's choice ("this needs to
-// be a configuration"), off by default.
+// also count toward a salesperson's main brackets is the store's choice, off by default.
 //
 // This file is the contract the commission screen and the plans endpoint share (rule 7):
 // what a store sets up, how it is checked, and how it becomes one rule for the engine

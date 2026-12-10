@@ -1,6 +1,7 @@
 // /app/__tests__/buyPerformanceWindow.test.ts
 //
-// A-grade tests for the Slice 6.2 sales-window derivation helper.
+// A-grade tests for the buy performance report's sales-window derivation
+// helper (docs/domains/buyer-drafts.md, "Buy performance report").
 
 import {
   deriveSalesWindow,
@@ -176,7 +177,7 @@ describe("deriveSalesWindow", () => {
     expect(w.message).toBe("Sales since September 2026");
   });
 
-  // Phase 6.8 — actualReceivedDate wins over both planned signals.
+  // actualReceivedDate wins over both planned signals.
   it("prefers actualReceivedDate over expectedDeliveryDate", () => {
     const pos: BuyPoForWindow[] = [
       {
@@ -268,9 +269,9 @@ describe("shiftWindowOneYearBack", () => {
   });
 });
 
-// ── Post-DateTime-promotion (2026-05-13) ────────────────────────────────
-// `BuyPoForWindow.expectedShipMonth` is now `Date | string | null`.
-// Confirm the helper accepts a Date directly.
+// ── Date input ──────────────────────────────────────────────────────────
+// `BuyPoForWindow.expectedShipMonth` is `Date | string | null` (the column
+// is a DateTime). Confirm the helper accepts a Date directly.
 
 describe("deriveSalesWindow — Date input (post-DateTime promotion)", () => {
   it("accepts a Date for expectedShipMonth and treats it as the start", () => {

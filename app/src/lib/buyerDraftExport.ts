@@ -17,9 +17,8 @@
 //
 // These are pure (no I/O, no Prisma); the API endpoints fetch the rows
 // then call into here. That keeps the CSV format unit-testable without
-// spinning up a DB. Column lists come straight from the user's spec
-// (2026-05-08): see CLAUDE.md "Buyer drafts" section + the comment at
-// the top of `prisma/schema.prisma:BuyerDraftItem`.
+// spinning up a DB. Column lists come straight from the buyer's spec of
+// the POS's import formats: see docs/domains/buyer-drafts.md.
 //
 // Why two separate exports rather than one: the POS imports them in two
 // distinct steps — items first (to register part numbers + create master
@@ -80,7 +79,7 @@ export type DraftPoForExport = {
 
 // ─── Items export ──────────────────────────────────────────────────────
 
-// User spec 2026-05-08:
+// Buyer's spec:
 //   Category, Cost Price, Department, Description, Part Number,
 //   Product Name, Product Height, Product Length, Product Width,
 //   Selling Price / as shown, RRP, Stock Family, Supplier
@@ -149,7 +148,7 @@ export function buildItemsCsv(
 
 // ─── POs export ────────────────────────────────────────────────────────
 
-// User spec 2026-05-08:
+// Buyer's spec:
 //   Supplier, Qty, Part Number, Location Code, Cost Price,
 //   Description, Reference Number
 //

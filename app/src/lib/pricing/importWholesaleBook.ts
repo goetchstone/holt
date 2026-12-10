@@ -783,7 +783,7 @@ export async function importWholesaleBook(
 
           // `grades` is an array this import built from the validated body, so
           // its length cannot be forged; iterating its entries says so to
-          // CodeQL's js/loop-bound-injection too (alert 67, 2026-11-20).
+          // CodeQL's js/loop-bound-injection too (alert 67).
           const sorted = grades.sort(sortGrades);
           for (const [i, code] of sorted.entries()) {
             const tier = await tx.priceDimensionTier.upsert({

@@ -5,8 +5,8 @@
 // (CustomerMessageSetting, Setup › Customer messages) decides whether it
 // goes at all, its wording, whether it carries the order link, and when it
 // goes (rule 62: config selects behaviour, it never supplies it). Every kind
-// starts off, and a store switches on the ones it wants (owner, 2026-11-03:
-// "All configurations").
+// starts off, and a store switches on the ones it wants (owner decision,
+// docs/DECISIONS.md #39).
 //
 // Pure: the Settings screen and the server share it (rule 7).
 

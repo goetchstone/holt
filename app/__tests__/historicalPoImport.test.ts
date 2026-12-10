@@ -1,7 +1,8 @@
 // /app/__tests__/historicalPoImport.test.ts
 //
-// Slice 6.13 (2026-05-22) — Pure-helper tests for the historical
-// PurchaseOrder → BuyerDraftPurchaseOrder + BuyerDraftItem builder.
+// Pure-helper tests for the historical PurchaseOrder →
+// BuyerDraftPurchaseOrder + BuyerDraftItem builder
+// (docs/domains/buyer-drafts.md, "Historical PO import").
 //
 // No I/O. We construct PurchaseOrderForImport fixtures by hand and
 // assert the output shape. Real-DB shape is covered by an integration
@@ -64,7 +65,7 @@ describe("buildImportFromPurchaseOrder", () => {
       notes: "Imported from PON PON12345 (2026-05-22 historical import).",
       status: "FULFILLED",
     });
-    // Slice 6.14: link is written separately to BuyerDraftPoRealPoLink
+    // The link is written separately to BuyerDraftPoRealPoLink
     expect(result.realPoIdForLink).toBe(9001);
   });
 
@@ -156,7 +157,7 @@ describe("buildImportFromPurchaseOrder", () => {
   });
 
   // Rule 31: zero-quantity the POS rows are CANCELLED lines. Importing
-  // them as qty=1 would inflate "qty ordered" in the Slice 6 report —
+  // them as qty=1 would inflate "qty ordered" in the buy performance report —
   // phantom items the customer never bought. Owner-described partial-
   // receive workflow: when a PO partial-receives, the remainder gets
   // cancelled on the original PO (qty=0) and a NEW PO is created for
@@ -272,12 +273,11 @@ describe("buildImportFromPurchaseOrder", () => {
   });
 });
 
-// Slice 6.13.2 (2026-07-24) — forward-flow double-count guard. See
-// docs/domains/buyer-drafts.md "Linked-PO scoping" section: a buy that
-// already has forward-flow drafts AND gets a historical import
-// covering the same products double-counts the budget rollup. This
-// pure helper is what `import-purchase-order.ts` calls to refuse that
-// import up front.
+// Forward-flow double-count guard. See docs/domains/buyer-drafts.md
+// "Linked-PO scoping" section: a buy that already has forward-flow drafts
+// AND gets a historical import covering the same products double-counts
+// the budget rollup. This pure helper is what `import-purchase-order.ts`
+// calls to refuse that import up front.
 describe("findForwardFlowOverlap", () => {
   function line(overrides: Partial<IncomingLineForOverlapCheck> = {}): IncomingLineForOverlapCheck {
     return { productId: 100, partNo: "WH-12345", productName: "Sofa, 90in", ...overrides };

@@ -1,16 +1,16 @@
 // /app/__tests__/integration/paymentRaces.integration.test.ts
 //
-// Owner: every money change is one transaction with its ledger row, and nothing appears,
-// vanishes or posts twice. The ledger audit of 2026-11-11 found the payment code reading a
-// row's state and then writing as if it still held: two completions of one checkout both
-// posted it, a void or an expiry landed on a payment that had just been paid, a refund the
-// processor was paying out could be voided, an invoice took two payments for one balance, and
-// a webhook's ledger entry committed while its invoice application didn't (and a retry never
-// came back for it). Each test here puts the two requests into the race on purpose: it holds
-// a row the first one needs (__tests__/helpers/locks.ts), waits until Postgres has both
-// queued, then lets go. Real database and routes; only the processor's side (its signature
-// check and event parsing, its refund call), the credential lookup and the alert channel are
-// stood in for.
+// Owner decision (docs/DECISIONS.md #57): every money change is one transaction with its
+// ledger row, and nothing appears, vanishes or posts twice. A ledger audit found the payment
+// code reading a row's state and then writing as if it still held: two completions of one
+// checkout both posted it, a void or an expiry landed on a payment that had just been paid,
+// a refund the processor was paying out could be voided, an invoice took two payments for one
+// balance, and a webhook's ledger entry committed while its invoice application didn't (and a
+// retry never came back for it). Each test here puts the two requests into the race on
+// purpose: it holds a row the first one needs (__tests__/helpers/locks.ts), waits until
+// Postgres has both queued, then lets go. Real database and routes; only the processor's side
+// (its signature check and event parsing, its refund call), the credential lookup and the
+// alert channel are stood in for.
 
 import { Readable } from "node:stream";
 import { Prisma } from "@prisma/client";
@@ -41,8 +41,8 @@ jest.mock("@/lib/opsAlert", () => ({
 }));
 // logError records an error in the background (lib/errorRecorder.ts), and the first sighting
 // of an error raises its own "New error" alert through the same reportOpsAlert. Whether that
-// lands before a test's assertion is timing, so the alert counts below were flaky (CI,
-// 2026-11-14: 2 calls where 1 was expected). The tests here count the payment path's own
+// lands before a test's assertion is timing, so the alert counts below were flaky (in CI,
+// 2 calls where 1 was expected). The tests here count the payment path's own
 // alerts; the recorder has its own tests.
 jest.mock("@/lib/errorRecorder", () => ({ recordError: jest.fn() }));
 // The real thing, so a test can make the step after a payment fail once.

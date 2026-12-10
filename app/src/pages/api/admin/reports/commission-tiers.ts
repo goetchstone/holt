@@ -2,7 +2,7 @@
 //
 // Commission tier report (live calculator) — needs staff.commission-pay (owner tier).
 //
-// Marginal-tier model (owner direction 2026-05-19):
+// Marginal-tier model (owner decision):
 //   Caller supplies a date range. For each designer we compute:
 //     ytdAtStart = sum of their sales from Jan 1 of startDate.year
 //                  through the day BEFORE startDate

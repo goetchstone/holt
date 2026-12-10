@@ -6,7 +6,7 @@
 // row it was minted for. When that row is gone -- a demo re-seed truncates
 // User, an operator deletes an account -- the token still verifies, so every
 // guard answered 403 and every page rendered its shell: no menu, an empty
-// dashboard, nothing saying why (seen on the local demo 2026-10-17). The person
+// dashboard, nothing saying why (seen after a demo re-seed). The person
 // is not forbidden; there is no one to forbid. Pages send them to sign in and
 // API routes answer 401.
 //

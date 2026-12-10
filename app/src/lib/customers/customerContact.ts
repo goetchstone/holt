@@ -6,10 +6,9 @@
 // and the rest of a customer (store credit, AR balance, trade status, tax
 // exemption, level) has its own route and its own permission.
 //
-// POST /api/customers used to write `...req.body` into the new row, so any
-// caller with "Edit customers" could create a customer holding store credit, a
-// trade account or a tax exemption, outside the ledger and the gates that guard
-// them (found 2026-11-01, GAP-08).
+// Never write `...req.body` into a customer row: any caller with "Edit
+// customers" could then create a customer holding store credit, a trade account
+// or a tax exemption, outside the ledger and the gates that guard them (GAP-08).
 
 import { getErrorCode } from "@/lib/errorCode";
 

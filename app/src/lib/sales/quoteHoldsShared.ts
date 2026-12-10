@@ -5,10 +5,8 @@
 // (lib/sales/quoteHolds.ts and lib/inventory/orderInventorySync.ts), which
 // decides what a sale commits. Client-safe: no Prisma here.
 //
-// What a sale commits (owner, 2026-11-01: "we can put it on a quote and part of
-// the quote if it is floor stock can be hold until x date, and again a config
-// would set the max allowed"):
-//   - An order commits every stocked line, as it always has.
+// What a sale commits (owner decision, docs/DECISIONS.md 28):
+//   - An order commits every stocked line.
 //   - A quote commits only the lines it holds, and only through the hold's last
 //     day. A line with no hold, or one whose day has passed, commits nothing,
 //     so a quote nobody came back for no longer keeps a sofa off the floor.

@@ -1,6 +1,7 @@
 // /app/src/components/buyer-drafts/BarcodeLookupModal.tsx
 //
-// Slice 4.5 — quick re-order from existing catalog by barcode/UPC.
+// Quick re-order from existing catalog by barcode/UPC
+// (docs/domains/buyer-drafts.md "Quick add by barcode").
 //
 // Workflow: buyer enters or scans a UPC. We look it up via the
 // `/api/admin/buyer-drafts/products/lookup-by-barcode` endpoint; if a
@@ -42,8 +43,8 @@ interface SalesHistory {
 interface LookupResponse {
   product: ProductPreview;
   draftBody: Record<string, unknown>;
-  /** Slice 6.12 — null when frame inference fails (no productNumber
-   *  stem) so the UI can hide the badge rather than rendering zeros. */
+  /** Null when frame inference fails (no productNumber stem) so the
+   *  UI can hide the badge rather than rendering zeros. */
   salesHistory: SalesHistory | null;
 }
 
@@ -59,7 +60,7 @@ export default function BarcodeLookupModal({ open, onClose, onCreated }: Readonl
   const [looking, setLooking] = useState(false);
   const [adding, setAdding] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
-  // Slice 6.2 (2026-05-12) — qty input. Default 1; resets on each open.
+  // Qty input. Default 1; resets on each open.
   // Stored as string so the input can show empty mid-edit without
   // forcing 0; read with parseQty on submit (fractional: fabric is drafted
   // by the yard).
@@ -107,7 +108,7 @@ export default function BarcodeLookupModal({ open, onClose, onCreated }: Readonl
     if (!preview) return;
     setAdding(true);
     try {
-      // Slice 6.2 — fold the user-entered qty into the body. parseQty
+      // Fold the user-entered qty into the body. parseQty
       // keeps a part roll's fraction and gives null for empty/garbage/0,
       // which falls back to 1; the backend's buildItemCreateData also
       // clamps to a sane default but enforcing here keeps the UX

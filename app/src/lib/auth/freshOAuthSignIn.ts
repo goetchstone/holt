@@ -1,7 +1,7 @@
 // /app/src/lib/auth/freshOAuthSignIn.ts
 //
 // An OAuth sign-in is always a fresh sign-in, as whoever the OAuth identity
-// belongs to (2026-11-21).
+// belongs to.
 //
 // NextAuth (4.24, core/lib/callback-handler.js) reads the session cookie on an
 // OAuth callback, and when the incoming Google/Okta/Azure account is linked to

@@ -4,8 +4,8 @@
 // for the screens that choose one: Receive PO (purchasing.write), New
 // Transfer and Inventory Positions (whose roles all hold inventory.transfer),
 // and the returned-stock queue's "put back" (sales.return).
-// Either key admits, so granting a role one of those screens in Roles grants
-// the picker behind it (SEC-15, 2026-09-30).
+// Any of those keys admits, so granting a role one of those screens in Roles grants
+// the picker behind it (SEC-15).
 //
 // Only what a picker shows -- each place with the place it is inside, so a
 // picker can show the path -- and no aliases, no "holds committed stock" flag

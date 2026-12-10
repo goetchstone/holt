@@ -1,10 +1,11 @@
 // /app/src/lib/giftCardLedger.ts
 //
-// The one way a gift card's balance changes. Owner, 2026-11-11: "everything must be transactional,
-// be on a ledger", and "if we can void something and the money disappears, that is not good
-// accounting practice". So a balance moves only when money moves, each change is written in the
-// caller's transaction together with its GiftCardTransaction row, and the row's `amount` is the
-// signed change (negative when value leaves the card), so balanceBefore + amount = balanceAfter.
+// The one way a gift card's balance changes. Owner decision (docs/DECISIONS.md #57): "everything
+// must be transactional, be on a ledger", and "if we can void something and the money disappears,
+// that is not good accounting practice". So a balance moves only when money moves, each change is
+// written in the caller's transaction together with its GiftCardTransaction row, and the row's
+// `amount` is the signed change (negative when value leaves the card), so balanceBefore + amount =
+// balanceAfter.
 //
 // Every change is a single conditional UPDATE: Postgres locks the card's row and re-checks the
 // condition, so two spends of one balance can't both pass, and a closed card is never touched.

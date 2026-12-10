@@ -260,7 +260,7 @@ export async function getBuyersSummary(
   // On a 365-day range this is a significant wall-clock win over the
   // previous sequential await chain.
   //
-  // Prereqs (added by migration 20260424_buyers_report_indexes):
+  // Relies on these indexes (schema.prisma):
   //   SalesOrder(status, orderDate)          -- sold query range filter
   //   PurchaseOrderItem(orderLineItemId)     -- sold LATERAL + customer-stock derivation
   //   ReceivingRecord(purchaseOrderItemId)   -- on-order received subquery
@@ -403,30 +403,29 @@ export async function getBuyersSummary(
     ),
     // 3) Sold qty + $ per product in date range. Respects CLAUDE.md rule
     //    33 (exclude CANCELLED). netPrice and cost are LINE TOTALS --
-    //    do not multiply by orderedQuantity (CLAUDE.md netPrice invariant).
+    //    do not multiply by orderedQuantity (netPrice invariant,
+    //    docs/domains/reporting.md).
     //
     //    Cost waterfall per line:
     //      1) li.cost > 0         -- actual line cost from the POS
     //      2) p.baseCost * qty    -- product-level cost set at receiving
     //      3) li.netPrice / 2     -- ESTIMATE when nothing else is known
     //
-    //    Stock vs Special classification (Issue #168 fix, 2026-05-15):
+    //    Stock vs Special classification (Issue #168):
     //    a line is "special" if there's a PurchaseOrderItem whose
     //    parent PurchaseOrder is allocated to THIS line's SalesOrder
     //    (same-SO requirement) AND either:
     //      (a) PurchaseOrderItem.orderLineItemId = li.id  (direct link)
     //      (b) PurchaseOrderItem.externalPorNo = li.porNumber
-    //          (POR-chain link, tightened to non-empty strings)
+    //          (POR-chain link, non-empty strings only)
     //
-    //    The OLD logic checked (a) OR (b) without the same-SO gate.
-    //    That produced massive false-positives on apparel: the POS
-    //    assigns POR numbers as tracking IDs even for stock-floor
-    //    sales, and unrelated POs with matching POR get false-matched.
-    //    Empirical (restored production backup): of the apparel
-    //    lines, the large majority were classified "special" by the
-    //    loose rules while only a small fraction actually were. The
-    //    direct-link rate was misleading too — few of those had the
-    //    parent PO truly allocated to the same SO.
+    //    Never drop the same-SO gate: (a) OR (b) alone false-matches
+    //    heavily on apparel, because the POS assigns POR numbers as
+    //    tracking IDs even for stock-floor sales, so unrelated POs with
+    //    a matching POR match. Measured on a restored production
+    //    backup: most apparel lines read "special" under the loose rule
+    //    while only a small fraction were, and few direct links had
+    //    the parent PO truly allocated to the same SO.
     prisma.$queryRawUnsafe(
       `
           SELECT li."productId" AS "productId",

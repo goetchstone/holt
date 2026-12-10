@@ -2,8 +2,8 @@
 //
 // Pure tests for validateImportDefinition (lib/imports/validation.ts): the
 // RECONCILE-requires-runnerKey rule (the friendly pre-flight half of the
-// ImportDefinition_reconcile_requires_runner DB CHECK constraint added in
-// the Stage 1 migration) and the UPSERT-requires-naturalKeyFields rule.
+// ImportDefinition_reconcile_requires_runner DB CHECK constraint) and the
+// UPSERT-requires-naturalKeyFields rule.
 
 import { isValidImportDefinition, validateImportDefinition } from "@/lib/imports/validation";
 

@@ -1,9 +1,8 @@
 // /app/src/lib/frameSalesHistory.ts
 //
-// Slice 6.12 (2026-05-14) — pure helper for trailing-N-months frame
-// sales rollup. Used by the BarcodeLookupModal preview and the item
-// card badge to surface operational awareness at the moment the
-// buyer is making a quantity decision.
+// Pure helper for trailing-N-months frame sales rollup, for the
+// BarcodeLookupModal preview: it shows the buyer how the frame sold at
+// the moment they are making a quantity decision.
 //
 // "Frame sales" = sales of any product sharing the SKU stem (the part
 // before the last `-` segment, e.g. `WH-L2272` is the frame for

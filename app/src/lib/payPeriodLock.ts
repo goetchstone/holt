@@ -5,12 +5,14 @@
 // order's salesperson attribution is frozen, and whether a period is
 // even confirmable yet.
 //
-// Used by ONE shared guard that every attribution-mutation path calls
-// (the daily import, the FK backfill sweep, and the three in-ERP
-// reassignment endpoints) so the lock can't be half-enforced.
+// Every attribution-mutation path must apply the same lock, so it can't be
+// half-enforced: the daily import and the three in-ERP reassignment
+// endpoints call these helpers, and the FK backfill sweep
+// (lib/salesPersonFkBackfill.ts) restates the predicate as SQL inside its
+// single UPDATE -- change one, change both.
 //
 // See docs/domains/commission.md "Pay-period confirmation +
-// attribution lock". Origin: owner direction 2026-05-29.
+// attribution lock". An owner decision: do not relitigate it.
 
 /** Minimal shape of a confirmation row needed for lock decisions. */
 export interface ActiveConfirmationLike {
@@ -132,7 +134,7 @@ export function isOrderLockedByNameOrFk(
 /**
  * Can a period be confirmed yet? A period is confirmable only once it
  * has fully ENDED — you can't lock a period that's still in progress
- * (owner direction 2026-05-29). "Ended" = the day AFTER periodEnd has
+ * (owner direction). "Ended" = the day AFTER periodEnd has
  * started in the comparison clock.
  *
  * Returns `{ ok: true }` or `{ ok: false, reason }` so the API can

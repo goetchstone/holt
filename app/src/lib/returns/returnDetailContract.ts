@@ -2,9 +2,8 @@
 //
 // What GET /api/returns/[id] sends and the return detail screen reads: one
 // definition, imported by both (rule 7), so a field one side renames is a
-// compile error instead of a crash. The screen read eight fields the API
-// never sent (createdAt, order, payments, ...) and threw "Invalid time value"
-// on load (reproduced 2026-10-17).
+// compile error instead of a crash: a screen reading fields the API never
+// sent (createdAt, order, payments, ...) throws "Invalid time value" on load.
 //
 // Types only: no Prisma, so a client component can import it.
 

@@ -1,9 +1,8 @@
 // /app/src/lib/purchasing/dropShip.ts
 //
-// Drop ship (GAP-20, DECISIONS 55). Owner, 2026-11-05: "as easy as putting that on the
-// po if the vendor allows for it". A vendor set to drop ship (Vendor.dropShips) can be
-// sent a sale's PO with the customer's address as ship-to (PurchaseOrder.
-// dropShipAddressId). Owner, 2026-11-10: receiving it hands those lines over, "once
+// Drop ship (GAP-20, owner decision, DECISIONS 55). A vendor set to drop ship
+// (Vendor.dropShips) can be sent a sale's PO with the customer's address as ship-to
+// (PurchaseOrder.dropShipAddressId). Receiving it hands those lines over: "once
 // received we assume the customer has it". So its lines take no store stock while they
 // wait (lib/inventory/orderInventorySync.ts), and receiving records the goods without
 // stocking them, then hands the lines over (lib/fulfilment/handover.ts deliverDropShipped).

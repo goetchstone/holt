@@ -73,5 +73,5 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
   }
 }
 
-// Owner tier (owner direction 2026-05-29): ADMIN does not hold this key.
+// Owner tier (owner decision): ADMIN does not hold this key.
 export default requirePermission("staff.commission-pay", handler);

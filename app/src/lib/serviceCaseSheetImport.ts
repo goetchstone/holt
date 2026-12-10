@@ -362,13 +362,12 @@ function asString(v: unknown): string | undefined {
  * sheet name), so the same row in the same sheet always produces
  * the same key across re-imports.
  *
- * Timestamp is intentionally NOT part of the key (it used to be,
- * pre-2026-05-27): when an operator corrects the row's Timestamp
- * cell and re-uploads, we WANT the importer to UPDATE the case in
- * place — not create a brand-new case with a different hash. So the
- * key carries only the "what" (customer + order + which sheet),
- * and the "when" lives on `ServiceCase.created` which is overwritten
- * on every re-import.
+ * Timestamp is intentionally NOT part of the key: when an operator
+ * corrects the row's Timestamp cell and re-uploads, we WANT the
+ * importer to UPDATE the case in place — not create a brand-new case
+ * with a different hash. So the key carries only the "what" (customer
+ * + order + which sheet), and the "when" lives on `ServiceCase.created`
+ * which is overwritten on every re-import.
  *
  * Sheet name is included because a row may legitimately appear in
  * BOTH In Process AND Completed during a workflow move; those stay

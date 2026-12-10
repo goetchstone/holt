@@ -107,7 +107,7 @@ export async function handler(
       // Decided by what the order IS, never by the status this request asks for:
       // a quote handed to another customer and made an order in the same request
       // is still priced and judged for its new customer first (CodeQL
-      // js/user-controlled-bypass, 2026-11-17).
+      // js/user-controlled-bypass).
       const handsOver =
         customerId !== undefined &&
         newCustomerId !== existing.customerId &&

@@ -337,7 +337,7 @@ export async function recordDelivery(
 
 /**
  * A drop-shipped PO was received (GAP-20, DECISIONS 55): the vendor took those lines to
- * the customer. Owner, 2026-11-10: "once received we assume the customer has it". The
+ * the customer. Owner: "once received we assume the customer has it". The
  * lines delivered are marked fulfilled; when that's the last of the sale, it's the
  * handover (markHandedOver), as a delivery's last stop is. Nothing is consumed, since a drop-shipped line
  * holds no store stock. A quantity past what's still to deliver is ignored, and a sale

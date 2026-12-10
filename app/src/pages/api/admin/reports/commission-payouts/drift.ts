@@ -10,8 +10,6 @@
 //   - staffMemberId  : narrow to one designer
 //   - includeClean   : when "true", include rows with |drift| ≤ $0.01
 //                      (default false — only non-zero drift)
-//
-// Origin: PR #333 follow-up, post-v1 audit 2026-05-27.
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requirePermission } from "@/lib/auth/requireAuth";

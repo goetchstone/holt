@@ -3,11 +3,11 @@
 // USE-02: who may give a staff member a role, and what that writes.
 //
 // One rule for both paths that set a role -- PATCH /api/staff/[id] and
-// POST /api/staff -- so they cannot drift apart (principle 3). Until this, the
-// PATCH path allowed only an enum ADMIN (which also refused SUPER_ADMIN), and
-// the POST path checked nothing: any staff.manage holder could create an ADMIN.
+// POST /api/staff -- so they cannot drift apart (principle 3): a path that
+// checks nothing lets any staff.manage holder create an ADMIN.
 //
-// The rule, as the owner set it on 2026-09-23:
+// The rule is the owner's decision (docs/domains/staff-auth.md "Giving
+// someone a role (USE-02)"):
 //   - only an ADMIN or SUPER_ADMIN assigns roles. Anyone with staff.manage may
 //     still create a staff member, who then gets the default, DESIGNER;
 //   - SUPER_ADMIN -- or any role that grants every permission -- is assigned
@@ -16,11 +16,13 @@
 //     the same escalation by another door.
 //
 // What an assignment writes: `roleId` (the Role row the permission layer
-// resolves) and the legacy `role` enum that most routes still gate on. A
-// built-in role writes its own key; a custom role writes DESIGNER, the least
-// privileged value (owner, 2026-09-23), so a custom role never leaves someone
-// with more enum-gated access than they were meant to have -- and demoting an
-// ADMIN to a custom role really does demote them.
+// resolves) and the legacy `role` enum, which enum-gated code still reads
+// (the role-list routes in __tests__/fixtures/role-array-api-routes.txt,
+// `role === "X"` checks). A built-in role writes its own key; a custom role
+// writes DESIGNER, the least privileged value (also the owner's decision), so
+// a custom role never leaves someone with more enum-gated access than they
+// were meant to have -- and demoting an ADMIN to a custom role really does
+// demote them.
 
 import { StaffRole, type Prisma, type PrismaClient } from "@prisma/client";
 import type { Session } from "next-auth";
@@ -78,8 +80,8 @@ export function isOwnerTier(role: Pick<TargetRole, "key" | "grantsAllPermissions
  *
  * A role holding an owner-only key (OWNER_ONLY_PERMISSIONS) counts as the owner
  * tier here: assigning it hands the key over, and only an owner moves those
- * keys (roleEditRefusalFor). Until 2026-11-21 an Administrator could assign a
- * role the Owner had given staff.commission-pay, to anyone, themselves included.
+ * keys (roleEditRefusalFor). Otherwise an Administrator could assign a role
+ * the Owner had given staff.commission-pay, to anyone, themselves included.
  */
 export function refusalFor(callerRole: string | null, target: TargetRole): string | null {
   if (!isAdmin(callerRole)) {
@@ -94,7 +96,7 @@ export function refusalFor(callerRole: string | null, target: TargetRole): strin
   return null;
 }
 
-// ── Changing how someone signs in (USE-02's third door, 2026-11-21) ──────────
+// ── Changing how someone signs in (USE-02's third door) ─────────────────────
 //
 // A member's password, sign-in email, active status, the login their row is
 // linked to, and (for the owner tier) their role each decide who can sign in
@@ -303,10 +305,10 @@ export async function signInChangeRefusal(
  * Pure: may `callerRole` set the sign-in password of a member whose role is
  * `memberRole`? Setting someone's password lets the setter sign in as them, so
  * it is the same power as giving them that role, and the same rule decides it:
- * admins only, and the owner tier only by an owner. Until 2026-11-20 the route
- * checked only staff.manage, which General Managers and People Operations hold.
- * The route itself now uses signInChangeRefusal, which reads the member's tier
- * strictly; this keeps the role-only reading for callers holding just a Role.
+ * admins only, and the owner tier only by an owner. staff.manage is not enough:
+ * General Managers and People Operations hold it. The route uses
+ * signInChangeRefusal, which reads the member's tier strictly; this keeps the
+ * role-only reading for callers holding just a Role.
  */
 export function passwordRefusalFor(
   callerRole: string | null,
@@ -324,8 +326,8 @@ export function passwordRefusalFor(
  * the change would grant or revoke? Editing a role's grants reaches everyone
  * who holds it, the editor included, so it takes what assigning roles takes
  * (admins only), and the owner tier's keys move only by an owner's hand.
- * Until 2026-11-20 the roles API checked only staff.manage, so anyone holding
- * it could add any key, admin and owner-only keys included, to their own role.
+ * staff.manage is not enough: anyone holding it could add any key, admin and
+ * owner-only keys included, to their own role.
  */
 export function roleEditRefusalFor(
   callerRole: string | null,
@@ -378,9 +380,9 @@ export type StaffLookupClient = Pick<Prisma.TransactionClient, "staffMember">;
  *
  * Never look the caller up by `StaffMember.email`. Anyone holding staff.manage
  * can write a staff member's email, so an email-keyed lookup lets them choose
- * whose row a session acts as -- until 2026-11-21 a General Manager who gave
- * the Owner's row their own session email opened tills and saw the pipeline
- * as the Owner. `__tests__/staffEmailLookupRatchet.test.ts` fails on a new one.
+ * whose row a session acts as: a General Manager who gave the Owner's row their
+ * own session email opened tills and saw the pipeline as the Owner.
+ * `__tests__/staffEmailLookupRatchet.test.ts` fails on a new one.
  */
 export async function sessionStaffMember<S extends Prisma.StaffMemberSelect>(
   session: Session | null | undefined,

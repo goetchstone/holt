@@ -40,13 +40,13 @@ export function removesLastAdmin(input: {
  * because in each the target loses its admin standing.
  *
  * Only LINKED admins count (userId set): an admin row nobody has signed in as
- * cannot administer anything. Until 2026-11-21 an unlinked admin row counted,
- * while the bootstrap safeguard (countPrivilegedStaff in permissionResolver.ts)
- * counts only linked SUPER_ADMIN/ADMIN/MANAGER rows. With one unlinked admin
- * present, deactivating every linked one passed this guard and drove that
- * count to zero, which reopened the bootstrap window: every gate allowed, and
- * any OAuth identity could sign in. Counting the same way keeps one linked
- * admin, so a staff edit can never zero it.
+ * cannot administer anything. This must count the way the bootstrap safeguard
+ * does (countPrivilegedStaff in permissionResolver.ts: linked
+ * SUPER_ADMIN/ADMIN/MANAGER rows only). If an unlinked admin counted here,
+ * deactivating every linked one would pass this guard and drive that count to
+ * zero, reopening the bootstrap window: every gate allows, and any OAuth
+ * identity can sign in. Counting the same way keeps one linked admin, so a
+ * staff edit can never zero it.
  *
  * Pass the write's transaction as `db`, after locking the active admin rows
  * (lockActiveAdmins), so two concurrent deactivations cannot both pass.

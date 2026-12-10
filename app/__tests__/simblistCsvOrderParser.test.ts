@@ -85,10 +85,10 @@ describe("parseSimblistCsvText: a cell it cannot read", () => {
     ].join("\n");
   const GOOD_LINE = "ZF08,Widget,2,36.00,124,$72.00,";
 
-  // Until 2026-11-21 a price that did not read was read as 0. With both prices
-  // so, 0 x qty = 0 passed the line check and the item imported at $0, named by
-  // nothing; and a 300-308-digit price still reads, so it imported as an absurd
-  // amount, unwarned.
+  // A price that does not read must not become 0: with both prices 0, 0 x qty =
+  // 0 passes the line check and the item imports at $0, named by nothing. And a
+  // 300-308-digit price still reads, so without a digit cap it imports as an
+  // absurd amount, unwarned.
   const LONG = "has 300 or more digits, which cannot be a real amount";
   it.each([
     ["a 400-digit run", "9".repeat(400), LONG],

@@ -151,7 +151,6 @@ export interface SalesImportResult {
    * SalesOrders whose `salesPersonId` FK was set by the post-import
    * sweep (resolved from `salesperson` string via StaffMember
    * displayName + aliases). Optional — only present when > 0.
-   * Origin: Issue #274 follow-up, ROADMAP Short-Term #12.
    */
   salesPersonFkBackfilled?: number;
   errors: string[];
@@ -405,22 +404,16 @@ export async function runSalesImport(
             // Drop the fallback.
             const csvProductName = safeString(row["Product Name"]) || undefined;
 
-            // 2026-05-15: REMOVED the findProduct({ autoCreate: true })
-            // fallback that previously fired here. That path created stub
-            // Product rows for unknown part numbers and indirectly led to
-            // line items being linked to wrong canonical products like
-            // DELIVERY CHARGE / Quote Placeholder when the real product/UPC
-            // hadn't synced into our catalog yet. A user-reported line was
-            // stuck linked to a DELIVERY CHARGE product from a prior import
-            // path even though the Upc table had since registered its
-            // barcode to the right chair.
+            // No findProduct({ autoCreate: true }) fallback here. Auto-creating
+            // stub Products for unknown part numbers linked lines to wrong
+            // canonical products (DELIVERY CHARGE, Quote Placeholder) before
+            // the real product/UPC had synced, and the wrong link stuck even
+            // after the Upc table registered the barcode to the right item.
             //
-            // New behavior: if barcode doesn't match any UPC AND no Product
-            // matches partNo, leave productId NULL. The
-            // backfillLineItemProductLinks call at the end of runSalesImport
-            // (with fixWrongLinks: true) re-runs on every import, so once
-            // the product/UPC syncs in, the line gets correctly linked
-            // automatically — no more stale wrong links.
+            // If the barcode matches no UPC AND no Product matches partNo,
+            // leave productId NULL. The backfillLineItemProductLinks call at
+            // the end of runSalesImport (fixWrongLinks: true) runs on every
+            // import, so the line links itself once the product/UPC syncs in.
 
             const lineData = {
               partNo: product?.productNumber || csvPartNo || barcode || undefined,
@@ -456,15 +449,14 @@ export async function runSalesImport(
               // — but the tail stayed CANCELLED, dropping material revenue
               // from the Detailed Sales report.
               //
-              // BUG FIXED 2026-07-24: until this cancelReason stamp
-              // existed, this exact reactivation logic could not tell a
-              // same-day-rewrite drop apart from a genuine orphan-cancel,
-              // so re-importing a base order WITHOUT its paired rewrite
-              // in the same batch (e.g. a manual single-day re-upload)
-              // silently reactivated the dropped lines, re-introducing
-              // the double-count `cleanupOneRewriteChain` exists to
-              // prevent. See docs/domains/import-pipeline.md "Same-day
-              // rewrites -- the dropped-line edge case".
+              // The cancelReason stamp is what tells a same-day-rewrite drop
+              // apart from a genuine orphan-cancel. Without it, re-importing
+              // a base order WITHOUT its paired rewrite in the same batch
+              // (e.g. a manual single-day re-upload) silently reactivates
+              // the dropped lines and re-introduces the double-count
+              // `cleanupOneRewriteChain` exists to prevent. See
+              // docs/domains/import-pipeline.md "Same-day rewrites -- the
+              // dropped-line edge case".
               const isOrphanCancelled =
                 existingLine.lineItemStatus === "CANCELLED" && !existingLine.cancelReason;
               const updateData = isOrphanCancelled
@@ -545,9 +537,8 @@ export async function runSalesImport(
               where: { orderno: { startsWith: `${orderno} - ` } },
               select: { id: true },
             })) !== null;
-          // Deliberately NO cancelReason here (audited 2026-07-24,
-          // alongside the same-day-rewrite-drop cancelReason fix above).
-          // This IS the genuine orphan case the PR #201 reactivation
+          // Deliberately NO cancelReason here, unlike the same-day-rewrite
+          // drop above. This IS the genuine orphan case the reactivation
           // guard is designed for: a line number that fell off the CSV
           // and may legitimately come back on a later import (line-count
           // oscillation). Stamping a reason here
@@ -737,7 +728,6 @@ export async function runSalesImport(
   // displayName + aliases match, so reports that filter by FK still
   // catch every order whose attribution can be unambiguously resolved.
   // Idempotent + cheap (only touches NULL-FK rows).
-  // Origin: Issue #274 follow-up, ROADMAP Short-Term #12 wrap.
   try {
     const fkBackfill = await backfillSalesPersonFk(prisma);
     if (fkBackfill.updated > 0) results.salesPersonFkBackfilled = fkBackfill.updated;
@@ -784,40 +774,27 @@ async function cancelSameDayRewriteDroppedLines(
  * customer, find dropped lines (no return, no rewrite match), mark them
  * CANCELLED. Returns the count cancelled.
  *
- * Updated 2026-05-22 (failure-log: return-lookup bug + structural lookup fix):
- * Returns are now looked up by `(customerId, orderDate, prefix-pattern)`
- * — NOT by orderno-swap. The POS's accounting-return ordernos use an
- * independent numeric sequence: e.g. base XXOM1001's matching return is
- * XXOA000045. The earlier `swapToReturnPrefix` produced e.g. "XXOA1001"
- * which never exists. That bug meant the runner ran against
- * `returnLines = []` in nearly every same-day rewrite — gate 2 of
- * the heuristic was perpetually trivially-satisfied, so cancellation
- * decisions fell back to position + rewrite-partNo alone. The first
- * reported (drop-shaped) order happened to come out right by
- * coincidence; the price-tweak-shaped one didn't.
+ * Returns are looked up by `(customerId, orderDate, prefix-pattern)`,
+ * never by swapping the orderno prefix: the POS's accounting-return
+ * ordernos use an independent numeric sequence (base XXOM1001's return
+ * is XXOA000045), so a swapped "XXOA1001" never exists. With no return
+ * lines found, gate 2 of the heuristic is trivially satisfied and the
+ * decision falls back to position + rewrite-partNo alone -- right for a
+ * drop by coincidence, wrong for a price tweak.
  *
- * Updated 2026-05-15 (failure-log: over-cancelled kept-with-credit lines):
- * the OLD implementation used a lineNumber-based proxy that over-cancelled
- * base lines that had matching returns (truly kept-with-credit-cycle). The
- * combined three-gate heuristic in `findDroppedBaseLineIds` corrected that.
+ * Do not use a lineNumber-based proxy: it over-cancels base lines that
+ * have matching returns (kept with a credit cycle). The three-gate
+ * heuristic in `findDroppedBaseLineIds` is what tells them apart.
  *
  * The base-lookup MUST include `orderDate = rewrite.orderDate` to avoid
  * over-firing on cross-day rewrites.
  *
- * Removed 2026-05-22 (same-day, follow-up to PR #321): an earlier
- * version of this function had a `>= 50%` safety guard intended to
- * catch price-tweak rewrites (price-tweak shape). The guard fired too
- * aggressively at the boundary: a base order that cancelled 1 of 2 lines
- * (50% exactly — drop case) got wrongly classified as a price-tweak +
- * skipped, which surfaced as a store-level sales gap equal to the skipped
- * line. Migration `20260522d_recancel_wrongly_restored_
- * drops` re-cancels the drop cases the >=50% guard wrongly restored.
- *
- * Going forward: rely on the operator flag `skipSameDayRewriteCleanup`
- * for price-tweak cases. A price-tweak case is rare; the
- * operator sets the flag once the daily reconciliation surfaces it.
- * The return-lookup fix (the structural improvement from PR #321) is
- * preserved — that's the real defense against the original
+ * No percentage safety guard for price-tweak rewrites: a `>= 50%` guard
+ * misclassified a base order that cancelled 1 of 2 lines (a drop) as a
+ * price tweak and skipped it, leaving a store-level sales gap equal to
+ * the skipped line. Price-tweak rewrites are rare; the operator sets the
+ * `skipSameDayRewriteCleanup` flag once daily reconciliation surfaces
+ * one. The return lookup above is the real defense against
  * drop-vs-price-tweak misclassification.
  */
 async function cleanupOneRewriteChain(rewriteOrderno: string): Promise<number> {
@@ -862,14 +839,12 @@ async function cleanupOneRewriteChain(rewriteOrderno: string): Promise<number> {
   // Operator override: when the base order carries THIS ADAPTER's
   // skipSameDayRewriteCleanup flag, skip the heuristic entirely.
   // The sole escape hatch for the rare price-tweak rewrite shape
-  // (the price-tweak shape — customer kept everything; rewrite is a price tweak
-  // only). Operator sets the flag once daily reconciliation surfaces
-  // the discrepancy.
+  // (customer kept everything; the rewrite only changes price).
+  // Operator sets the flag once daily reconciliation surfaces the
+  // discrepancy.
   //
-  // Was SalesOrder.skipSameDayRewriteCleanup until 2026-08-22: a column on the
-  // product's highest-traffic table that only this importer ever read, set on
-  // exactly one order in the whole order table. It is a fact about the POS's
-  // rewrite shapes, not about the sale.
+  // An order flag, not a SalesOrder column: it is a fact about the POS's
+  // rewrite shapes, not about the sale, and only this importer reads it.
   if (await hasOrderFlag(prisma, base.id, SKIP_SAME_DAY_REWRITE_CLEANUP)) return 0;
 
   // Find the matching same-day accounting return by
@@ -896,8 +871,8 @@ async function cleanupOneRewriteChain(rewriteOrderno: string): Promise<number> {
   });
   if (droppedIds.length === 0) return 0;
 
-  // Stamp cancelReason so the PR #201 reactivation guard (~line 427,
-  // `isOrphanCancelled = lineItemStatus === "CANCELLED" && !cancelReason`)
+  // Stamp cancelReason so the reactivation guard in runSalesImport
+  // (`isOrphanCancelled = lineItemStatus === "CANCELLED" && !cancelReason`)
   // treats this as a deliberate cancellation and never flips it back to
   // ACTIVE just because a later import re-supplies this lineNumber
   // without the paired rewrite in the same batch. See
@@ -1010,7 +985,7 @@ export function buildQuoteLineData(row: Record<string, unknown>) {
 }
 
 // Reconciles an existing quote's line items against what's now in the CSV.
-// Mirrors runSalesImport's pattern (this same file, ~line 280). Without
+// Mirrors runSalesImport's pattern in this file. Without
 // this, line-item changes after the first import are silently dropped --
 // the bug that left a quote with 1 line item when the POS had more
 // (CLAUDE.md gotcha + post-failure log entry).
@@ -1031,10 +1006,10 @@ async function reconcileExistingQuoteOrder(
   const { existingId, orderno, orderLines, quoteCode, quoteDate } = args;
   const firstRow = orderLines[0];
 
-  // Cuscode reconciliation for existing quotes (post-2026-05-20 fix).
-  // When the POS adds Cuscode to the Daily Quote Report, the next
-  // import of an existing quote that previously shipped without it
-  // hydrates the customer link + populates SalesOrder.externalCustomerCode.
+  // Cuscode reconciliation for existing quotes. When the Daily Quote
+  // Report carries Cuscode, re-importing a quote that first arrived
+  // without it hydrates the customer link + populates
+  // SalesOrder.externalCustomerCode.
   // findOrCreateCustomer's cuscode upsert at the end of its body writes
   // the CustomerExternalId link; the SalesOrder update below writes
   // externalCustomerCode so reports and downstream linkage queries work.
@@ -1081,9 +1056,8 @@ async function reconcileExistingQuoteOrder(
     const existingLine = existingLineMap.get(lineNumber);
     if (existingLine) {
       // Reactivate orphan-cancelled lines when the CSV provides them
-      // again. Same rationale as runSalesImport (post-failure log
-      // 2026-05-02). User-cancelled lines (cancelReason set) keep
-      // CANCELLED status.
+      // again. Same rationale as runSalesImport. User-cancelled lines
+      // (cancelReason set) keep CANCELLED status.
       const isOrphanCancelled =
         existingLine.lineItemStatus === "CANCELLED" && !existingLine.cancelReason;
       const updateData = isOrphanCancelled
@@ -1103,11 +1077,11 @@ async function reconcileExistingQuoteOrder(
   // CSV's row count is now CANCELLED (matches runSalesImport behavior +
   // CLAUDE.md rule 33: cancelled lines must never inflate report totals).
   //
-  // REWRITE-FREEZE (defense in depth, 2026-05-07):
+  // REWRITE-FREEZE (defense in depth):
   // Same shape as runSalesImport's freeze. The runQuotesImport caller
-  // already gates this function behind `existing.status === "QUOTE"`, so
-  // a promoted ORDER never reaches here today. But if a future change
-  // re-allows this code path for a non-QUOTE order, the freeze still
+  // gates this function behind `existing.status === "QUOTE"`, so a
+  // promoted ORDER should never reach here; if that gate is ever loosened
+  // for a non-QUOTE order, the freeze still
   // protects the base. Once a sibling rewrite exists, the POS's CSVs
   // permanently export only the "kept" subset on the base — orphan-
   // cancelling here would silently drop lines that legitimately stayed
@@ -1119,8 +1093,8 @@ async function reconcileExistingQuoteOrder(
       where: { orderno: { startsWith: `${orderno} - ` } },
       select: { id: true },
     })) !== null;
-  // Deliberately NO cancelReason here (audited 2026-07-24, same
-  // reasoning as runSalesImport's orphan cleanup above): this is the
+  // Deliberately NO cancelReason here (same reasoning as
+  // runSalesImport's orphan cleanup above): this is the
   // genuine orphan case, and `cleanupOneRewriteChain`
   // (SAME_DAY_REWRITE_DROP_CANCEL_REASON) never runs against quote
   // orders, so there is no same-day-rewrite-drop ambiguity to guard
@@ -1332,11 +1306,11 @@ export interface PurchaseOrdersImportResult {
   lineItemsUpdated: number;
   consignmentBatchesCreated: number;
   consignmentItemsPaid: number;
-  /** Slice 6.10 — draft POs auto-flipped to FULFILLED because every
-   *  linked product now appears on a real PO with RECEIVED_FULL or
-   *  RECEIVED_PARTIAL status. */
+  /** Draft POs auto-flipped to FULFILLED because every linked product
+   *  now appears on a real PO with RECEIVED_FULL or RECEIVED_PARTIAL
+   *  status. */
   buyerDraftPosAutoFulfilled?: number;
-  /** Slice 6.14 — count of newly-imported real POs that the post-import
+  /** Count of newly-imported real POs that the post-import
    *  sweep auto-linked to an existing buyer-draft PO via the M:N
    *  BuyerDraftPoRealPoLink table. */
   buyerDraftPoAutoLinked?: number;
@@ -1599,19 +1573,19 @@ export async function runPurchaseOrdersImport(
     }
   }
 
-  // Slice 6.10 (2026-05-14) — sweep buyer draft POs whose every linked
-  // product now appears on a real PO with RECEIVED_FULL/RECEIVED_PARTIAL
-  // status. PO file refresh may have promoted status, so this is the
-  // right post-step. Runs OUTSIDE the per-batch transaction (idempotent;
+  // Sweep buyer draft POs whose every linked product now appears on a
+  // real PO with RECEIVED_FULL/RECEIVED_PARTIAL status. PO file refresh
+  // may have promoted status, so this is the right post-step. Runs OUTSIDE the per-batch transaction (idempotent;
   // a failure here shouldn't roll back the import).
   results.buyerDraftPosAutoFulfilled = await autoFulfillBuyerDraftPos(createdBy ?? null);
 
-  // Slice 6.14 (2026-05-22) — auto-link newly-imported real POs to the
-  // buyer's existing draft POs by vendor + item overlap. The forward-
-  // flow workflow: buyer drafts items + POs → exports → the POS imports
-  // create real POs → THIS SWEEP attaches each real PO to the matching
-  // draft PO via BuyerDraftPoRealPoLink. After this, Slice 6.7's panel
-  // shows precisely the buyer's PONs, no empirical-join noise.
+  // Auto-link newly-imported real POs to the buyer's existing draft POs
+  // by vendor + item overlap. The forward-flow workflow: buyer drafts
+  // items + POs → exports → the POS imports create real POs → THIS SWEEP
+  // attaches each real PO to the matching draft PO via
+  // BuyerDraftPoRealPoLink, so the Linked Real POs panel shows precisely
+  // the buyer's PONs, no empirical-join noise
+  // (docs/domains/buyer-drafts.md, "Forward-flow auto-link").
   results.buyerDraftPoAutoLinked = await autoLinkBuyerDraftPosToRealPos(createdBy ?? null);
 
   return results;
@@ -1646,10 +1620,10 @@ export interface StockByItemImportResult {
   priceLockedKept: number;
   priceBlankKept: number;
   /**
-   * Slice 5 (2026-05-12): EXPORTED buyer drafts whose barcodes matched
-   * a Product UPC in this import run. Auto-flipped to FULFILLED with
-   * `fulfilledProductId` populated. Optional — only present when the
-   * post-import sweep actually linked something.
+   * EXPORTED buyer drafts whose barcodes matched a Product UPC in this
+   * import run. Auto-flipped to FULFILLED with `fulfilledProductId`
+   * populated. Optional — only present when the post-import sweep
+   * actually linked something.
    */
   buyerDraftsAutoLinked?: number;
 }
@@ -1960,7 +1934,7 @@ export async function runStockByItemImport(
 
   const unmappedArr = Array.from(unmappedLocations);
 
-  // Slice 5 (2026-05-12): auto-link buyer drafts whose barcode now matches
+  // Auto-link buyer drafts whose barcode now matches
   // a Product UPC. Runs OUTSIDE the per-batch transaction — it's
   // idempotent and shouldn't roll back the stock import on failure.
   const buyerDraftsAutoLinked = await autoLinkBuyerDrafts(userEmail);
@@ -2039,7 +2013,7 @@ function buildStockByItemMessage(parts: {
 }
 
 /**
- * Slice 5 post-import sweep: find every EXPORTED buyer draft whose
+ * Post-import sweep: find every EXPORTED buyer draft whose
  * `barcode` matches a Product UPC, flip the draft to FULFILLED, and
  * stamp `fulfilledProductId` + `fulfilledAt`. Pure planning logic
  * lives in `lib/buyerDraftAutoLink.ts`; this function does the I/O.
@@ -2103,9 +2077,9 @@ async function autoLinkBuyerDrafts(updatedBy: string | null): Promise<number> {
 }
 
 /**
- * Slice 6.10 (2026-05-14) — flip BuyerDraftPurchaseOrder.status to
- * FULFILLED for any draft PO whose every linked item now appears on
- * a real PurchaseOrder with status RECEIVED_FULL or RECEIVED_PARTIAL.
+ * Flip BuyerDraftPurchaseOrder.status to FULFILLED for any draft PO
+ * whose every linked item now appears on a real PurchaseOrder with
+ * status RECEIVED_FULL or RECEIVED_PARTIAL.
  *
  * Runs as a post-import sweep on both `runPurchaseOrdersImport` (the
  * PO file refresh, which can update real PO status) and
@@ -2175,13 +2149,13 @@ async function autoFulfillBuyerDraftPos(updatedBy: string | null): Promise<numbe
 }
 
 /**
- * Slice 6.14 (2026-05-22) — for every real PurchaseOrder that doesn't
- * yet have a BuyerDraftPoRealPoLink row, try to attach it to an
- * existing buyer-draft PO by vendor + item overlap. Single-match only;
+ * For every real PurchaseOrder that doesn't yet have a
+ * BuyerDraftPoRealPoLink row, try to attach it to an existing
+ * buyer-draft PO by vendor + item overlap. Single-match only;
  * ambiguous candidates are logged + skipped (operator handles manually).
  *
  * Runs as a post-import sweep at the end of `runPurchaseOrdersImport`.
- * Mirrors the Slice 5 (`autoLinkBuyerDrafts`) wiring pattern: pure
+ * Mirrors the `autoLinkBuyerDrafts` wiring pattern: pure
  * planning in `lib/buyerDraftPoAutoLink.ts`, this function does the I/O.
  *
  * Returns the count of links written this run. Idempotent — real POs
@@ -2765,9 +2739,9 @@ export interface ReceivedItemsImportResult {
   lineItemsUpdated: number;
   consignmentBatchesCreated: number;
   consignmentItemsPaid: number;
-  /** Slice 6.10 — draft POs auto-flipped to FULFILLED because every
-   *  linked product now appears on a real PO with RECEIVED_FULL or
-   *  RECEIVED_PARTIAL status (after this receiving file processed). */
+  /** Draft POs auto-flipped to FULFILLED because every linked product
+   *  now appears on a real PO with RECEIVED_FULL or RECEIVED_PARTIAL
+   *  status (after this receiving file processed). */
   buyerDraftPosAutoFulfilled?: number;
   errors: string[];
 }
@@ -3119,7 +3093,7 @@ export async function runReceivedItemsImport(
     }
   }
 
-  // Slice 6.10 — same auto-fulfill sweep as runPurchaseOrdersImport.
+  // Same auto-fulfill sweep as runPurchaseOrdersImport.
   // Receivings file may have promoted a PO from CONFIRMED to
   // RECEIVED_PARTIAL / _FULL, which is the trigger.
   results.buyerDraftPosAutoFulfilled = await autoFulfillBuyerDraftPos(createdBy ?? null);
@@ -3334,14 +3308,11 @@ export async function runTempItemsImport(
         poId = existingPO.id;
         results.purchaseOrdersUpdated++;
       } else {
-        // Status from the POS's Postatus column. The temp report
-        // typically sends `Postatus = "Temporary"` which maps to
-        // DRAFT via PO_STATUS_MAP. Pre-2026-05-21 this was hardcoded
-        // to CONFIRMED — the runner had never delivered (router
-        // mismatch) so no real history was affected, but the moment
-        // PR #314's rename landed it would have. Mirror the 3 other
-        // PO-creating runners (lines 1237, 2466, 2787) which already
-        // use derivePOStatus.
+        // Status from the POS's Postatus column, never a hardcoded
+        // CONFIRMED. The temp report typically sends
+        // `Postatus = "Temporary"`, which maps to DRAFT via
+        // PO_STATUS_MAP. Every PO-creating runner in this file goes
+        // through derivePOStatus.
         const status = derivePOStatus(row["Postatus"] || row["postatus"]);
         const newPO = await prisma.purchaseOrder.create({
           data: {

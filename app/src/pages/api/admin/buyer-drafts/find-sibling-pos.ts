@@ -1,7 +1,6 @@
 // /app/src/pages/api/admin/buyer-drafts/find-sibling-pos.ts
 //
-// Slice 6.13 followup (2026-05-22) — Find sibling PurchaseOrders after
-// a historical PO import.
+// Find sibling PurchaseOrders after a historical PO import.
 //
 // Use case: the POS's partial-receive workflow creates a NEW PO for
 // the un-received remainder (with no parent reference). The buyer

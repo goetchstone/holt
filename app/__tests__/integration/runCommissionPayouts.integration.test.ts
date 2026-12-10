@@ -420,11 +420,11 @@ describe("commitPayoutsForPeriod (real DB)", () => {
     expect(Number(row!.periodSalesAmount)).toBe(100_000);
     expect(row!.lockedAt).toBeNull();
     expect(row!.createdBy).toBe("admin@example.com");
-    // Stage 1 rule engine: tierBreakdown is now a versioned envelope
-    // (docs/domains/commission.md "Snapshot — old and new shapes"), not the
-    // old bare array — ruleEngineVersion discriminates it. The DOLLAR
-    // figures and per-tier math are unchanged; project down to the shared
-    // fields to keep this assertion focused on what actually matters.
+    // tierBreakdown is a versioned envelope (docs/domains/commission.md
+    // "Snapshot — old and new shapes"), not a bare array —
+    // ruleEngineVersion discriminates it. Project down to the fields both
+    // shapes share, so this assertion checks the DOLLAR figures and
+    // per-tier math.
     expect(row!.ruleEngineVersion).toBe(2);
     const breakdown = row!.tierBreakdown as { schemaVersion: 2; entries: unknown[] };
     expect(breakdown.schemaVersion).toBe(2);

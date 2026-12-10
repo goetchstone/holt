@@ -438,8 +438,8 @@ function buildPendingNotes(
   // openedAt precedence so the note date and the case-opened date
   // stay in sync):
   //   1. The earliest threaded comment date — the actual first activity
-  //      on the case, and (per owner direction 2026-05-27) the source
-  //      of truth that the Timestamp cell can't beat. Many spreadsheet
+  //      on the case, and (owner decision) the source of truth that
+  //      the Timestamp cell can't beat. Many spreadsheet
   //      rows have wrong / typo'd Timestamp values; the comment dates
   //      come from Excel's threaded-comment GUIDs and are reliable.
   //   2. The row's Timestamp / Start Date cell — used only when the
@@ -447,9 +447,8 @@ function buildPendingNotes(
   //
   // If NEITHER is known (the Repair sheet has no Timestamp column and
   // many In-Process rows are blank), we deliberately SKIP creating
-  // the initial-issue note. Stamping it with `now()` was misleading —
-  // user-reported 2026-05-27: "the initial date for the comments is
-  // showing today's date for a lot if not all the imported services."
+  // the initial-issue note: stamped with `now()`, every imported case
+  // would show today as the date of its first comment.
   // The initial-issue TEXT is preserved on the case's `summary` field
   // (set in processOneRow), so no information is lost — we just don't
   // fabricate a date we don't actually know.
@@ -521,9 +520,8 @@ async function upsertCase(
   now: Date,
 ): Promise<number | "dry-run-skip"> {
   // The case's `created` date is the user-visible "Opened" date in
-  // the UI. Date precedence (revised 2026-05-27 per owner feedback —
-  // "the open date should be the same as the earliest date in the
-  // comments"):
+  // the UI. Date precedence (owner decision — "the open date should be
+  // the same as the earliest date in the comments"):
   //   1. earliest threaded comment — the actual first activity on the
   //      case, and the operator's source of truth. Wins over the
   //      Timestamp cell because the spreadsheet's Timestamp column
@@ -646,12 +644,10 @@ interface ExistingCaseHit {
 /**
  * Locate an existing cs-sheet case for this row. Two-step lookup —
  * fast path is the rowKey index, fallback is content-based
- * (customer + order + summary text). The fallback exists because
- * the rowKey computation changed shape mid-flight (PR #331 hashed
- * the Timestamp cell; PR #335 dropped it); without it, a re-import
- * after the schema change created brand-new case rows for every
- * physical sheet row. See `20260528b_merge_service_case_dupes` for
- * the recovery migration that cleaned up the existing dups.
+ * (customer + order + summary text). The fallback exists because a
+ * rowKey can change shape (the Timestamp cell was once hashed into it,
+ * then dropped): without it, a re-import after such a change creates a
+ * new case row for every physical sheet row.
  */
 async function findExistingCase(
   row: SheetRow,

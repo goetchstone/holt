@@ -1,6 +1,6 @@
 // /app/src/lib/testing/withTestDb.ts
 //
-// Real-database test harness for integration tests (Phase 0.6.1).
+// Real-database test harness for integration tests.
 //
 // HOW THIS WORKS
 //

@@ -7,7 +7,7 @@
 // the card summary + transaction history and moves a card's balance to a new
 // card via the shared /api/gift-cards/[id]/replace REST endpoint. A card is
 // sold or reloaded as a line on a sale at the register, paid like any sale
-// (owner, 2026-11-11), so there's no Reload here.
+// (owner decision, docs/DECISIONS.md #57), so there's no Reload here.
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -48,8 +48,8 @@ interface GiftCard {
   transactions: GiftCardTransaction[];
 }
 
-// No Void, no Adjust and no Reload (owner, 2026-11-11): a balance changes only when money moves,
-// and a card is retired by moving its balance to a new card.
+// No Void, no Adjust and no Reload (owner decision, DECISIONS.md #57): a balance changes only
+// when money moves, and a card is retired by moving its balance to a new card.
 type ModalType = "replace" | null;
 
 const TX_TYPE_LABEL: Record<string, string> = {

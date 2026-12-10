@@ -4,8 +4,8 @@
 // drop target (items drop onto it → sets item.draftPoId via po-<id>) and a drag
 // source (the GripVertical handle drags the PO onto a Buy → sets po.buyId).
 //
-// Slice 6.9 (2026-05-14) — visibility follows the buy filter so the workspace
-// stays clean after draft POs are pushed forward:
+// Visibility follows the buy filter so the workspace stays clean after draft
+// POs are pushed forward:
 //   buyFilter = ALL          → show DRAFT-status POs only
 //   buyFilter = <specific>   → show POs in that buy regardless of status
 //   buyFilter = UNASSIGNED   → show unassigned + DRAFT-status only
@@ -140,8 +140,8 @@ function DroppablePoCard({
   } = useDraggable({ id: `po-${po.id}` });
 
   const baseStyle = "w-full text-left p-3 rounded text-sm transition-colors min-h-[44px]";
-  // Display "March 2026" instead of the raw ISO string the API returns post
-  // DateTime-promotion (2026-05-13).
+  // Display "March 2026" instead of the raw ISO DateTime string the API
+  // returns.
   const eta = formatShipMonthForDisplay(po.expectedShipMonth);
 
   return (

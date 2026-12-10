@@ -430,8 +430,8 @@ export const reportsRouter = router({
     () =>
       prisma.department.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ),
-  // "View financial reports": per-order balances (narrowed to ADMIN on
-  // 2026-05-05). The Balance Due Aging page reads the lib itself.
+  // "View financial reports": per-order balances (narrowed to ADMIN among the
+  // built-in roles). The Balance Due Aging page reads the lib itself.
   balanceAging: permissionProcedure("reporting.financial")
     .input(balanceAgingInput)
     .query(({ input }) => getBalanceAging(prisma, input ?? {})),

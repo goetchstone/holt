@@ -7,9 +7,9 @@
 // of the till at this browser's register, a gift card or store credit goes back
 // where it came from, anything else is recorded for the store to hand back.
 //
-// Posts to orders/[id]/refunds.ts (payment.refund), which no screen called
-// until 2026-11-28. The server decides everything that matters: the amount left
-// to refund, under its lock; the till being open; the gift card rules. This
+// Posts to orders/[id]/refunds.ts (payment.refund). The server decides
+// everything that matters: the amount left to refund, under its lock; the till
+// being open; the gift card rules. This
 // offers the action, says where the money goes, and shows the server's own
 // words when it refuses (rule 11).
 

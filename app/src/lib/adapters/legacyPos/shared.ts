@@ -699,10 +699,9 @@ const PO_STATUS_MAP: Record<string, PurchaseOrderStatus> = {
   // the POS's "Temporary" Postatus means a PO exists but hasn't been
   // finalized / submitted to a vendor yet. Maps to DRAFT in our enum
   // so reports / dispatch boards can filter temps out of "ready to
-  // receive" surfaces. Added 2026-05-21 after PR #314 wired the
-  // renamed Daily Quote Temp Purchase Orders report — the runner had
-  // been hardcoding CONFIRMED, but had never received data until the
-  // rename landed. See docs/domains/purchasing.md + import-pipeline.md.
+  // receive" surfaces. Without this entry a temp PO falls through to
+  // CONFIRMED and reads as a real order. See docs/domains/purchasing.md
+  // + import-pipeline.md.
   temporary: "DRAFT",
 };
 

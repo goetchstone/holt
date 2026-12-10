@@ -12,7 +12,7 @@
 // Gated on staff.manage (Admin > Staff's key): the list feeds the Staff screen's
 // role picker. Creating a role also takes what assigning one takes (roleEditRefusalFor
 // in lib/auth/roleAssignment): admins only, and the owner tier's keys only by an
-// owner. Until 2026-11-20 staff.manage alone let a General Manager or People
+// owner. Without that, staff.manage alone would let a General Manager or People
 // Operations create a role holding any key.
 //
 // Validation-then-write, in the house shape (see api/admin/settings/index.ts):

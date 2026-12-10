@@ -1,20 +1,19 @@
 // /app/src/lib/homeAccessoryOrders.ts
 //
 // Vendor-format registry + pure normalizer for the Home Accessory Order
-// Import tool. Ported from furniture-configurator's
-// src/lib/homeAccessoryOrders.ts and ADAPTED to holt's Buyer Drafts pipeline:
-// FC's version fed the POS CSV builders (files-only, no DB writes)
-// because the POS is FC's system of record. Holt IS its own system of
+// Import tool, ported and ADAPTED to holt's Buyer Drafts pipeline: the
+// original fed POS CSV builders (files only, no DB writes) because the POS
+// was its system of record. Holt IS its own system of
 // record, so this tool's output is `BuyerDraftPurchaseOrder` +
 // `BuyerDraftItem` rows (see `homeAccessoryBuyerDraftMapping.ts`) instead of
 // a POS import CSV.
 //
-// The only real adaptation in THIS file is the row shape: FC's normalizers
+// The only real adaptation in THIS file is the row shape: the earlier tool's normalizers
 // produced `ApparelExportRow` (a POS-CSV-shaped type shared with the
 // apparel tool). Holt has no such type, so this file defines its own
 // `HomeAccessoryExportRow` — same fields, same precedence rules, just not
 // tied to the POS's CSV columns. Every normalizer function, the split-set
-// math, and the markup/rounding rules are otherwise unchanged from FC.
+// math, and the markup/rounding rules are otherwise unchanged from the earlier tool.
 //
 // Client-safe: the vendor-order types (KKOrderBundle, WendoverOrder, etc.)
 // are type-only imports — the actual PDF/CSV parsing (pdf-parse / papaparse)
@@ -32,10 +31,10 @@ import type { SimblistOrder } from "./pricing/simblistCsvOrderParser";
 import type { BeatrizBallOrder } from "./pricing/beatrizBallOrderParser";
 
 /**
- * Match two supplier names tolerant of "&" vs "and" (mirrors FC's
- * 2026-07-17 direction — vendors' order PDFs print "&" where a catalog may
- * store "and", or vice versa). Both sides normalize the same way, so a
- * vendor genuinely stored with "&" ("Graf & Lantz Inc") still matches itself.
+ * Match two supplier names tolerant of "&" vs "and": vendors' order PDFs
+ * print "&" where a catalog may store "and", or vice versa. Both sides
+ * normalize the same way, so a vendor genuinely stored with "&" ("Graf &
+ * Lantz Inc") still matches itself.
  */
 export function normalizeSupplier(name: string): string {
   return name.toLowerCase().replaceAll("&", "and").replaceAll(/\s+/g, " ").trim();
@@ -261,10 +260,10 @@ export function splitSuffixWord(suffix: string): string {
 }
 
 /**
- * A split piece's name, from the set's name and the piece's suffix (mirrors
- * FC's 2026-07-17 direction: "when we split something we should
- * automatically change the descriptions, remove set and add the suffix we
- * are adding to the part number, like small, medium, large").
+ * A split piece's name, from the set's name and the piece's suffix. The
+ * direction: "when we split something we should automatically change the
+ * descriptions, remove set and add the suffix we are adding to the part
+ * number, like small, medium, large".
  *
  * Two things that convention does which this deliberately does NOT do:
  * singularise ("Candleholders" -> "Candleholder"), and insert the size
@@ -286,7 +285,7 @@ export interface SplitPreset {
 
 /**
  * The split shapes the buyer actually uses, by number of pieces (ported
- * verbatim from FC):
+ * verbatim from the earlier tool):
  *   3 pieces: 40/35/25 leads, then 45/33/22, then 50/30/20
  *   2 pieces: 62/38 leads, then 60/40, then 67/33
  * So the pieces of a set are priced by a chosen SHAPE, not by dividing
@@ -353,10 +352,10 @@ export function costPercent(cost: number, setPrice: number): number {
 /**
  * A markup-derived retail, rounded UP to a price ending in 5 or 9.
  *
- * Mirrors FC's 2026-07-17 direction: "if we are setting the price via
- * markup (the vendor is not showing an msrp) then ensure we round up to a
- * 5 or 9." None of these vendors print a retail at all, so the markup is
- * always the source and this always applies.
+ * The direction: "if we are setting the price via markup (the vendor is not
+ * showing an msrp) then ensure we round up to a 5 or 9." None of these
+ * vendors print a retail at all, so the markup is always the source and
+ * this always applies.
  *
  * Whole dollars, no cents, and the dollar digit lands on 5 or 9:
  *   210 -> 215, 211 -> 215, 215 -> 215, 216 -> 219, 219 -> 219, 220 -> 225
@@ -380,7 +379,7 @@ export function applyMarkup(cost: number, markup: number): number | null {
 
 /**
  * One parsed + normalized order line, before split/markup/classification
- * edits are applied. Holt-native replacement for FC's `ApparelExportRow` —
+ * edits are applied. Holt-native replacement for the earlier `ApparelExportRow` —
  * same fields (minus the couple that only ever meant anything for
  * apparel), not tied to any POS CSV column shape. `homeAccessoryRows.ts`
  * expands this into `EffectiveRow`s (plain line -> 1 row; split set -> 1 row
@@ -576,7 +575,7 @@ export function normalizeWendoverOrder(
 /**
  * A Graf & Lantz / MarketTime order as export rows.
  *
- * The Price column here is the UNIT price already (verified in FC: qty x
+ * The Price column here is the UNIT price already (verified: qty x
  * price == total on every line of the reference order), so unlike Wendover
  * nothing is derived -- the cost is taken as printed.
  */
@@ -668,7 +667,7 @@ export function normalizeBrandWiseOrder(
 
 /**
  * An Aesthetic Movement (Printworks) order as export rows. The Price column
- * is the unit price already (verified in FC: qty x price == total on
+ * is the unit price already (verified: qty x price == total on
  * every line of the reference order), so cost is taken as printed. A UPC is the
  * manufacturer's when present and blank for an out-of-stock item that
  * prints none.
@@ -712,7 +711,7 @@ export function normalizeAestheticMovementOrder(
 
 /**
  * A SuperCatSolutions (Dana Whitfield) order as export rows. The Price column
- * is the unit price already (verified in FC: qty x price == extension on
+ * is the unit price already (verified: qty x price == extension on
  * every line of the reference order), so cost is taken as printed. No UPC
  * column, so barcodes stay blank. An order-level discount is NOT applied to the
  * unit costs automatically -- it is surfaced as a warning.
@@ -756,7 +755,7 @@ export function normalizeSuperCatOrder(
 
 /**
  * A Simblist Group (Maison Zoe Ford) CSV order as export rows. The Unit
- * Price is the cost as printed (verified in FC: qty x Unit Price == Total
+ * Price is the cost as printed (verified: qty x Unit Price == Total
  * Price on every line), the UPC is the manufacturer's 14-digit case code,
  * and the ship note is carried into the description so the buyer sees any
  * "only available to ship on" caveat. An order-level discount is NOT

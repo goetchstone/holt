@@ -1,7 +1,7 @@
 // /app/src/lib/pricing/brandWiseOrderParser.ts
 //
 // Server-only parser for BrandWise "Sales Order" PDFs. Zodax writes orders on
-// this platform (owner 2026-07-17), and BrandWise is widely used across
+// this platform (per the owner), and BrandWise is widely used across
 // gift/home vendors, so the platform gets one parser.
 //
 // An item is a SKU + wrapped description + a money line:
@@ -82,7 +82,7 @@ function isFurniture(line: string): boolean {
     line.startsWith("SHIP TO") ||
     line.startsWith("Attn:") ||
     // Available/Incoming are the SUPPLIER's warehouse stock, not this order's
-    // fulfillment (owner 2026-07-17), so they are skipped like other furniture.
+    // fulfillment (per the owner), so they are skipped like other furniture.
     line.startsWith("Available Qty") ||
     line.startsWith("Incoming Qty") ||
     line.startsWith("ETA:") ||

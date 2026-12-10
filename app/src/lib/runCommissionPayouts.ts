@@ -13,8 +13,8 @@
 //     on an existing row and writes a CommissionPayoutEdit audit
 //     entry per changed field.
 //
-// Origin: owner direction 2026-05-27 — "lock it in so the Google Sheet
-// drift goes away."
+// Owner decision: lock each pay period in, so the paid numbers stop
+// drifting after the fact.
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -134,8 +134,8 @@ export async function computeDesignerYtdSums(
  *
  * Deliberately independent of `computeDesignerYtdSums` — that function (and
  * the `ytdSalesAtStart`/`ytdSalesAtEnd`/`periodSalesAmount` columns it
- * feeds) is left completely untouched by Stage 1 so its existing,
- * well-tested chain-continuity behavior carries zero risk of regression.
+ * feeds) stays outside the rule engine so its well-tested
+ * chain-continuity behavior carries zero risk of regression.
  * This function only ever affects `commissionAmount`/`tierBreakdown`/
  * `tierDefinitionSnapshot`.
  */
@@ -227,10 +227,10 @@ export async function previewPayoutsForPeriod(
   periodEnd: Date,
 ): Promise<PreviewedPayout[]> {
   const designers = await loadActiveDesigners();
-  // Per-designer RULE resolution (Stage 1): assigned plan's rules -> the
-  // assigned plan's flat tiers derived on the fly -> the default plan (same
-  // two-step) -> the legacy tier table -> built-in defaults, all derived
-  // into an equivalent rule. See lib/commissionRules.ts. Chain continuity is
+  // Per-designer RULE resolution: assigned plan's rules -> the assigned
+  // plan's flat tiers derived on the fly -> the default plan (same
+  // two-step) -> the legacy tier table, derived into an equivalent rule ->
+  // no rule at all (no commission). See lib/commissionRules.ts. Chain continuity is
   // plan-independent — it carries PER-RULE accumulated basis (dollars or
   // units), so a mid-year plan switch keeps position and simply prices
   // subsequent slices through the new plan's rules.
@@ -324,9 +324,8 @@ export interface CommitResult {
  * already-drafted/locked one. Exact-match re-runs (same period dates)
  * are still allowed — that's the idempotent path.
  *
- * Origin: owner direction 2026-05-27 — "once we have a payperiord
- * drafted or locked we should not be able to generate new data
- * against it."
+ * Owner decision: once a pay period is drafted or locked, no new data
+ * may be generated against it.
  */
 export async function findOverlappingExistingPayouts(
   periodStart: Date,

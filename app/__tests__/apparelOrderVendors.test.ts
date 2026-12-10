@@ -3,7 +3,7 @@
 // Pins the vendor-format registry and the normalizers that turn parsed
 // NuOrder / Z Supply / Frank & Eileen / generic-CSV orders into
 // ApparelOrderRow[] for the Apparel Order Import tool. Ported from
-// furniture-configurator's apparelOrderVendors.test.ts, with the
+// the earlier tool's equivalent test, with the
 // catalog-matching-only tests (pickBestCatalogRows / groupStyleCandidates
 // / rankColorSuggestions / POS id) dropped -- holt's Buyer Drafts
 // domain has no catalog-matching step (see lib/apparelOrderVendors.ts
@@ -65,7 +65,7 @@ describe("registry", () => {
     expect(byId["nuorder"].partNumberPrefix).toBeUndefined();
     // Holt adaptation: no Vendor.partNumberPrefix DB column, so these two
     // known vendors' prefixes are hardcoded in the registry (values
-    // carried over verbatim from FC's DB-seeded prefixes).
+    // carried over verbatim from the earlier tool's DB-seeded prefixes).
     expect(byId["hunter-bell"].partNumberPrefix).toBe("HBEL");
     expect(byId["hunter-bell"].catalogVendorName).toBe("Hunter Bell");
     expect(byId["pistola"].partNumberPrefix).toBe("PST");

@@ -12,8 +12,8 @@ import { hubCardKeys, visibleHubCards } from "@/lib/auth/hubCards";
 import CardGrid, { type CardGridItem } from "@/components/layout/CardGrid";
 
 // Monthly Performance + Salesperson Detail are intentionally not surfaced here
-// (owner direction 2026-05-29 — superseded by the pay-period statement + Sales
-// by Salesperson). Their routes still exist; they're just not in the hub.
+// (owner decision — the pay-period statement + Sales by Salesperson cover
+// them). Their routes exist; they're just not in the hub.
 const ITEMS: CardGridItem[] = [
   {
     title: "Designer Dashboard",

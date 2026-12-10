@@ -2,9 +2,9 @@
 //
 // PATCH — update a vendor's pricing-behavior fields (its markup, and whether
 // its items take customers' trade tiers), contact details and lead time.
-// MANAGER/ADMIN (was session-only with a raw req.body spread until the
-// 2026-06-10 security sweep). Updatable fields are whitelisted in
-// lib/vendorPatch.ts so a request can never touch columns the UI doesn't
+// Gated on "Change pricing" (catalog.pricing), never just a session.
+// Updatable fields are whitelisted in lib/vendorPatch.ts, never a raw
+// req.body spread, so a request can never touch columns the UI doesn't
 // expose (name, isActive, audit fields, ...).
 
 import { NextApiRequest, NextApiResponse } from "next";

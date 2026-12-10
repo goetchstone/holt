@@ -1,9 +1,9 @@
 // /app/src/lib/commissionDrift.ts
 //
-// Locked-payout drift detection. Owner direction 2026-05-27 follow-up
-// audit — the v1 lock-it-in design didn't account for late-landing
-// returns / rewrites / cancellations / reassignments whose order date
-// falls INSIDE a locked period but whose import lands AFTER the lock.
+// Locked-payout drift detection (owner direction). A lock alone misses
+// late-landing returns / rewrites / cancellations / reassignments whose
+// order date falls INSIDE a locked period but whose import lands AFTER
+// the lock.
 //
 // Each locked payout stamps `ytdSalesAtEnd` at lock-time. Drift =
 // (live recompute of [yearStart, lockedRow.periodEnd] sales for this

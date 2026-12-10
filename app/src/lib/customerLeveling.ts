@@ -5,12 +5,9 @@
 // Levels 1-4 based on order frequency x value vs group averages.
 // Peak level never decreases. Cross-shop bonus for 3+ groups.
 //
-// 2026-04-25: regrouped from {HOME/LIFESTYLE/APPAREL/CHRISTMAS} to
-// {FURNITURE/HOME_ACC/APPAREL/CHRISTMAS}. The old "HOME" bucket mixed
+// FURNITURE and HOME_ACC are separate groups: one "HOME" bucket mixed
 // hard-goods (sofas, rugs) with decorative items (lamps, bedding) that
-// buyers and customers think about differently. Migration
-// 20260425_rename_customer_groups migrated unambiguous LIFESTYLE rows
-// to HOME_ACC and nulled HOME rows pending a Recalculate Levels run.
+// buyers and customers think about differently.
 
 import { prisma, TX_TIMEOUT } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
@@ -129,11 +126,10 @@ export interface RecalculationResult {
  * RETURNED is mandatory — its negative netPrice rows are what net
  * out the rewrite chain (base + return + rewrite). Excluding it
  * double-counts every rewritten sale and inflates lifetime spend.
- * See `lib/salesOrderRevenue.ts` for the full rationale and the
- * 2026-05-13 failure-log entry for the worked example.
+ * See `lib/salesOrderRevenue.ts` for the full rationale (rule 47).
  *
- * After deploying this change, run `POST /api/customers/recalculate-levels`
- * once to update `Customer.lifetimeSpend` for every customer with
+ * After changing this filter, run `POST /api/customers/recalculate-levels`
+ * once to restate `Customer.lifetimeSpend` for every customer with
  * any historical rewrites or returns.
  */
 export async function recalculateCustomerLevels(): Promise<RecalculationResult> {

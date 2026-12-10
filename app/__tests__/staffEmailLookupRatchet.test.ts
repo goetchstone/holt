@@ -3,11 +3,11 @@
 // Bug class: a route finding "who is the caller" by `StaffMember.email`. Every
 // gate resolves the caller by the session's User id, and anyone holding
 // staff.manage can write a staff member's email, so an email-keyed lookup
-// lets them decide whose row a session acts as. Until 2026-11-21 thirteen
-// routes did exactly that (opening tills, the pipeline, service notes, order
-// creation, the active store). They now call `sessionStaffMember`
-// (lib/auth/roleAssignment.ts), whose behaviour is tested against a real
-// database in integration/sessionStaffIdentity.integration.test.ts.
+// lets them decide whose row a session acts as (opening tills, the pipeline,
+// service notes, order creation, the active store). Routes call
+// `sessionStaffMember` (lib/auth/roleAssignment.ts) instead, whose behaviour is
+// tested against a real database in
+// integration/sessionStaffIdentity.integration.test.ts.
 //
 // This is a source-text check, which is only legitimate for a "no path may go
 // around the shared lookup" invariant like this one (CLAUDE.md rules 57, 65).

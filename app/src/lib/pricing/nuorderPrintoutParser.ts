@@ -24,9 +24,9 @@
 // its block with a warning, and a line total or Grand Total too long to be real
 // is not matched at all, so it meets the "no line total" and "Grand Total not
 // found" refusals. A printed Total Quantity that long is not read, with a
-// warning. Until 2026-11-21 a 400-digit price and line total both read as
+// warning. Read naively, a 400-digit price and line total both become
 // Infinity, and Infinity x qty - Infinity is NaN, which no "> 0.01" check
-// refuses; and a 305-digit retail price was kept as the item's selling price.
+// refuses; and a 305-digit retail price is kept as the item's selling price.
 
 import {
   finiteInt,

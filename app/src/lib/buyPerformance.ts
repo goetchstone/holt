@@ -1,10 +1,11 @@
 // /app/src/lib/buyPerformance.ts
 //
-// Slice 6 (2026-05-12) — Buy performance + compare-to-last-buy.
+// Buy performance + compare-to-last-buy (docs/domains/buyer-drafts.md,
+// "Buy performance report").
 //
 // Pure helper. Given:
 //   - the buyer's drafts on a Buy (each with a `fulfilledProductId` from
-//     Slice 5 auto-link)
+//     the Stock-by-Item auto-link)
 //   - the sales lines (OrderLineItem rows) for the frame-mates of those
 //     fulfilled Products (caller queries via `frameRollup.stripLastSegment`)
 //   - the frame decisions (from `lib/frameRollup.buildFrameDecisions`)
@@ -32,7 +33,7 @@ export interface PerformanceDraft {
   costPerUnit: number;
   /** retail/MSRP on the draft */
   retailPerUnit: number;
-  /** If Slice 5 auto-linked, this points to the real Product row */
+  /** Set once the draft is linked (auto-link or manual): the real Product row */
   fulfilledProductId: number | null;
   /** Frame key for this draft. Derived by the caller via frameRollup. */
   frameKey: string | null;
@@ -49,15 +50,15 @@ export interface PerformanceSaleLine {
   netPrice: number;
   /** cost on the line, when present; falls back to draft cost in `computePerformance` */
   cost: number | null;
-  /** Phase 6.8.1 (2026-05-14) — order date for per-frame window
-   *  filtering. When `frameWindowStartByKey` is set, a sale is folded
-   *  into a frame's bucket only if its orderDate ≥ that frame's
-   *  earliest receivedDate. Null is treated as "before any window
-   *  start" → excluded under per-frame filtering. */
+  /** Order date for per-frame window filtering. When
+   *  `frameWindowStartByKey` is set, a sale is folded into a frame's
+   *  bucket only if its orderDate ≥ that frame's earliest receivedDate.
+   *  Null is treated as "before any window start" → excluded under
+   *  per-frame filtering. */
   orderDate?: Date | null;
 }
 
-/** Phase 6.8 (2026-05-14) — receiving data for a frame's products.
+/** Receiving data for a frame's products.
  *  One row per `ReceivingRecord`, aggregated upstream. */
 export interface PerformanceReceiptLine {
   /** productId on the received PO line. */
@@ -75,25 +76,25 @@ export interface FramePerformance {
   frameLabel: string;
   /** Sum of draft qty across all drafts on this frame (across all POs in the Buy). */
   qtyOrdered: number;
-  /** Phase 6.8 (2026-05-14) — Σ ReceivingRecord.quantityReceived for
-   *  every product in this frame, since the sales window start. Includes
-   *  both stock and special variants. Helps the buyer answer "did my
+  /** Σ ReceivingRecord.quantityReceived for every product in this
+   *  frame, since the sales window start. Includes both stock and
+   *  special variants. Helps the buyer answer "did my
    *  plan arrive?" alongside "did my plan sell?" */
   qtyReceived: number;
-  /** Phase 6.8 — receipts of the buyer's drafted (linked) products only. */
+  /** Receipts of the buyer's drafted (linked) products only. */
   qtyStockReceived: number;
-  /** Phase 6.8 — receipts of OTHER frame-mate variants (customer-spec
-   *  special-order arrivals). Informational. */
+  /** Receipts of OTHER frame-mate variants (customer-spec special-order
+   *  arrivals). Informational. */
   qtySpecialReceived: number;
   /** Sum of OrderLineItem.qty for sales of products in this frame
    *  (stock + special combined). */
   qtySold: number;
-  /** Phase 6.3 (2026-05-13) — STOCK qty sold = sales of the specific
-   *  `fulfilledProductId` values the buyer drafted on this Buy.
+  /** STOCK qty sold = sales of the specific `fulfilledProductId`
+   *  values the buyer drafted on this Buy.
    *  Drives status hints (underbuy / healthy / etc.) since these
    *  are the units that came off the buyer's planned shelf. */
   qtyStockSold: number;
-  /** Phase 6.3 — SPECIAL qty sold = sales of OTHER variants of the
+  /** SPECIAL qty sold = sales of OTHER variants of the
    *  same frame (customer-spec custom orders). Doesn't consume
    *  shelf inventory; informational only — doesn't drive status. */
   qtySpecialSold: number;
@@ -101,31 +102,30 @@ export interface FramePerformance {
   totalCost: number;
   /** Σ netPrice (already line-total per CLAUDE.md gotcha) across sales lines. */
   revenue: number;
-  /** Phase 6.11 (2026-05-14) — revenue from STOCK sales only (sales
-   *  of the buyer's drafted products). The "did MY plan generate
-   *  revenue?" subset. */
+  /** Revenue from STOCK sales only (sales of the buyer's drafted
+   *  products). The "did MY plan generate revenue?" subset. */
   stockRevenue: number;
-  /** Phase 6.11 — revenue from SPECIAL sales (other frame-mate
-   *  variants — customer-spec custom orders). Often higher unit
-   *  prices, often lower margins. Informational. */
+  /** Revenue from SPECIAL sales (other frame-mate variants —
+   *  customer-spec custom orders). Often higher unit prices, often
+   *  lower margins. Informational. */
   specialRevenue: number;
   /** Cost basis for the SOLD units only. Used for margin math.
    *  Uses line.cost when present, else the draft's cost-per-unit × line.qty. */
   costOfSold: number;
-  /** Phase 6.11 — costOfSold restricted to STOCK lines. */
+  /** costOfSold restricted to STOCK lines. */
   stockCostOfSold: number;
-  /** Phase 6.11 — costOfSold restricted to SPECIAL lines. */
+  /** costOfSold restricted to SPECIAL lines. */
   specialCostOfSold: number;
   /** revenue - costOfSold, never less than 0 (clamped — protects display). */
   grossProfit: number;
   /** grossProfit / revenue as a fraction. 0 when revenue is 0. */
   marginRatio: number;
-  /** Phase 6.11 — margin from stock sales only.
+  /** Margin from stock sales only.
    *  (stockRevenue - stockCostOfSold) / stockRevenue. The buyer's
    *  "did my plan work financially?" answer, isolated from
    *  customer-spec special-order math. */
   stockMarginRatio: number;
-  /** Phase 6.11 — margin from special sales only. */
+  /** Margin from special sales only. */
   specialMarginRatio: number;
   /** qtySold / qtyOrdered. 0 when nothing was ordered. >1 means underbuy.
    *  Combined across stock + special — use `stockSellThroughRatio`
@@ -204,17 +204,17 @@ export interface ComputePerformanceOptions {
   daysSinceBuyExported: number;
   /** Window after which 0 sales = "dead". Default 60d for furniture. */
   deadAfterDays?: number;
-  /** Phase 6.3 (2026-05-13) — the set of `Product.id` values the buyer
+  /** The set of `Product.id` values the buyer
    *  drafted on this Buy (collected from each draft's `fulfilledProductId`
    *  where set). Sales of these products count as STOCK sold; sales of
    *  other frame-mate products count as SPECIAL orders. Status hints
    *  (underbuy / healthy / soft) compute against STOCK sold only,
    *  because special orders don't consume the buyer's shelf inventory.
    *
-   *  When `undefined`, falls back to all-sales-as-stock for backward
-   *  compatibility (the pre-split behavior). */
+   *  When `undefined`, every sale counts as stock (no split). */
   stockProductIds?: ReadonlySet<number>;
-  /** Phase 6.8.1 (2026-05-14) — per-frame sales window. Maps frameKey
+  /** Per-frame sales window (docs/domains/buyer-drafts.md "Per-frame
+   *  sales window"). Maps frameKey
    *  to the earliest date the frame was received (on a linked real
    *  PO). Sales of products in this frame are folded into the bucket
    *  ONLY if their orderDate ≥ that date.
@@ -313,7 +313,7 @@ function foldDraftsIntoBuckets(
   }
 }
 
-// Phase 6.8 — fold ReceivingRecord rows (one per receipt) into the
+// Fold ReceivingRecord rows (one per receipt) into the
 // per-frame buckets. Uses the same stock-vs-special split rule as
 // sales: stock = drafted products, special = other frame variants
 // arriving via piggyback customer orders on the same PON.
@@ -350,7 +350,7 @@ function foldSalesIntoBuckets(
     if (!frameKey) continue;
     const b = buckets.get(frameKey);
     if (!b) continue;
-    // Phase 6.8.1 — per-frame sales window. Skip when this frame has
+    // Per-frame sales window. Skip when this frame has
     // a receivedDate floor and the sale fell before it (or has no
     // orderDate to compare). Frames absent from the map fall through
     // (no per-frame filter applied — caller's buy-wide window holds).
@@ -360,7 +360,7 @@ function foldSalesIntoBuckets(
   }
 }
 
-// Phase 6.8.1 — pure window check. Extracted so the fold loop stays
+// Pure window check. Extracted so the fold loop stays
 // readable and so the rule is easy to unit-test in isolation.
 function isSaleInFrameWindow(
   s: PerformanceSaleLine,
@@ -374,10 +374,9 @@ function isSaleInFrameWindow(
   return s.orderDate >= windowStart;
 }
 
-// Phase 6.3/6.11 — fold a single sale into the bucket totals,
-// updating both the combined and the stock/special split numbers.
-// Extracted from `foldSalesIntoBuckets` to keep cognitive complexity
-// in check after the split-margin work.
+// Fold a single sale into the bucket totals, updating both the
+// combined and the stock/special split numbers. Kept apart from
+// `foldSalesIntoBuckets` to keep cognitive complexity in check.
 function foldSaleIntoBucket(s: PerformanceSaleLine, b: FrameBucket, isStockSale: boolean): void {
   b.qtySold += s.qty;
   b.revenue += s.netPrice;
@@ -388,11 +387,11 @@ function foldSaleIntoBucket(s: PerformanceSaleLine, b: FrameBucket, isStockSale:
     b.qtySpecialSold += s.qty;
     b.specialRevenue += s.netPrice;
   }
-  // Cost fallback for the "nothing is free" data-quality case
-  // surfaced 2026-05-13. Some OrderLineItems have cost stored as 0
-  // (literal zero, not null) — the previous `??` fallback missed
-  // and produced 100% margin. User direction: use `revenue / 2`
-  // (industry-baseline 50% margin) and mark the row as estimated.
+  // Cost fallback for the "nothing is free" data-quality case. Some
+  // OrderLineItems have cost stored as 0 (literal zero, not null), which
+  // a `??` fallback misses, producing 100% margin. User direction: use
+  // `revenue / 2` (industry-baseline 50% margin) and mark the row as
+  // estimated.
   const hasRealCost = s.cost !== null && s.cost !== undefined && s.cost > 0;
   const lineCost = hasRealCost ? (s.cost as number) : s.netPrice / 2;
   b.costOfSold += lineCost;
@@ -419,13 +418,13 @@ function finalizeBucket(
   deadAfterDays: number,
 ): FramePerformance {
   const sellThrough = safeDiv(b.qtySold, b.qtyOrdered);
-  // Phase 6.3 — status drives off STOCK sell-through, not total.
+  // Status drives off STOCK sell-through, not total.
   // Special orders don't consume shelf inventory, so they shouldn't
   // trigger "underbuy" or move the dial on "healthy/soft/dead".
   const stockSellThrough = safeDiv(b.qtyStockSold, b.qtyOrdered);
   const grossProfit = Math.max(0, b.revenue - b.costOfSold);
   const margin = marginOf(b.revenue, b.costOfSold);
-  // Phase 6.11 — split margins so the buyer can isolate STOCK
+  // Split margins so the buyer can isolate STOCK
   // performance (the plan they own) from SPECIAL performance
   // (informational; pulled in by piggyback customer orders).
   const stockMargin = marginOf(b.stockRevenue, b.stockCostOfSold);
@@ -497,7 +496,7 @@ function computeStatus(
   deadAfterDays: number,
 ): PerformanceStatus {
   if (!b.hasAnyLink) return "no-link";
-  // Phase 6.3: dead/pending decision uses STOCK sold, not total.
+  // Dead/pending decision uses STOCK sold, not total.
   // If the buyer's specific drafted products haven't moved, the
   // stock plan didn't work — even if other variants are selling as
   // special orders. The qtySpecialSold column shows the buyer that

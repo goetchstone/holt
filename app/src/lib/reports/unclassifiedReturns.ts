@@ -19,9 +19,7 @@
 // Invariants (docs/domains/reporting.md):
 //  - Rule 33: `...COUNTED_ITEM_LINE` on every line-item read (a refunded gift card
 //    line isn't goods to restock, so it is out too).
-//    (lineItemStatus is non-nullable in the current data — migration
-//    20260505_backfill_lineitem_status_nulls backfilled every legacy NULL —
-//    so a direct `not:` here does not hit the NULL-trap.)
+//    (lineItemStatus is NOT NULL, so no rule 51 NULL trap applies to it.)
 //  - "A return = a line on a RETURNED SalesOrder" (lib/reports/returnsAnalysis.ts)
 //    — scoped via `status: "RETURNED"`, a positive equality check, not a
 //    negated filter on a nullable column.

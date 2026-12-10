@@ -391,9 +391,9 @@ describe("computeLinkedPos", () => {
     expect(result.realPos.map((p) => p.poNumber)).toEqual(["PON-DATED", "PON-NULL"]);
   });
 
-  // Scope filters added 2026-05-22 after an audit found unrelated PONs
-  // surfacing on the linked-PO panel because the empirical join had no
-  // date floor and treated stocking-item history as relevant.
+  // Scope filters: with no date floor, the empirical join surfaced
+  // unrelated PONs on the linked-PO panel and treated stocking-item
+  // history as relevant.
   describe("scope filtering", () => {
     function fixture() {
       const drafts = [
@@ -514,7 +514,8 @@ describe("computeLinkedPos", () => {
 
     it("explicitRealPoIds wins — returns ONLY the listed PO ids, ignoring windowStart", () => {
       const { drafts, draftPos, realPos, lines } = fixture();
-      // Buyer used Slice 6.13 to attach PON-OCT25 + PON-JAN26 explicitly.
+      // Buyer used the historical PO import to attach PON-OCT25 + PON-JAN26
+      // explicitly.
       // The panel must show exactly those two, not the empirical-join set.
       const r = computeLinkedPos(drafts, draftPos, realPos, lines, {
         explicitRealPoIds: new Set([12, 13]),

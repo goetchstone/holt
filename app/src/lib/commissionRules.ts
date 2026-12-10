@@ -1,29 +1,26 @@
 // /app/src/lib/commissionRules.ts
 //
-// DB-touching resolution layer for the Stage 1 commission rule engine
-// (lib/commissionRuleEngine.ts, which is pure and never imports Prisma).
+// DB-touching resolution layer for the commission rule engine
+// (lib/commissionRuleEngine.ts, which is pure and never imports Prisma;
+// docs/domains/commission.md, "Rule model").
 // Generalizes lib/commissionPlans.ts:resolvePlanTiersForStaff's chain to
 // RULES:
 //
 //   1. the staff member's assigned plan's own CommissionPlanRule rows
 //      (if it has any ACTIVE ones) -- authoritative once a plan has real
-//      rules, which every plan does after the 20260801_commission_rule_engine
-//      migration converts existing CommissionPlanTier sets.
+//      rules. The 20260801_commission_rule_engine migration converted
+//      existing CommissionPlanTier sets, and createPlan/replacePlanTiers
+//      keep a mirror rule in sync (commissionPlans.ts syncLegacyMirrorRule).
 //   2. else the assigned plan's CommissionPlanTier rows, DERIVED on the fly
 //      into an equivalent scope-all/REVENUE/YTD/MARGINAL rule
-//      (deriveRuleFromLegacyTiers) -- covers a plan created or edited via
-//      the pre-Stage-1 flat-tier API (createPlan/replacePlanTiers) that
-//      never got real rule rows. Deriving at READ time (rather than
-//      writing a synced copy on every tier edit) means the old tier editor
-//      needs zero changes and can never drift out of sync with a stale
-//      persisted mirror -- rule 6/7's "don't duplicate, and don't invent a
-//      second source of truth that can disagree with the first" concern.
+//      (deriveRuleFromLegacyTiers) -- the fallback for a plan with tier
+//      rows but no active rule rows.
 //   3. else the same two-step lookup against the isDefault plan.
 //   4. else the legacy global CommissionTier table, derived.
 //   5. else no rule at all — an unconfigured deployment earns no commission.
 //
-// Steps 4+5 are exactly loadLegacyOrDefaultTiers' behavior, generalized: it
-// used to end in DEFAULT_COMMISSION_TIERS and now ends in an empty set.
+// Steps 4+5 are loadLegacyOrDefaultTiers' behavior, generalized: it ends in
+// an empty set, never a built-in default tier table.
 //
 // Protection plans (GAP-24, DECISIONS 56). A PROTECTION_PLAN plan is resolved
 // the same way on its own track: the person's assigned one, else that kind's

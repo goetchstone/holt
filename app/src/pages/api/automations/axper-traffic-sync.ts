@@ -9,7 +9,7 @@
 // in the last N (default 30) days. Writes one TrafficSyncLog row per
 // invocation.
 //
-// Async by design (2026-05-28): the request creates a TrafficSyncLog
+// Async by design: the request creates a TrafficSyncLog
 // row with `finishedAt = null` and returns 202 + logId IMMEDIATELY.
 // The actual Axper fan-out runs in the background after the response
 // is sent. The admin UI polls for the row's `finishedAt` to know
@@ -17,19 +17,18 @@
 // the result body — it just looks at HTTP status.
 //
 // Why async: a 2-year backfill = ~730 Axper calls × ~1s each ≈ 12
-// minutes, which is well past nginx's 300s upstream timeout (a 504
-// rolled back the admin UI's first 2-year-backfill attempt). The
-// cron's daily 30-day run is ~30s and fits inside the timeout
-// either way, but unifying both code paths on async is simpler than
-// dispatching by "expected duration."
+// minutes, well past nginx's 300s upstream timeout (a synchronous
+// request gets a 504). The cron's daily 30-day run is ~30s and fits
+// inside the timeout either way, but unifying both code paths on async
+// is simpler than dispatching by "expected duration."
 //
-// Crash recovery: if the Node process dies mid-job, the log row
-// stays with `finishedAt = null` forever. The admin UI surfaces a
-// "still running" indicator for those. A future janitor sweep —
-// tracked as a spawned task — can mark rows with `startedAt > 1h
-// ago AND finishedAt IS NULL` as abandoned.
+// Crash recovery: if the Node process dies mid-job, the log row keeps
+// `finishedAt = null` and nothing marks it failed, so the admin UI shows it
+// as running. Read a row started over an hour ago with `finishedAt IS NULL`
+// as abandoned, not running.
 //
-// Origin: owner direction 2026-05-28.
+// The flow is the owner's decision → docs/domains/integrations.md
+// "Axper — store traffic data".
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { Session } from "next-auth";

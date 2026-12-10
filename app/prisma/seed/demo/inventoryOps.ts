@@ -100,8 +100,8 @@ export interface InventoryOpsResult {
  * Built with Date.UTC(year, month - n, 1), never by moving the month of
  * `today` and then setting the day: on the 29th-31st, setUTCMonth lands on a
  * day the target month lacks ("February 30") and rolls into the next month, so
- * two months came out as the same date. The seed then broke
- * InventorySnapshot's unique key on every run made on those days (2026-09-30).
+ * two months come out as the same date and the seed breaks InventorySnapshot's
+ * unique key on every run made on those days.
  */
 export function snapshotMonthStarts(
   today: Date,
@@ -247,12 +247,12 @@ export async function seedInventoryOps(
   ];
   // What each open order is still waiting for, by product. A transfer raised
   // for an order moves something that order bought and has not had, and no
-  // more of it than it ordered. Until 2026-11-27 the order was drawn from the
-  // latest sales whatever their state, so a transfer brought two units for a
-  // floor sale of one that had gone home the day it was rung, and they stayed
-  // held for a delivered order (verify.ts). An order that already has its
-  // goods staged is not waiting, and one from the last few days has not had
-  // time for a transfer to be raised and received.
+  // more of it than it ordered. Drawn from the latest sales whatever their
+  // state, a transfer brings two units for a floor sale of one that went home
+  // the day it was rung, and they stay held for a delivered order (verify.ts
+  // refuses that). An order that already has its goods staged is not waiting,
+  // and one from the last few days has not had time for a transfer to be
+  // raised and received.
   const waitingOrders = await prisma.salesOrder.findMany({
     where: {
       status: "ORDER",
@@ -322,9 +322,8 @@ export async function seedInventoryOps(
     // Half the transfers exist because somebody bought something. That link is
     // what separates "move stock for a customer" from "rebalance the floor",
     // and reports read them differently. Such a transfer moves a product an
-    // open order is waiting for; with none of those here it is a rebalance
-    // (until 2026-10-16 it named a random order, which committed stock to an
-    // order with no line for it).
+    // open order is waiting for; with none of those here it is a rebalance.
+    // Naming a random order would commit stock to an order with no line for it.
     const forOrder = i % 2 === 0;
     const bought = forOrder ? available.filter((r) => wantedBy.has(r.productId)) : [];
     const chosen = pick(oRng, bought.length ? bought : available);

@@ -1,6 +1,7 @@
 // /app/src/lib/buyPerformanceWindow.ts
 //
-// Slice 6.2 (2026-05-12) — sales-window derivation for Buy performance.
+// Sales-window derivation for Buy performance (docs/domains/buyer-drafts.md,
+// "Buy performance report").
 //
 // Buyer's mental model: sales attributable to a Buy can only happen AFTER
 // the goods could plausibly be on the floor — i.e. the PO's expected
@@ -8,28 +9,27 @@
 // of the same frames; counting them here would inflate this buy's
 // sell-through and obscure the actual performance of THIS buy's units.
 //
-// Resolution order (per PO, then min across the buy):
-//   1. `expectedDeliveryDate` (precise) — wins when set
-//   2. `expectedShipMonth` ("YYYY-MM" string) → first-of-month
-//   3. Neither set on any PO → fallback to full history with a visible
+// Resolution order (per PO in pickPoSignal, then min across the buy):
+//   1. `actualReceivedDate` (actual arrival) — wins when set
+//   2. `expectedDeliveryDate` (precise)
+//   3. `expectedShipMonth` → first-of-month
+//   4. None set on any PO → fallback to full history with a visible
 //      warning so the UI prompts the user to set an ETA
 //
 // Pure helper. No I/O. The API endpoint hydrates the inputs.
 
 export interface BuyPoForWindow {
-  /** Since 2026-05-13 DateTime promotion the column is `DateTime?`,
-   *  so callers usually pass a Date. We still accept string for
-   *  backwards compat (e.g. an API caller serializing dates as ISO).
-   *  `parseShipMonth` already handles both. */
+  /** The column is `DateTime?`, so callers usually pass a Date. A month
+   *  string (`YYYY-MM` or `MM-YYYY`) is parsed by `parseShipMonth`; an ISO
+   *  datetime string is not, and gives this PO no ship-month signal. */
   expectedShipMonth: Date | string | null;
   expectedDeliveryDate: Date | null;
-  /** Phase 6.8 (2026-05-14) — earliest `ReceivingRecord.receivedDate`
-   *  the API has for this draft PO, joined through the linked real
-   *  PO via productId match. Wins over planned dates when set —
-   *  actual arrival is the most accurate "this frame was available
-   *  to sell starting here" anchor. For future-looking buys with no
-   *  receipts yet, this is null and we fall back to the planned
-   *  dates. */
+  /** Earliest `ReceivingRecord.receivedDate` the API has for this
+   *  draft PO, joined through the linked real PO via productId match.
+   *  Wins over planned dates when set — actual arrival is the most
+   *  accurate "this frame was available to sell starting here" anchor.
+   *  For future-looking buys with no receipts yet, this is null and we
+   *  fall back to the planned dates. */
   actualReceivedDate?: Date | null;
 }
 
@@ -50,8 +50,8 @@ export interface SalesWindow {
 /** Parse a month string to the first-of-month Date in UTC.
  *
  *  Accepts BOTH canonical `YYYY-MM` (what `<input type="month">` should
- *  emit per spec) AND `MM-YYYY` (what we've observed in real production
- *  data — see failure log 2026-05-13). Disambiguates by digit-count
+ *  emit per spec) AND `MM-YYYY` (seen in real production data, an iPad
+ *  Safari shape). Disambiguates by digit-count
  *  per half: one half is 4-digit year ≥ 1900, the other half is 2-digit
  *  month 1-12. Ambiguous shapes ("01-02" with both 2-digit) return null
  *  rather than guessing.

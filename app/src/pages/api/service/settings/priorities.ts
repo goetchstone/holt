@@ -29,7 +29,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
         include: { _count: { select: { cases: true } } },
       });
       // Wrapped: Service Settings, the new-case form and the service list all
-      // read `.priorities`. A bare list showed none of them (2026-11-01).
+      // read `.priorities`. A bare list shows none of them.
       return success(res, { priorities });
     } catch (err) {
       return handleError(res, err, "GET /service/settings/priorities");

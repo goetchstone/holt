@@ -1,11 +1,11 @@
 // /app/src/pages/api/admin/buyer-drafts/search-purchase-orders.ts
 //
-// Slice 6.13 (2026-05-22) — Search real PurchaseOrders by PON / vendor /
-// date for the "Import historical PO into a buy" admin modal.
+// Search real PurchaseOrders by PON / vendor / date for the "Import
+// historical PO into a buy" admin modal.
 //
 // Returns a flat list of POs matching the query, with a flag for those
-// already imported into ANY buy (the `@unique BuyerDraftPurchaseOrder
-// .importedFromPurchaseOrderId` makes this a single indexed lookup).
+// already linked to a draft PO in ANY buy (the `@unique
+// BuyerDraftPoRealPoLink.realPoId` makes this a single indexed lookup).
 //
 // ADMIN-only — buyer-drafts is admin-scoped per the existing pattern.
 
@@ -59,7 +59,7 @@ export default requirePermission(
           estimatedShipDate: true,
           vendor: { select: { id: true, name: true } },
           _count: { select: { lineItems: true } },
-          // Buyer-draft link back-relation (Slice 6.14). Set => already
+          // Buyer-draft link back-relation. Set => already
           // linked to a draft PO somewhere. Pull the buy's id + name for
           // display so the modal can show "Already in <Buy>".
           buyerDraftLink: {

@@ -3,9 +3,10 @@
 // DB-backed Accounts Receivable. Loads a customer's ISSUED/PAID invoices +
 // payments + open-item applications and computes their position / aging /
 // reconciliation via the pure, proven arEngine. The MATH lives in arEngine; this
-// file only maps the schema to it. Deposits-as-liability (AR slice 2) is not yet
-// wired -- unapplied payments are treated as on-account credit for now.
-// See docs/domains/accounts-receivable.md.
+// file only maps the schema to it. Deposits-as-liability (item 2 of "Build
+// slices" in docs/domains/accounts-receivable.md) is not wired here:
+// `unearnedDeposits` is passed empty, so unapplied payments count as
+// on-account credit.
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";

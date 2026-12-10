@@ -125,7 +125,7 @@ export async function getSalespersonDetail(
 
   // Resolve staff (incl. aliases) for split attribution + name OR-match.
   // Aliases let a designer's row (`displayName='Pat'`, alias='Patricia Doe')
-  // match their POS-imported orders. Issue #274 / ROADMAP Short-Term #12.
+  // match their POS-imported orders.
   const staffRecord = await prisma.staffMember.findFirst({
     where: { displayName: { equals: salesperson, mode: "insensitive" } },
     select: { id: true, aliases: true },

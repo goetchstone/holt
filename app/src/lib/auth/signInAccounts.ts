@@ -1,7 +1,7 @@
 // /app/src/lib/auth/signInAccounts.ts
 //
 // The NextAuth adapter, with its one write that joins a sign-in to a person
-// (Account, through linkAccount) guarded and recorded (2026-11-21).
+// (Account, through linkAccount) guarded and recorded.
 //
 // An Account row says "this Google/Okta/Azure account signs in as this User".
 // lib/auth/freshOAuthSignIn.ts keeps NextAuth from linking onto whoever is

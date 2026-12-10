@@ -495,12 +495,12 @@ export interface RoleListAccessResult extends RoleDecision {
  * resolvePermissionAccess, and the one implementation behind
  * requireAuthWithRole, roleProcedure and requirePage's role-list path.
  *
- * Until 2026-10-01 those three each read the staff row themselves, and two had
- * drifted from the third: roleProcedure and requirePage read the row without
- * isActive and defaulted a missing row to DESIGNER. So a deactivated MANAGER
- * kept every MANAGER/ADMIN report and page for as long as their session lived,
- * and any session at all passed a list containing DESIGNER (REPORT_ROLES).
- * The rules, which requireAuthWithRole always had:
+ * Keep it the one implementation: when each read the staff row itself, two
+ * drifted from the third -- reading the row without isActive and defaulting a
+ * missing row to DESIGNER. A deactivated MANAGER then kept every MANAGER/ADMIN
+ * report and page for as long as their session lived, and any session at all
+ * passed a list containing DESIGNER (REPORT_ROLES).
+ * The rules:
  *   - isActive is part of the decision. Deactivating someone revokes access now.
  *   - No ACTIVE staff row means no role. Only the bootstrap safeguard (no active
  *     privileged staff yet) can still admit, so the first user of a new

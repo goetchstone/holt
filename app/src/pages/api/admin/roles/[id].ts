@@ -21,8 +21,8 @@
 //   - only an admin edits or deletes a role, and only an owner grants, revokes
 //     or deletes the owner tier's keys (roleEditRefusalFor): editing a role's
 //     grants is the same power as assigning roles. The gate is staff.manage,
-//     which General Managers and People Operations hold, so until 2026-11-20
-//     they could add any key to their own role here.
+//     which General Managers and People Operations hold, so without this
+//     check they could add any key to their own role here.
 //   - and the one that matters most: neither PUT nor DELETE may leave zero
 //     active, user-linked staff holding staff.manage. That is the last
 //     administrator removing their own ability to administer, and it is exactly

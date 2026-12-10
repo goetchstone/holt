@@ -6,8 +6,8 @@
 // known module, the module is disabled, or it declares neither `settings` nor
 // `nav` -- same rule Settings › Modules uses to decide whether to link here in
 // the first place, so a disabled (or never-enabled) module's page is
-// unreachable by URL too. It was /app/admin/settings/<module> until 2026-12-01;
-// that address is sent here ([area]/page.tsx).
+// unreachable by URL too. The older /app/admin/settings/<module> address is
+// sent here by [area]/page.tsx.
 
 import { notFound } from "next/navigation";
 import { requirePage } from "@/lib/auth/requirePage";

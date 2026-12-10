@@ -265,9 +265,9 @@ export async function seedSetupData(
   //
   // Each seller is on the board at their OWN showroom, the way the floor works:
   // clocking in (pages/api/upboard/clock-in.ts) opens a shift at one store and
-  // puts them on that store's board, and nowhere else. Until 2026-10-17 every
-  // store got the same five designers in the same five states -- the same
-  // people signed in at both showrooms, doing the same thing at each.
+  // puts them on that store's board, and nowhere else. The same five designers
+  // in the same five states at every store would show the same people signed
+  // in at both showrooms, doing the same thing at each.
   //
   // So: a store's designers and non-designer floor sellers, one of them off
   // today, each with an open shift from this morning, in a mix of states that

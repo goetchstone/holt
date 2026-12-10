@@ -1,16 +1,15 @@
 // /app/src/lib/tillVariance.ts
 //
-// Till variance discipline (Phase 0.6). Previously "captured, no
-// thresholds enforced" per docs/domains/pos.md -- this module is the
-// single source of truth for the three thresholds and the pure
-// classification logic (CLAUDE.md rule 14: branching logic lives in a
-// pure helper, not the route handler; rule 37: thresholds are named
-// constants in exactly one file).
+// Till variance discipline. This module is the single source of truth
+// for the three thresholds and the pure classification logic
+// (CLAUDE.md rule 14: branching logic lives in a pure helper, not the
+// route handler; rule 37: thresholds are named constants in exactly
+// one file).
 //
 // Variance = actualCash - expectedCash, computed in
-// pages/api/tills/[id]/close.ts (NOT reconcile.ts -- despite the
-// pos.md phrasing, reconcile.ts only transitions CLOSED -> RECONCILED
-// and never recomputes variance; see that file's comments).
+// pages/api/tills/[id]/close.ts (NOT reconcile.ts -- reconcile.ts only
+// transitions CLOSED -> RECONCILED and never recomputes variance; see
+// that file's comments).
 //
 // Thresholds apply to the ABSOLUTE VALUE of the variance. A $150
 // overage is as much a control failure as a $150 shortage -- an
@@ -26,8 +25,8 @@
 //     the close if a mandatory note is missing, escalates + blocks the
 //     register in the same transaction that sets status=CLOSED.
 //   - pages/api/tills/[id]/reconcile.ts   -- defense-in-depth re-check
-//     (manager role is already required for every reconcile via
-//     requireAuthWithRole; this only re-validates the note and
+//     (every reconcile already requires the pos.till.adjust permission
+//     via requirePermission; this only re-validates the note and
 //     re-applies the register block if it somehow isn't set yet).
 //   - pages/api/registers/[id]/tills/open.ts -- reads Register.blockedAt
 //     (set by applyRegisterVarianceBlock) to refuse new opens.
@@ -58,7 +57,7 @@ export interface TillVarianceClassification {
 
 /**
  * Classify a till's cash variance (actualCash - expectedCash, in
- * dollars) against the three Phase 0.6 thresholds. Pure, no I/O --
+ * dollars) against the three thresholds above. Pure, no I/O --
  * every threshold check is "strictly greater than" so a variance of
  * exactly $5.00 / $20.00 / $100.00 does NOT yet trigger the next tier.
  */

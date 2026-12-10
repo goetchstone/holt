@@ -3,13 +3,12 @@
 // Behavior tests for the `.githooks/pre-push` git hook. Spawns the hook
 // as a subprocess with synthetic stdin and asserts on exit code + stderr.
 //
-// Why this test exists: 2026-04-29 found that the pre-push hook ran
-// `npm run validate && npm test` on every push, INCLUDING `git push
-// origin --delete <branch>` invocations -- ~30s wasted per delete x 23
-// branches during a cleanup sweep = ~12 min of pointless work. The fix
-// (track non-deletion-ref count, exit early if all refs are deletions)
-// would have benefited from a test before shipping; instead the bug
-// was found in production-adjacent flow. This test pins the fix.
+// Why this test exists: the pre-push hook ran `npm run validate && npm
+// test` on every push, INCLUDING `git push origin --delete <branch>`
+// invocations -- ~30s wasted per delete, ~12 min across one branch
+// cleanup sweep. The fix (track non-deletion-ref count, exit early if
+// all refs are deletions) shipped untested and the bug was found in
+// use. This test pins the fix.
 //
 // A-grade behavior test: exec's the actual shell script, real stdin,
 // real exit code. No mocks. The hook is bash + a couple of cases, so
@@ -115,7 +114,7 @@ describe("pre-push hook — protected branch refusal", () => {
     // This documents the contract: the deletion early-exit takes priority
     // over the protected-branch check inside the loop. A user trying to
     // delete main would be stopped by GitHub's branch protection ruleset
-    // (server-side, since 2026-04-29), not by this hook.
+    // (server-side), not by this hook.
     const stdin = `refs/heads/main ${ZERO_SHA} refs/heads/main ${ZERO_SHA}\n`;
     const r = runHook(stdin);
     expect(r.code).toBe(0);
@@ -142,9 +141,9 @@ describe("pre-push hook — mixed pushes", () => {
   });
 });
 
-// 2026-09-23: #190's test passed pre-push on this shell's default Node 20 and
-// failed CI on 24. The hook now refuses a Node older than app/package.json
-// "engines" before running anything.
+// A test can pass pre-push on an older local Node and fail CI on the engines
+// version (#190 passed on Node 20, failed CI on 24), so the hook refuses a Node
+// older than app/package.json "engines" before running anything.
 describe("pre-push hook — Node version", () => {
   /** A `node` that reports `version` and passes every other call to the real one. */
   function fakeNodeOnPath(version: string, opts: { failEval?: boolean } = {}): string {

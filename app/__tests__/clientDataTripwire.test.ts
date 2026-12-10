@@ -89,10 +89,10 @@ const decode = (p: string) => Buffer.from(p, "base64").toString("utf8");
  * Files allowed to contain a hit, each with the reason it cannot be scrubbed.
  *
  * A path here is a standing exception, so the reason has to be a real
- * constraint -- "it's only a comment" is not one. Empty since 2026-10-03: the
- * two applied migrations that were listed had only comments, and editing an
- * applied migration's comment does not stop `prisma migrate deploy` or
- * `migrate status` (checked on a scratch database), so they were scrubbed.
+ * constraint -- "it's only a comment" is not one. That includes an applied
+ * migration: editing its comment does not stop `prisma migrate deploy` or
+ * `migrate status` (checked on a scratch database), so a hit there is
+ * scrubbed, not listed.
  */
 const ALLOWED: Record<string, string> = {};
 

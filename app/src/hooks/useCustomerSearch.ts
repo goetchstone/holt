@@ -38,7 +38,7 @@ export interface CustomerSearchResult {
 
 /**
  * The matches in a GET /api/customers answer, which is `{ data, totalPages }`.
- * Two screens that read `customers` instead never showed a match (2026-11-03).
+ * A screen that reads `customers` instead never shows a match.
  */
 export function customerSearchRows(body: unknown): CustomerSearchResult[] {
   const rows = (body as { data?: unknown } | null)?.data;

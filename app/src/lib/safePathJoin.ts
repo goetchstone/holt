@@ -5,11 +5,10 @@
 // stays under that root. Throws on escape, so the API handler doesn't
 // have to remember to check a boolean.
 //
-// Motivated by the Semgrep scan on 2026-04-24 that flagged the image-
-// serving and PDF-building endpoints. All of those endpoints are behind
-// authentication, so a working attack requires an authenticated staff
-// member in any case; this is still worth doing to get defense in depth
-// right at the file-system boundary.
+// The image-serving and PDF-building endpoints join request input into
+// file paths (Semgrep flags them). They are behind authentication, so a
+// working attack requires an authenticated staff member in any case; the
+// check still belongs at the file-system boundary, for defense in depth.
 
 import path from "path";
 

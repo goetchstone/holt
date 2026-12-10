@@ -1,7 +1,7 @@
 // /app/src/lib/labels/placeLabel.ts
 //
-// A place's label (ledger plan phase 12, printed from phase 15): its code and
-// name, where it is in the store, and a barcode a handheld scans back to it,
+// A place's label (ledger plan phase 12, printed from ledger plan phase 15):
+// its code and name, where it is in the store, and a barcode a handheld scans back to it,
 // `L-<id>` (lib/scan/scanCodes.ts). The id, not the place's own code, because
 // codes are the deployment's and change; the id never does.
 

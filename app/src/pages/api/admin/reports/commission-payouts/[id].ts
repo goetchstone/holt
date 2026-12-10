@@ -9,8 +9,8 @@
 //             To lock or unlock, pass lockedAt: Date (lock) or null
 //             (unlock). Both transitions record an audit entry.
 //
-// Origin: owner direction 2026-05-27 — "SUPER_ADMIN can edit with an
-// audit comment."
+// Editing a payout only with an audit comment is the owner's decision
+// (docs/domains/commission.md, opening section).
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requirePermission } from "@/lib/auth/requireAuth";

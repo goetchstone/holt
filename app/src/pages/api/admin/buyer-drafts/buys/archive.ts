@@ -3,7 +3,7 @@
 // Returns CLOSED buys with a pre-computed rollup (spent / # POs / #
 // items) so the archive page renders without further client-side math.
 //
-// Per user direction 2026-05-13: closed buys disappear from the main
+// Per user direction: closed buys disappear from the main
 // `/app/admin/buyer-drafts` page (clean slate) but live here for historical
 // reporting + drill-down. From the archive the user can jump to the
 // performance report or back to the main page filtered to this Buy.

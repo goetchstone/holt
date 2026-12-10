@@ -1,7 +1,8 @@
 // /app/__tests__/buyerDraftAutoFulfillPo.test.ts
 //
-// A-grade tests for the Slice 6.10 auto-fulfill planner. Pure
-// branching logic, no I/O.
+// A-grade tests for the auto-fulfill planner, which flips a draft PO to
+// FULFILLED when every linked product is received. Pure branching logic,
+// no I/O.
 
 import { planAutoFulfill, type DraftPoForAutoFulfill } from "@/lib/buyerDraftAutoFulfillPo";
 

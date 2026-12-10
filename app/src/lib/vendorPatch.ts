@@ -2,17 +2,15 @@
 //
 // What PATCH /api/vendors/:id may change, read from the request body.
 //
-// The route was written for the pricing configurator and accepted only its four
-// pricing fields. The vendor screen's edit modal sends the whole vendor --
-// address, phone, email -- to the same route, which ignored all of it and still
-// answered 200: an edited address was "saved" and nothing changed. The vendor's
-// contact details and its lead time are accepted here too, so the modal saves
-// what it shows, and its EDI identity with them (docs/domains/edi.md). Anything
-// else in the body (id, timestamps, relations) is ignored.
+// Both the pricing configurator (its four pricing fields) and the vendor
+// screen's edit modal (the whole vendor -- address, phone, email) send to this
+// route, and a field left out here is dropped while the route still answers
+// 200. So the vendor's contact details and its lead time are accepted too, and
+// its EDI identity with them (docs/domains/edi.md), so the modal saves what it
+// shows. Anything else in the body (id, timestamps, relations) is ignored.
 //
-// The NAME stays out, as the 2026-06-10 security sweep left it. Importers find a
-// vendor by its name, so a rename here would make the next import create a
-// second vendor beside the renamed one.
+// The NAME stays out: importers find a vendor by its name, so a rename here
+// would make the next import create a second vendor beside the renamed one.
 
 import type { Prisma } from "@prisma/client";
 import { parseLeadTimeDays } from "@/lib/vendorLeadTime";

@@ -1,6 +1,6 @@
 // /app/src/lib/sales/cancelOrder.ts
 //
-// Cancelling a sale (DECISIONS 51), and the only way into CANCELLED. Owner, 2026-11-06:
+// Cancelling a sale (owner decision, DECISIONS 51), and the only way into CANCELLED:
 // "if an order has a payment, then we would be cancelling the order and either returning
 // the payment or leaving a credit on account." So nothing happens until the checks pass,
 // and then, in order:
@@ -820,8 +820,8 @@ export async function creditOverpayment(
 }
 
 /**
- * Why a sale can't be deleted, or null. Owner, 2026-11-06: "the only thing that might be
- * deletable is a quote", and one with money on it gets cancelled like any other.
+ * Why a sale can't be deleted, or null. Owner decision (DECISIONS 51): "the only thing that
+ * might be deletable is a quote", and one with money on it gets cancelled like any other.
  */
 export function deleteProblem(order: {
   status: string;

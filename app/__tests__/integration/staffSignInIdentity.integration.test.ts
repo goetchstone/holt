@@ -4,12 +4,12 @@
 // member's active status, the login a row is linked to and a password each
 // decide who can sign in as that member, so each takes what assigning their
 // role takes (lib/auth/roleAssignment.ts, signInChangeRefusal): admins only,
-// and a member in the owner tier only by an owner. Until 2026-11-21 the Staff
-// routes checked only staff.manage, which General Managers and People
-// Operations hold, so a General Manager could put their own address on the
-// Owner's row, ask for a password reset and sign in as the Owner.
+// and a member in the owner tier only by an owner. staff.manage alone is not
+// enough: General Managers and People Operations hold it, so a Staff route
+// that checks only staff.manage lets a General Manager put their own address
+// on the Owner's row, ask for a password reset and sign in as the Owner.
 //
-// Deactivation is narrower (owner, 2026-11-21 default): any staff.manage
+// Deactivation is narrower (the owner's chosen default): any staff.manage
 // holder may switch off an ordinary member, an Administrator needs an admin,
 // and the owner tier needs an owner. Turning someone back on is a sign-in
 // change and takes the full rule.

@@ -2,13 +2,13 @@
 //
 // PLACEHOLDER TEST -- Grade: B- (source-text tripwire)
 //
-// 2026-05-13: source-text tripwire for the sister rule to CLAUDE.md
-// rule 33. Whereas rule 33 governs `lineItemStatus` (cancelled lines
+// Source-text tripwire for the sister rule to CLAUDE.md rule 33
+// (rule 47). Whereas rule 33 governs `lineItemStatus` (cancelled lines
 // must be excluded from sums), THIS rule governs `SalesOrder.status`
 // (RETURNED orders must be INCLUDED in customer-revenue sums so the
 // negative netPrice rows net out rewrite chains and refunds).
 //
-// User-reported origin (2026-05-13): the Mailchimp Campaign Impact
+// User-reported origin: the Mailchimp Campaign Impact
 // report overstated one customer's attributed spend by a material
 // amount. The gap was an accounting return that the WHERE clause
 // silently dropped via `status: { in: ["ORDER", "FULFILLED"] }` (no

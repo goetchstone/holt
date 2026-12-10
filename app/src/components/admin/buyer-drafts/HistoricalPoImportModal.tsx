@@ -1,8 +1,8 @@
 // /app/src/components/admin/buyer-drafts/HistoricalPoImportModal.tsx
 //
-// Slice 6.13 (2026-05-22) — Modal for importing an existing real
-// PurchaseOrder into a BuyerDraftBuy so Slice 6 performance reports
-// can run against historical buys.
+// Modal for importing an existing real PurchaseOrder into a
+// BuyerDraftBuy so the buy performance report can run against
+// historical buys (docs/domains/buyer-drafts.md "Historical PO import").
 //
 // UX: search by PON / vendor / date range → list of matches with
 // "already imported" flag → click row → confirm prompt → POST to the

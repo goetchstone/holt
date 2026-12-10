@@ -45,8 +45,7 @@ export const VALID_SOURCES: readonly BuyerDraftSource[] = [
   "CONFIGURATOR",
   // Home Accessory Order Import tool (pages/api/tools/home-accessory-order,
   // app/(dashboard)/app/tools/home-accessory-order) — stamped on every item
-  // it creates so they're visually distinguishable from MANUAL drafts.
-  // Added via migration 20260722_home_accessory_order_source. (Note:
+  // it creates so they're visually distinguishable from MANUAL drafts. (Note:
   // HISTORICAL_PO_IMPORT, the other enum value not listed here, is
   // deliberately excluded from this whitelist — that source is set via a
   // direct unchecked Prisma create in lib/historicalPoImport.ts, not through
@@ -142,15 +141,15 @@ export function optionalDate(value: unknown): Date | null {
 /**
  * Coerce a "ship month" input to a first-of-month UTC Date. Accepts:
  *  - YYYY-MM string (canonical, what `<input type="month">` emits)
- *  - MM-YYYY string (legacy iPad-Safari shape, see 2026-05-13 failure log)
+ *  - MM-YYYY string (an iPad Safari shape seen in real data)
  *  - Date object (already-Date, pass through after validation)
  *  - ISO datetime string (e.g. "2026-03-01T00:00:00.000Z" from a
  *    round-trip through the API)
  *  - null / "" / undefined → null
  *
  * This is the WRITE-boundary coercion for `BuyerDraftPurchaseOrder.
- * expectedShipMonth`. The column is `DateTime?` since 2026-05-13;
- * normalizing all input shapes here keeps the storage canonical
+ * expectedShipMonth`, a `DateTime?` column; normalizing all input
+ * shapes here keeps the storage canonical
  * regardless of which client surface produced it.
  */
 export function coerceShipMonthInput(value: unknown): Date | null {
@@ -165,7 +164,7 @@ export function coerceShipMonthInput(value: unknown): Date | null {
   if (yyyyMm) {
     return new Date(Date.UTC(Number(yyyyMm[1]), Number(yyyyMm[2]) - 1, 1));
   }
-  // MM-YYYY (legacy / iPad-Safari quirk; see 2026-05-13 failure log)
+  // MM-YYYY (an iPad Safari shape seen in real data)
   const mmYyyy = /^(0[1-9]|1[0-2])-(\d{4})$/.exec(trimmed);
   if (mmYyyy) {
     return new Date(Date.UTC(Number(mmYyyy[2]), Number(mmYyyy[1]) - 1, 1));
@@ -248,7 +247,7 @@ export interface BuyerDraftItemCreateBody {
   barcode?: unknown;
   source?: unknown;
   notes?: unknown;
-  // Configurator-style structured fields (slice 4a, 2026-05-09)
+  // Configurator-style structured fields
   grade?: unknown;
   fabric?: unknown;
   finish?: unknown;
@@ -256,15 +255,15 @@ export interface BuyerDraftItemCreateBody {
   options?: unknown;
   vignette?: unknown;
   // Upholstery vs Case Goods template selector + the additional fields
-  // each template surfaces (slice 4-lite-v2, 2026-05-09).
+  // each template surfaces.
   itemType?: unknown;
   cushions?: unknown;
   tossPillows?: unknown;
   hardware?: unknown;
   hardwareFinish?: unknown;
-  // Slice 6.1 (2026-05-12) — barcode-lookup creates a draft FROM an
-  // existing Product; link both records at create time so reports and
-  // the display fallback can see the connection immediately.
+  // Barcode-lookup creates a draft FROM an existing Product; link both
+  // records at create time so reports and the display fallback can see
+  // the connection immediately.
   fulfilledProductId?: unknown;
   fulfilledAt?: unknown;
 }
@@ -273,7 +272,7 @@ export interface BuyerDraftItemCreateBody {
 //
 // Industry-standard upholstery cleaning codes. The wizard surfaces these
 // as a dropdown but allows free text override (some vendors use vendor-
-// specific codes like "ALW" or "K"). Per buyer feedback 2026-05-09:
+// specific codes like "ALW" or "K"). Per buyer feedback:
 // "I just don't know them — can we populate a dropdown based on the
 // common codes?"
 export const CLEANING_CODE_PRESETS: ReadonlyArray<{ code: string; label: string }> = [
@@ -303,7 +302,7 @@ export interface AssembleDescriptionInput {
    * Selects the description template (UPHOLSTERY / CASE_GOODS / OTHER).
    * OTHER and undefined fall through to the legacy comma-joined order
    * (Fabric / Grade / Finish / Cleaning Code / Options + Dimensions) for
-   * backwards-compat with drafts created before slice 4-lite-v2.
+   * backwards-compat with drafts created before item types existed.
    */
   itemType?: BuyerDraftItemType | null;
   // Upholstery-specific
@@ -333,7 +332,7 @@ export function assembleDescription(parts: AssembleDescriptionInput): string {
 /**
  * Same content as `assembleDescription` but joined with newlines so each
  * field appears on its own line in the POS's product-card display. Used
- * by the items CSV export per buyer feedback 2026-05-09: *"we need the
+ * by the items CSV export per buyer feedback: *"we need the
  * descriptions to output the same and have the carriage returns in the
  * exports for imports."* The DB-stored description stays comma-joined to
  * mirror the existing configurator's output convention; only the export
@@ -357,7 +356,7 @@ function assembleDescriptionSegments(parts: AssembleDescriptionInput): string[] 
 const trimStr = (v: string | null | undefined): string => (typeof v === "string" ? v.trim() : "");
 
 /**
- * Buyer's spec 2026-05-09:
+ * Buyer's spec:
  *   Upholstery:
  *   Fabric: …
  *   Grade: …
@@ -374,7 +373,7 @@ function upholsterySegments(parts: AssembleDescriptionInput): string[] {
     const v = trimStr(value);
     if (v) out.push(`${label}: ${v}`);
   };
-  // Per buyer feedback 2026-05-09: don't emit the "Upholstery" header —
+  // Per buyer feedback: don't emit the "Upholstery" header —
   // the field labels alone are enough; the header is redundant in
   // the POS's product card.
   push("Fabric", parts.fabric);
@@ -390,7 +389,7 @@ function upholsterySegments(parts: AssembleDescriptionInput): string[] {
 }
 
 /**
- * Buyer's spec 2026-05-09:
+ * Buyer's spec:
  *   Case Goods:
  *   Wood Species: …
  *   Finish: …
@@ -404,7 +403,7 @@ function caseGoodsSegments(parts: AssembleDescriptionInput): string[] {
     const v = trimStr(value);
     if (v) out.push(`${label}: ${v}`);
   };
-  // Per buyer feedback 2026-05-09: don't emit the "Case Goods" header —
+  // Per buyer feedback: don't emit the "Case Goods" header —
   // the field labels alone are enough.
   push("Wood Species", parts.grade); // grade column carries the species value for case goods
   push("Finish", parts.finish);
@@ -417,8 +416,8 @@ function caseGoodsSegments(parts: AssembleDescriptionInput): string[] {
 }
 
 /**
- * Legacy / OTHER: emit the same fields as before slice 4-lite-v2 so
- * existing drafts (where itemType=OTHER by default) render unchanged.
+ * Legacy / OTHER: emit the same fields drafts had before item types
+ * existed, so drafts with itemType=OTHER (the default) render unchanged.
  */
 function otherSegments(parts: AssembleDescriptionInput): string[] {
   const out: string[] = [];
@@ -511,7 +510,7 @@ export function buildItemCreateData(
     tossPillows: optionalString(body.tossPillows),
     hardware: optionalString(body.hardware),
     hardwareFinish: optionalString(body.hardwareFinish),
-    // Slice 6.1 — set the catalog link at create time when present
+    // Set the catalog link at create time when present
     // (barcode-lookup flow). Both fields go together: a link without a
     // timestamp is unfindable; a timestamp without a link is meaningless.
     fulfilledProductId: optionalInt(body.fulfilledProductId),
@@ -572,7 +571,7 @@ function applyItemCoreTextPatches(
   if ("notes" in body) data.notes = optionalString(body.notes);
 }
 
-/** Configurator-style structured fields (slice 4a + 4-lite-v2) + vignette. */
+/** Configurator-style structured fields + vignette. */
 function applyItemConfiguratorTextPatches(
   body: BuyerDraftItemUpdateBody,
   data: Prisma.BuyerDraftItemUpdateInput,
@@ -583,7 +582,7 @@ function applyItemConfiguratorTextPatches(
   if ("cleaningCode" in body) data.cleaningCode = optionalString(body.cleaningCode);
   if ("options" in body) data.options = optionalString(body.options);
   if ("vignette" in body) data.vignette = optionalString(body.vignette);
-  // Slice 4-lite-v2: upholstery + case-goods template fields
+  // Upholstery + case-goods template fields
   if ("cushions" in body) data.cushions = optionalString(body.cushions);
   if ("tossPillows" in body) data.tossPillows = optionalString(body.tossPillows);
   if ("hardware" in body) data.hardware = optionalString(body.hardware);
@@ -726,7 +725,7 @@ export function buildPoUpdateData(
   return data;
 }
 
-// ─── BuyerDraftBuy CRUD payloads (slice 4-buys, 2026-05-09) ────────────
+// ─── BuyerDraftBuy CRUD payloads ──────────────────────────────────────
 
 export interface BuyerDraftBuyCreateBody {
   name?: unknown;

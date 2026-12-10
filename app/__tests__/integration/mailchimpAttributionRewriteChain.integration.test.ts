@@ -1,6 +1,6 @@
 // /app/__tests__/integration/mailchimpAttributionRewriteChain.integration.test.ts
 //
-// 2026-05-13 — B-grade integration coverage for the Mailchimp Campaign
+// B-grade integration coverage for the Mailchimp Campaign
 // Impact report's attribution query against a real Postgres database.
 // This test exists because of a user-reported regression:
 //

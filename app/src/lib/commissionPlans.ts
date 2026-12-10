@@ -201,10 +201,10 @@ function validateTierBrackets(t: TierInput, i: number, tiers: TierInput[]): stri
 }
 
 /**
- * Keep the plan's single auto-managed CommissionPlanRule (the Stage 1 rule
- * engine's "MIGRATING each existing CommissionPlanTier set into an
- * equivalent single rule" story, generalized to ONGOING edits too — not
- * just the one-time migration) in sync with its CommissionPlanTier rows.
+ * Keep the plan's single auto-managed CommissionPlanRule in sync with its
+ * CommissionPlanTier rows: the rule engine's migration of each tier set
+ * into one equivalent rule (docs/domains/commission.md, "Rule model"),
+ * applied to ONGOING edits too — not just the one-time migration.
  * Called at the end of both `replacePlanTiers` and `createPlan`'s
  * transactions, right after they write CommissionPlanTier.
  *
@@ -217,8 +217,8 @@ function validateTierBrackets(t: TierInput, i: number, tiers: TierInput[]): stri
  * tiers looked like AT MIGRATION TIME: the SUPER_ADMIN could keep editing
  * tiers in the existing commission-tiers UI, see the change reflected
  * there, and have it silently NEVER affect an actual commission run again
- * — the exact kind of "same inputs, same commission" break Stage 1
- * promises not to introduce.
+ * — the exact kind of "same inputs, same commission" break the rule
+ * engine promises not to introduce.
  *
  * Finds-or-creates by LABEL (`LEGACY_MIRROR_RULE_LABEL`) so the rule's `id`
  * — and therefore its `ruleKey` (`id:<n>`) — stays STABLE across edits.

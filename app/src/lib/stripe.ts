@@ -29,8 +29,8 @@ export async function getStripe(): Promise<Stripe> {
     // PaymentIntents create/retrieve/cancel, Charges retrieve, Refunds,
     // Balance, Terminal locations and readers with its present-card test
     // helper, and three webhook events: the two checkout ones and
-    // payment_intent.succeeded) before bumping. 2026-08-26.dahlia: every change additive
-    // (docs.stripe.com/changelog, read 2026-09-12).
+    // payment_intent.succeeded) before bumping. The pinned 2026-08-26.dahlia
+    // was read this way: every change additive (docs.stripe.com/changelog).
     _stripe = { key, client: new Stripe(key, { apiVersion: "2026-08-26.dahlia" }) };
   }
   return _stripe.client;

@@ -1,7 +1,8 @@
 // /app/__tests__/integration/historicalPoImport.integration.test.ts
 //
-// Slice 6.13 (2026-05-22) — Real-DB integration test for the historical
-// PurchaseOrder → BuyerDraftPurchaseOrder + BuyerDraftItem import.
+// Real-DB integration test for the historical PurchaseOrder →
+// BuyerDraftPurchaseOrder + BuyerDraftItem import
+// (docs/domains/buyer-drafts.md, "Historical PO import").
 //
 // Mirrors the buyerDraftAutoLink.integration.test.ts shape (per the
 // buyer-drafts runbook): create fixtures via Prisma, run the helper +
@@ -137,8 +138,8 @@ describe("historicalPoImport — real DB", () => {
       data: built.draftItems.map((item) => ({ ...item, draftPoId: createdDraftPo.id })),
     });
 
-    // Also create the join row (Slice 6.14 — handler does this in
-    // the same transaction; the test follows the handler shape).
+    // Also create the join row (the handler does this in the same
+    // transaction; the test follows the handler shape).
     await prisma.buyerDraftPoRealPoLink.create({
       data: {
         draftPoId: createdDraftPo.id,

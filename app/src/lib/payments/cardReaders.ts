@@ -5,7 +5,8 @@
 // keeps the processor's reference to the reader and nothing about any card.
 // Taking a payment on one is lib/payments/cardReaderPayments.ts.
 //
-// NOT YET RUN AGAINST STRIPE OR A READER (docs/domains/pos.md, "Card readers").
+// Before relying on this with a real reader, check what has been run against
+// Stripe and on which readers: docs/domains/pos.md, "Card readers" (GAP-03).
 
 import type { CardReader } from "@prisma/client";
 import { ApiError } from "@/lib/apiResponse";

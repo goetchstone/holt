@@ -1,10 +1,8 @@
 // /app/src/lib/pos/registerLookupShared.ts
 //
 // The register's lookup (RegisterLookup.tsx): finding a sale already written,
-// and checking a gift card, without leaving the register. The cashier could do
-// neither from it: a sale was found in the orders list and a card's balance
-// only while paying with it. Owner, 2026-11-28: "I should also be able to look
-// up sales from the pos", and gift cards with them.
+// and checking a gift card's balance, without leaving the register for the
+// orders list or a card payment.
 //
 // The parts the screen and its test share. Client-safe.
 

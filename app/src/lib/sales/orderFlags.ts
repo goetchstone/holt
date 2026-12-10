@@ -1,6 +1,6 @@
 // /app/src/lib/sales/orderFlags.ts
 //
-// GAP-07: flags on an order (owner, 2026-11-03: the store's own).
+// GAP-07: flags on an order (owner decision, DECISIONS 35: the store's own).
 //
 //   OrderFlag       the store's list, set up in Setup > Order flags -- no
 //                   fixed set ships ("Call before delivery", "Fragile", "VIP"

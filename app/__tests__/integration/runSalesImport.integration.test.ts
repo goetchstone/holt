@@ -1,62 +1,58 @@
 // /app/__tests__/integration/runSalesImport.integration.test.ts
 //
-// PHASE 0.6.3 — real-DB integration tests for runSalesImport. The
-// sales runner has been the source of multiple production incidents
-// this year. Pure-helper tests catch some bug shapes; runner-level
-// mocks couldn't catch the incidents because they happened at the
-// SQL/Prisma boundary.
+// Real-DB integration tests for runSalesImport. The sales runner has
+// been the source of multiple production incidents. Pure-helper tests
+// catch some bug shapes; runner-level mocks couldn't catch the
+// incidents because they happened at the SQL/Prisma boundary.
 //
 // Scenarios (each maps to a real prod incident or a regression
-// guard for a recent fix):
+// guard for a fix):
 //
-//   1. PR #209 rewrite-freeze (2026-05-05): when a base order has a
+//   1. PR #209 rewrite-freeze: when a base order has a
 //      sibling rewrite (`<orderno> - A`), orphan-cleanup is SKIPPED.
 //      Otherwise re-imports with shrunk CSVs silently dropped lines
 //      that legitimately stayed on the base.
 //
-//   2. PR #201 reactivation (2026-05-02): when a CSV provides a
+//   2. PR #201 reactivation: when a CSV provides a
 //      lineNumber that's currently CANCELLED with NULL cancelReason
 //      (= orphan-cancelled, not user-cancelled), the line is
 //      reactivated to ACTIVE. User-cancelled lines (cancelReason
 //      set) stay CANCELLED.
 //
-//   3. PR #210 isUntrustedMergeEmail (2026-05-05): when an incoming
+//   3. PR #210 isUntrustedMergeEmail: when an incoming
 //      CSV row has a company-domain email (COMPANY_EMAIL_DOMAIN),
 //      findOrCreateCustomer does NOT merge into an existing customer
 //      that happens to have the same staff email. Stores NULL email
 //      on creation.
 //
-//   4. PR #216 name+email match tightening (2026-05-06): even with
+//   4. PR #216 name+email match tightening: even with
 //      a non-staff email, the email match requires the customer
 //      name to also match. Email-only matches with a different
 //      name fall through to the by-name lookup.
 //
 //   5. Same-day-rewrite base/rewrite/return triple (docs/domains/
-//      import-pipeline.md "Follow-up (not yet shipped)"): a real-DB
-//      exercise of the full base + same-day rewrite + accounting-
-//      return chain through runSalesImport end-to-end (grouping,
-//      upsert, orphan-freeze, AND the post-import
+//      import-pipeline.md "Same-day rewrites — the dropped-line edge
+//      case", which holds the incident history): a real-DB exercise
+//      of the full base + same-day rewrite + accounting-return chain
+//      through runSalesImport end-to-end (grouping, upsert,
+//      orphan-freeze, AND the post-import
 //      cancelSameDayRewriteDroppedLines sweep that calls
 //      findDroppedBaseLineIds). This is the highest-consequence path
 //      in the importer — it's what the POS parallel-run drift
-//      checker's trustworthiness rests on — and until now only the
-//      pure helper (`__tests__/sameDayRewriteCleanup.test.ts`) and
-//      source-text tripwires (`__tests__/legacyPosImportRunners.
-//      regression.test.ts`) exercised this logic; neither goes
-//      through Prisma/Postgres. See "Same-day rewrites — the
-//      dropped-line edge case" in the domain doc for the full
-//      incident history (May 2026: a same-day-rewrite revenue delta,
-//      an over-cancellation, and a return-lookup bug).
+//      checker's trustworthiness rests on — and the pure helper
+//      (`__tests__/sameDayRewriteCleanup.test.ts`) and source-text
+//      tripwires (`__tests__/legacyPosImportRunners.
+//      regression.test.ts`) never go through Prisma/Postgres.
 //
-//      Writing this real-DB exercise surfaced a NEW bug, since fixed:
-//      `cleanupOneRewriteChain` cancelled dropped base lines without a
-//      `cancelReason`, so the PR #201 reactivation guard couldn't tell
-//      a same-day-rewrite drop apart from a genuine orphan-cancel — a
+//      The real-DB exercise catches a gap the helpers miss: if
+//      `cleanupOneRewriteChain` cancels dropped base lines without a
+//      `cancelReason`, the PR #201 reactivation guard can't tell a
+//      same-day-rewrite drop apart from a genuine orphan-cancel, and a
 //      base-only re-import (no paired rewrite in the same batch)
-//      silently reactivated the drops. Fixed by stamping
-//      `cancelReason = SAME_DAY_REWRITE_DROP_CANCEL_REASON` (shared.ts)
-//      on the drop. See the "regression: re-importing the base
-//      WITHOUT its paired rewrite..." test below.
+//      silently reactivates the drops. The drop stamps
+//      `cancelReason = SAME_DAY_REWRITE_DROP_CANCEL_REASON` (shared.ts).
+//      See the "regression: re-importing the base WITHOUT its paired
+//      rewrite..." test below.
 
 import { prisma } from "@/lib/prisma";
 import { resetTestDb } from "@/lib/testing/withTestDb";
@@ -706,10 +702,10 @@ describe("runSalesImport — real-DB scenarios", () => {
 
   // ─── Same-day rewrite: base + rewrite + return prefix triple ────────
   //
-  // docs/domains/import-pipeline.md "Follow-up (not yet shipped)":
-  // "real-DB integration test exercising runSalesImport against a
-  // fixture CSV of the base + rewrite + the return prefix triple,
-  // asserting the cancellations match the helper's output."
+  // docs/domains/import-pipeline.md "Same-day rewrites — the dropped-line
+  // edge case": runSalesImport against a fixture CSV of the base + rewrite
+  // + the return prefix triple, asserting the cancellations match the
+  // helper's output.
   //
   // Fixture shape mirrors the canonical same-day-rewrite case pinned by the
   // pure-helper unit tests (__tests__/sameDayRewriteCleanup.test.ts),
@@ -729,7 +725,7 @@ describe("runSalesImport — real-DB scenarios", () => {
   //   on the rewrite. Lines 4-5 (LOUNGE-A, extra DELIVERY) are
   //   DROPPED — the customer removed them before close-of-business,
   //   the POS's accounting return never covers them (the exact
-  //   post-failure-log 2026-05-12 quirk), and they must end up
+  //   same-day-rewrite quirk in the runbook), and they must end up
   //   CANCELLED so daily-sales reports (which filter lineItemStatus
   //   != CANCELLED) don't double-count them.
   describe("same-day rewrite: base + rewrite + return-prefix triple (docs follow-up)", () => {
@@ -1058,42 +1054,37 @@ describe("runSalesImport — real-DB scenarios", () => {
     });
 
     it("regression: re-importing the base WITHOUT its paired rewrite in the same batch does NOT reactivate previously-dropped same-day-rewrite lines", async () => {
-      // FIXED 2026-07-24. This test originally PINNED a real bug found
-      // while writing this suite (no pre-existing post-failure-log
-      // entry — reported here with reproduction evidence per the
-      // task's instruction to surface real bugs rather than paper over
-      // them). It now guards the fix instead.
+      // Guards a real bug found while writing this suite.
       //
-      // Bug mechanism (pre-fix):
+      // Bug mechanism, without the fix:
       //   1. `cleanupOneRewriteChain` (runners.ts) cancelled dropped
       //      base lines via `updateMany({ data: { lineItemStatus:
       //      "CANCELLED" } })` — it did NOT set `cancelReason`.
-      //   2. The per-row reactivation logic (PR #201, runners.ts ~line
-      //      427) treats ANY cancelled line with a NULL cancelReason as
+      //   2. The per-row reactivation logic (PR #201, runners.ts)
+      //      treats ANY cancelled line with a NULL cancelReason as
       //      "orphan-cancelled" and reactivates it to ACTIVE the moment
       //      the CSV provides that lineNumber again. It cannot tell a
       //      same-day-rewrite drop apart from a genuine orphan.
       //   3. `cancelSameDayRewriteDroppedLines` only re-examines orders
       //      whose orderno is a REWRITE *and is present in the current
       //      import batch* (`importedOrdernos.filter(isRewriteOrder)`,
-      //      runners.ts ~line 737). If a later import re-sends the
-      //      base's rows without also re-sending the rewrite's rows in
-      //      the SAME call, the cleanup sweep never runs for that base
-      //      — so step 2's reactivation was never corrected.
+      //      runners.ts). If a later import re-sends the base's rows
+      //      without also re-sending the rewrite's rows in the SAME
+      //      call, the cleanup sweep never runs for that base — so
+      //      step 2's reactivation is never corrected.
       //
-      // Net effect (pre-fix): a base order that already went through
-      // same-day-rewrite cleanup got its dropped lines silently
+      // Net effect, without the fix: a base order that already went
+      // through same-day-rewrite cleanup gets its dropped lines silently
       // reinstated as ACTIVE — reintroducing the exact double-count bug
-      // the cleanup exists to prevent (post-failure log 2026-05-12) —
-      // with no error, no counter change, and no signal anywhere in the
-      // result. This was plausible in production any time the base
-      // order was re-imported on its own: a manual re-upload of a
-      // single day's corrected file via
+      // the cleanup exists to prevent — with no error, no counter
+      // change, and no signal anywhere in the result. It happens any
+      // time the base order is re-imported on its own: a manual
+      // re-upload of a single day's corrected file via
       // `/admin/import/POS-automation.tsx`, or (per "Rewrite-truncated
       // CSVs" in the domain doc) any path that re-sends the base's
       // original lineNumbers without the rewrite.
       //
-      // Fix: `cleanupOneRewriteChain` now stamps `cancelReason =
+      // Fix: `cleanupOneRewriteChain` stamps `cancelReason =
       // SAME_DAY_REWRITE_DROP_CANCEL_REASON` (shared.ts) on the lines
       // it drops, so step 2's reactivation guard (`!cancelReason`)
       // treats the drop as deliberate — same as a user-cancel — and

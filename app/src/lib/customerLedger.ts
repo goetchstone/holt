@@ -1,6 +1,6 @@
 // /app/src/lib/customerLedger.ts
 //
-// AR ledger helper (Phase 0.5.2). Owns the atomic append + balance
+// AR ledger helper. Owns the atomic append + balance
 // derivation for `CustomerLedgerEntry`. Mirrors the proven
 // `lib/customerCredit.ts` shape — transaction-wrapped insert + parent
 // row update so a partial write can never leave `Customer.openArBalance`
@@ -247,9 +247,10 @@ export function computeRunningBalance(entries: ReadonlyArray<{ amount: number | 
  * truth balance computed independently (typically via
  * `paymentService.computeBalance` summed across all the customer's
  * orders). Used by:
- *   - the daily-recon cron — flag any customer where ledger != source
- *   - the Phase 0.5.7 validation script — assert all 20 hand-picked
- *     customers reconcile before declaring the ledger cutover-ready
+ *   - the AR-drift check (lib/customerArDrift.ts) — flag any customer
+ *     where ledger != source, including its hand-picked cutover-validation
+ *     mode (lib/customerArDriftRunner.ts)
+ *   - the ledger backfill (lib/customerLedgerBackfill.ts)
  *
  * Returns `ok: true` when the two agree to within `LEDGER_TOLERANCE`
  * (half a cent). Returns `ok: false` with the diff and a diagnostic
@@ -332,9 +333,9 @@ export function signForType(type: CustomerLedgerEntryType): 1 | -1 {
  * does NOT apply the micro-balance snap-to-zero (the ledger needs
  * exact values). Used by:
  *
- *   - The backfill job (Phase 0.5.3) to compute a customer's balance
+ *   - The ledger backfill to compute a customer's balance
  *     from raw data and reconcile against the running-sum ledger.
- *   - The daily-recon cron (Phase 0.5.5) to detect drift between the
+ *   - The AR-drift check to detect drift between the
  *     stored `Customer.openArBalance` and what the source data says.
  *
  * Filters mirror `computeBalance`: lineItemStatus='CANCELLED' lines

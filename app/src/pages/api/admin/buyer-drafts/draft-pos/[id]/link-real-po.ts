@@ -1,14 +1,15 @@
 // /app/src/pages/api/admin/buyer-drafts/draft-pos/[id]/link-real-po.ts
 //
-// Slice 6.14 (2026-05-22) — Manually attach a real PurchaseOrder to an
-// existing BuyerDraftPurchaseOrder. Used when:
+// Manually attach a real PurchaseOrder to an existing
+// BuyerDraftPurchaseOrder (docs/domains/buyer-drafts.md "Forward-flow
+// auto-link"). Used when:
 //   - the auto-link sweep didn't find the match (ambiguous candidates,
 //     vendor name typo, etc.)
 //   - the operator wants to add a partial-receive remainder PON to the
 //     same draft PO as the original
 //   - the operator is reconstructing a historical buy and wants to use
 //     the existing forward-flow draft PO structure rather than creating
-//     new draft POs via the Slice 6.13 import modal
+//     new draft POs via the historical-PO import modal
 //
 // POST body: { realPoId: number }
 // Response 201: { draftPoId, realPoId, linkSource: "MANUAL" }

@@ -1,9 +1,9 @@
 // /app/src/pages/api/gift-cards/[id]/replace.ts
 //
-// Retire a card by moving its whole balance to a new card (owner, 2026-11-11: "the only thing I
-// can see doing is issuing a new one using the old one to pay for the new one"). The old card ends
-// at $0, REPLACED and linked to the new one; both keep their history (lib/giftCardLedger.ts).
-// This replaces Void, which made a balance vanish. The two TRANSFER rows are the record: the
+// Retire a card by moving its whole balance to a new card (owner decision, DECISIONS.md #57:
+// "issuing a new one using the old one to pay for the new one"). The old card ends at $0,
+// REPLACED and linked to the new one; both keep their history (lib/giftCardLedger.ts).
+// There is no Void: it would make a balance vanish. The two TRANSFER rows are the record: the
 // audit trail reads gift-card history from GiftCardTransaction (lib/auditCatalog.ts).
 
 import { prisma } from "@/lib/prisma";

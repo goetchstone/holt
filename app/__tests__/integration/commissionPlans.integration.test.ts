@@ -6,7 +6,7 @@
 // engine — previewPayoutsForPeriod / commitPayoutsForPeriod — and pins
 // two contracts:
 //
-//   - FC-restore parity: with NO CommissionPlan rows, a restored
+//   - Older-system restore parity: with NO CommissionPlan rows, a restored
 //     legacy dataset (CommissionTier table only) computes IDENTICALLY
 //     to the pre-plans engine (calculateMarginalCommission over the
 //     legacy tiers).
@@ -79,7 +79,7 @@ async function seedOrderForDesigner(opts: {
 /**
  * The reference DEFAULT_COMMISSION_TIERS sample schedule, in
  * CommissionTier-helper shape — the parity reference for the
- * FC-restore test.
+ * restored-backup compatibility test.
  */
 const LEGACY_STANDARD_TIERS: ReadonlyArray<CommissionTier & { sortOrder: number }> = [
   { label: "Up to $750k", minYtdSales: 0, maxYtdSalesExclusive: 750_000, rate: 0.03, sortOrder: 0 },
@@ -233,7 +233,7 @@ describe("per-designer plan resolution through preview + commit", () => {
 
 describe("FC-restore compatibility (the parity tripwire)", () => {
   it("with NO CommissionPlan rows, the legacy CommissionTier table computes IDENTICALLY to calculateMarginalCommission — planId null, planName Standard", async () => {
-    // A restored FC backup lands tier rows in CommissionTier and has
+    // A backup restored from the older system lands tier rows in CommissionTier and has
     // zero CommissionPlan rows. The engine must price exactly like the
     // pre-plans engine did.
     await seedLegacyTierTable();

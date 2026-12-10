@@ -88,7 +88,7 @@ export async function handleClose(
       const expected = await calculateTillExpected(tillId, tx);
       const variance = round2(parsedActual - expected.expectedCash);
 
-      // Till variance discipline (Phase 0.6, docs/domains/pos.md). Variance is
+      // Till variance discipline (docs/domains/pos.md). Variance is
       // computed HERE (not in reconcile.ts, which only approves an
       // already-computed variance) so the mandatory-note check and the
       // register escalation block both apply at the moment the discrepancy is

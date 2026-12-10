@@ -1,9 +1,10 @@
 // /app/src/pages/api/registers/[id]/unblock.ts
 //
-// Clears a Phase 0.6 till-variance escalation block on a register (see
-// docs/domains/pos.md and src/lib/tillVariance.ts). MANAGER/ADMIN only --
-// the same role tier that's already required to reconcile the till that
-// caused the block in the first place (pages/api/tills/[id]/reconcile.ts).
+// Clears a till-variance escalation block on a register (see
+// docs/domains/pos.md "Variance discipline" and src/lib/tillVariance.ts).
+// Gated on "Adjust till counts" (pos.till.adjust) -- the same key that's
+// already required to reconcile the till that caused the block in the first
+// place (pages/api/tills/[id]/reconcile.ts).
 //
 // Requires a `resolutionNote` explaining what was done about the
 // discrepancy (recount, found the missing drop slip, confirmed genuine

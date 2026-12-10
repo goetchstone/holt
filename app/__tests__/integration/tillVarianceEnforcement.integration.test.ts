@@ -1,7 +1,7 @@
 // /app/__tests__/integration/tillVarianceEnforcement.integration.test.ts
 //
-// Real-DB integration coverage for the Phase 0.6 till variance discipline
-// (docs/domains/pos.md): mandatory note > $5, escalation + register block
+// Real-DB integration coverage for the till variance discipline
+// (docs/domains/pos.md, "Variance discipline"): mandatory note > $5, escalation + register block
 // > $100, and the block/clear cycle at the register-open boundary. The
 // pure threshold math is unit-tested exhaustively in
 // __tests__/tillVariance.test.ts -- this file proves the ROUTE HANDLERS
@@ -13,9 +13,6 @@
 // handleReconcile) with a fake req/res pair -- this bypasses
 // getServerSession/requirePermission (which need real cookies), so permission
 // enforcement itself stays covered by __tests__/permissionDecision.test.ts.
-//
-// Till reconciliation previously had "no real-DB equivalent" per
-// docs/domains/pos.md's test-coverage table.
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { Session } from "next-auth";

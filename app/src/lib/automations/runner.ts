@@ -2,8 +2,7 @@
 //
 // What wakes up and runs (GAP-37). The host's scheduler calls /api/automations/tick
 // every 5 minutes, and that is all it knows: whether anything runs, and when, is the
-// store's setting (owner, 2026-11-06: "Any automation should be something the user can
-// configure").
+// store's setting (owner decision, docs/DECISIONS.md #48).
 //
 // CLAIMING
 //

@@ -40,13 +40,12 @@ export default requirePermission(
     // nav but not cross-site requests.
     //
     // CRITICAL: each attribute must be separated by `; ` (semicolon +
-    // space). Pre-2026-04-30 this code assembled `...SameSite=Lax Max-Age=…`
-    // (no semicolon) which browsers parse as one malformed SameSite value,
-    // causing Max-Age to be ignored — set cookies became session-only and
-    // the clear path silently failed (Max-Age=0 dropped, cookie value reset
-    // to "" but cookie itself persisted, leaving useEffectiveRole stuck).
-    // Build the attribute list as an array and join, so a missed semicolon
-    // can't happen again.
+    // space). Without it, `...SameSite=Lax Max-Age=…` parses as one
+    // malformed SameSite value and Max-Age is ignored — set cookies become
+    // session-only and the clear path silently fails (Max-Age=0 dropped,
+    // cookie value reset to "" but cookie itself persists, leaving
+    // useEffectiveRole stuck). Build the attribute list as an array and
+    // join, so a missed semicolon can't happen.
     const attrs = ["Path=/", "SameSite=Lax"];
     if (process.env.NODE_ENV === "production") attrs.push("Secure");
 

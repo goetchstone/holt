@@ -1,15 +1,16 @@
 // /app/src/pages/api/admin/buyer-drafts/products/lookup-by-barcode.ts
 //
-// Slice 4.5 (2026-05-12) — barcode lookup of existing Products. The
-// BarcodeLookupModal hits this endpoint as the buyer scans / types a
-// UPC; on a hit it builds a draft-item-create body via
-// `lib/buyerDraftFromProduct.ts` and POSTs to the items endpoint.
+// Barcode lookup of existing Products (docs/domains/buyer-drafts.md
+// "Quick add by barcode"). The BarcodeLookupModal hits this endpoint as
+// the buyer scans / types a UPC; on a hit this builds a draft-item-create
+// body via `lib/buyerDraftFromProduct.ts`, which the modal POSTs to the
+// items endpoint.
 //
 // ADMIN-only. GET only.
 //
 // Query:    ?barcode=<upc-string>
-// Response: 200 { product: {...}, draftBody: {...} } on match
-//           404 { error: "Not found" } when no Product owns this UPC
+// Response: 200 { product, draftBody, salesHistory } on match
+//           404 { error } when no Product owns this UPC
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requirePermission } from "@/lib/auth/requireAuth";
@@ -73,7 +74,7 @@ export default requirePermission(
       const product = upc.product;
       const draftBody = buildDraftBodyFromProduct(product as ProductForDraft);
 
-      // Slice 6.12 (2026-05-14) — frame-aware L12M sales history. Helps
+      // Frame-aware L12M sales history. Helps
       // the buyer make an informed qty decision at the scan-and-add
       // moment: "this frame sold 14 units last year" → order 12.
       const salesHistory = await computeFrameSalesHistoryForProduct(product.id, product.vendorId);
@@ -102,7 +103,7 @@ export default requirePermission(
 );
 
 /**
- * Slice 6.12 — pull frame-mate Products for the same SKU stem +
+ * Pull frame-mate Products for the same SKU stem +
  * vendor, then sum their trailing-12-months sales. Returns null when
  * frame inference fails (productNumber missing or stem can't be
  * extracted) so the modal can decide to hide the history badge.

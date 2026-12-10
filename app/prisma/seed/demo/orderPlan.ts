@@ -348,14 +348,14 @@ export const DEPOSIT_SHARE = 0.5;
  *
  * A sale that has gone out is paid in full. Two in three of the orders still
  * waiting for their goods carry a deposit of half, with the rest owed at
- * delivery, which is how a furniture order is usually taken. Until 2026-11-28
- * every order was paid in full the day it was written, so no customer in the
- * demo owed anything: balance aging, statements, the "balance due" columns on
- * the dispatch board and the ledger all had nothing to show, and there was no
- * balance to try "Take payment at the register" on.
+ * delivery, which is how a furniture order is usually taken. With every order
+ * paid in full the day it is written, no customer in the demo owes anything:
+ * balance aging, statements, the "balance due" columns on the dispatch board
+ * and the ledger have nothing to show, and there is no balance to try "Take
+ * payment at the register" on.
  *
- * Decided by the order's place in the plan, not drawn, so every draw after it
- * (and so the rest of the history) is what it was. Card and cash only: a gift
+ * Decided by the order's place in the plan, not drawn, so no draw after it
+ * (and so none of the rest of the history) shifts. Card and cash only: a gift
  * card or store credit is spent against a balance the seed books to the cent.
  * An order with no customer has no account to owe on.
  */

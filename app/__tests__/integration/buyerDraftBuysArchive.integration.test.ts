@@ -1,6 +1,6 @@
 // /app/__tests__/integration/buyerDraftBuysArchive.integration.test.ts
 //
-// 2026-05-13 — B-grade integration coverage for the buys-archive
+// B-grade integration coverage for the buys-archive
 // rollup. Tests against real Prisma to confirm:
 //
 //   1. Only `status = CLOSED` buys appear (active buys hidden).

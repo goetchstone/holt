@@ -197,7 +197,7 @@ function splitIntoPages(text: string): string[] {
 function parsePageChunk(chunk: string): WholesaleRawRow[] {
   const lines = chunk.split("\n").map((l) => l.trimEnd());
 
-  // ── Phase 1: Extract labeled rows ──
+  // ── Step 1: Extract labeled rows ──
   const rowData: Record<string, string[]> = {};
   let numCols = 0;
 
@@ -661,7 +661,7 @@ function parsePageChunk(chunk: string): WholesaleRawRow[] {
     }
   }
 
-  // ── Phase 2: Transpose columns → product records ──
+  // ── Step 2: Transpose columns → product records ──
 
   const styleNumbers = rowData["STYLE NUMBER"] || [];
   if (numCols === 0) numCols = styleNumbers.length;

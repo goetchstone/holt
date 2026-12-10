@@ -3,8 +3,8 @@
 // PO Sell-Thru report — per-line receive-date windowing.
 //
 // The report lets a manager pick multiple real purchase orders and see how
-// much of what those POs delivered has since sold. The owner's requirement
-// (2026-06-03): each PO line item's sell-through clock starts at THAT line's
+// much of what those POs delivered has since sold. The owner's requirement:
+// each PO line item's sell-through clock starts at THAT line's
 // receive date — not one window for the whole report — and runs to today.
 //
 // This module is the novel, pure piece. The heavy sell-through math (frame

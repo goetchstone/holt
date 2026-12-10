@@ -131,8 +131,7 @@ describe("tax rate is resolved, never hardcoded or client-supplied", () => {
     // Tax Summary files an exempt sale under its order's taxExemptReasonId. A
     // route that writes `taxDistrictId: <resolved>.taxDistrictId` and not the
     // reason beside it charges the exempt customer 0% and then reports the sale
-    // as a taxable one in that district. Before 2026-10-29 every native route
-    // did exactly that. Behaviour is pinned per route in
+    // as a taxable one in that district. Behaviour is pinned per route in
     // integration/taxExemption.integration.test.ts; this catches the next one.
     function unrecorded(code: string): string[] {
       const missing: string[] = [];

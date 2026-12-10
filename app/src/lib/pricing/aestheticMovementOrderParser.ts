@@ -1,7 +1,7 @@
 // /app/src/lib/pricing/aestheticMovementOrderParser.ts
 //
 // Server-only parser for Aesthetic Movement order PDFs. Printworks writes
-// orders through this rep (owner 2026-07-17), and the form prints
+// orders through this rep (per the owner), and the form prints
 // "Vendor: <name>", so one parser serves every vendor Aesthetic Movement reps.
 //
 // An item is a stack of lines:

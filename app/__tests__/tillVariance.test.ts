@@ -1,7 +1,7 @@
 // /app/__tests__/tillVariance.test.ts
 //
-// Pure classifier for Phase 0.6 till variance discipline
-// (docs/domains/pos.md). Exhaustive boundary coverage: exactly-at-threshold
+// Pure classifier for the till variance discipline
+// (docs/domains/pos.md, "Variance discipline"). Exhaustive boundary coverage: exactly-at-threshold
 // stays in the LOWER tier ("strictly greater than"), one cent over crosses,
 // and both overage (positive) and shortage (negative) variances of the
 // same magnitude classify identically (CLAUDE.md rule: thresholds apply to

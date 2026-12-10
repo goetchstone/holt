@@ -8,10 +8,10 @@
 // hit. The holt-impersonate cookie is surfaced for the gates.
 //
 // The token's `role` is deliberately NOT surfaced. It is the role at sign-in,
-// stale after a re-role and blind to isActive, and two report decisions once
-// read it from here (the wealth columns and Sales by Salesperson's scope) when
-// every gate re-reads the staff row. Without the field a procedure that reaches
-// for it is a compile error (role-list sweep, 2026-11-21).
+// stale after a re-role and blind to isActive, while every gate re-reads the
+// staff row; a report decision read from it (the wealth columns, Sales by
+// Salesperson's scope) disagrees with the gates. Without the field a procedure
+// that reaches for it is a compile error.
 
 import { getToken } from "next-auth/jwt";
 

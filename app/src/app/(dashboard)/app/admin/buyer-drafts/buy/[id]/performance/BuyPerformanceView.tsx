@@ -37,14 +37,14 @@ interface FrameRow {
   frameKey: string;
   frameLabel: string;
   qtyOrdered: number;
-  /** Phase 6.8 -- total receipts across stock + special variants on this frame. */
+  /** Total receipts across stock + special variants on this frame. */
   qtyReceived: number;
   qtyStockReceived: number;
   qtySpecialReceived: number;
   qtySold: number;
-  /** Phase 6.3 -- stock = sales of the buyer's drafted (linked) products. */
+  /** Stock = sales of the buyer's drafted (linked) products. */
   qtyStockSold: number;
-  /** Phase 6.3 -- special = sales of OTHER variants of the same frame. */
+  /** Special = sales of OTHER variants of the same frame. */
   qtySpecialSold: number;
   totalCost: number;
   revenue: number;
@@ -55,9 +55,9 @@ interface FrameRow {
   specialCostOfSold: number;
   grossProfit: number;
   marginRatio: number;
-  /** Phase 6.11 -- margin from stock sales only. */
+  /** Margin from stock sales only. */
   stockMarginRatio: number;
-  /** Phase 6.11 -- margin from special sales only. */
+  /** Margin from special sales only. */
   specialMarginRatio: number;
   sellThroughRatio: number;
   /** qtyStockSold / qtyOrdered -- drives the status hint. */
@@ -65,7 +65,7 @@ interface FrameRow {
   status: FrameStatus;
   draftCount: number;
   hasAnyLink: boolean;
-  /** 2026-05-13 -- true when any sold line had cost = 0 / null and fell back to
+  /** True when any sold line had cost = 0 / null and fell back to
    *  revenue / 2 (50% margin baseline). UI marks the row's cost/margin cells with
    *  "(est)" so the buyer knows the number is inferred, not measured. */
   hasEstimatedCost: boolean;
@@ -98,7 +98,7 @@ interface PerformanceResponse {
   };
   frames: FrameRow[];
   compareTo: { id: number; name: string; year: number | null; season: string | null } | null;
-  // Slice 6.2 (2026-05-12) -- sales-window context. start=null + source
+  // Sales-window context. start=null + source
   // "fallback-full-history" means no PO has an ETA set yet; UI shows the warning
   // so the buyer knows to set one.
   salesWindow: {
@@ -133,7 +133,7 @@ function fmtPct(ratio: number): string {
   return `${(ratio * 100).toFixed(0)}%`;
 }
 
-// Phase 6.11 -- tooltip explaining the margin split on hover. Shows the breakdown
+// Tooltip explaining the margin split on hover. Shows the breakdown
 // for buyers who want the math, with the cost-fallback note when applicable.
 function marginTitle(f: FrameRow): string {
   const breakdown =
@@ -465,7 +465,7 @@ interface LinkedRealPo {
   totalLines: number;
   matchedQty: number;
   totalQty: number;
-  // Slice 6.14.1 -- line-item detail for click-to-expand.
+  // Line-item detail for click-to-expand.
   lines: LinkedPoLine[];
 }
 
@@ -501,7 +501,6 @@ interface LinkedPosResponse {
 function LinkedRealPosPanel({ buyId }: Readonly<{ buyId: number }>) {
   const [data, setData] = useState<LinkedPosResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  // Slice 6.14.1 -- expand-on-click for line items.
   const [expandedPoIds, setExpandedPoIds] = useState<Set<number>>(new Set());
 
   const toggleExpanded = useCallback((poId: number) => {

@@ -1,6 +1,6 @@
 // /app/__tests__/integration/customerLedger.integration.test.ts
 //
-// Phase 0.5.2 — B-grade integration tests for `appendEntry()`. The pure
+// B-grade integration tests for `appendEntry()`. The pure
 // helpers (`computeRunningBalance`, `validateAgainstSource`, `signForType`)
 // are A-graded in `__tests__/customerLedger.test.ts` — this file owns the
 // DB-touching atomic-append contract:
@@ -256,9 +256,9 @@ describe("customerLedger.appendEntry — atomic append (real DB)", () => {
 
   it("starts a new customer at openArBalance=0 by default", async () => {
     // Migration sets DEFAULT 0 — but the column is nullable to allow
-    // backfill (Phase 0.5.3) to distinguish 'never touched' from
-    // 'genuinely zero'. New customers post-migration should have the
-    // default 0, not NULL.
+    // the ledger backfill (lib/customerLedgerBackfill.ts) to distinguish
+    // 'never touched' from 'genuinely zero'. New customers should have
+    // the default 0, not NULL.
     const customer = await prisma.customer.create({
       data: { firstName: "Fresh", lastName: "Customer" },
     });

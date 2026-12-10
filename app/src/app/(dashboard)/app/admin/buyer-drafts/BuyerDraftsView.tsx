@@ -98,8 +98,9 @@ export function BuyerDraftsView() {
   const [buyModalOpen, setBuyModalOpen] = useState(false);
   const [buyModalEditing, setBuyModalEditing] = useState<EditingBuy | null>(null);
 
-  // Slice 6.13 (2026-05-22) — Historical PO import. Modal state is page-level so
-  // a single instance handles every Buy's "Import historical PO" button.
+  // Historical PO import (docs/domains/buyer-drafts.md "Historical PO import").
+  // Modal state is page-level so a single instance handles every Buy's
+  // "Import historical PO" button.
   const [historicalImportOpen, setHistoricalImportOpen] = useState(false);
   const [historicalImportTarget, setHistoricalImportTarget] = useState<{
     id: number;
@@ -136,7 +137,7 @@ export function BuyerDraftsView() {
     void loadAll();
   }, [loadAll]);
 
-  // 2026-05-13 — pick up ?buyId=N from the archive page's "Items" link so the
+  // Pick up ?buyId=N from the archive page's "Items" link so the
   // buyer lands here pre-filtered to the closed buy whose items they want to
   // inspect. Also widen status to ALL since closed buys hold EXPORTED /
   // FULFILLED items, not DRAFT.
@@ -266,7 +267,7 @@ export function BuyerDraftsView() {
     setPoModalOpen(true);
   };
 
-  // ── Buy actions (slice 4-buys) ──────────────────────────────────────
+  // ── Buy actions ─────────────────────────────────────────────────────
 
   const handleOpenBuyModalForNew = () => {
     setBuyModalEditing(null);

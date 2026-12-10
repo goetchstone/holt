@@ -9,8 +9,8 @@
 //     through the generic product import (lib/genericImportRunner.ts).
 //
 // Every vendor, style and price here is INVENTED (this repo is public, and a
-// real line's costs are its dealers' confidential terms). A web search on
-// 2026-10-29 found no furniture brand by any of the five names. The books
+// real line's costs are its dealers' confidential terms). A web search found
+// no furniture brand by any of the five names. The books
 // live beside this file in pricebooks/. A client's own price book is shown
 // only to that client, in their deployment; it is never committed.
 //

@@ -1,6 +1,7 @@
 // /app/src/lib/imports/runnerRegistry.ts
 //
-// The code-backed escape hatch (Stage 1 item 4). A registered runner owns
+// The code-backed escape hatch (docs/domains/imports-configurable.md, "The
+// code-backed escape hatch"). A registered runner owns
 // row processing for an ImportDefinition -- required when importMode =
 // RECONCILE (validation.ts + the DB CHECK constraint enforce this), optional
 // otherwise -- but still receives the definition's field and value

@@ -1,7 +1,7 @@
 // /app/src/lib/pricing/superCatOrderParser.ts
 //
 // Server-only parser for SuperCatSolutions order PDFs. Dana Whitfield writes
-// orders on this platform (owner 2026-07-17), and "Powered by
+// orders on this platform (per the owner), and "Powered by
 // SuperCatSolutions.com" reps several gift/home brands, so the platform gets
 // one parser and the vendor is read from the document.
 //

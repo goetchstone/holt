@@ -6,9 +6,9 @@
 // next-auth's signOut clears the session cookie, but every API response
 // re-issues that cookie (getServerSession), so a request the screen sent just
 // before -- the Up Board's refresh, the notification poll -- can answer just
-// after and put the session back. Seen 2026-10-31 on GAP-27's automatic
-// sign-out: the screen went to sign-in and the session was still there; on a
-// session without an idle time it would have lasted 30 days. A screen can't
+// after and put the session back. GAP-27's automatic sign-out hit this: the
+// screen went to sign-in and the session was still there; on a session
+// without an idle time it would have lasted 30 days. A screen can't
 // stop its own requests, but the sign-in screen can look once it has replaced
 // that screen: by then the old screen's requests have answered or been
 // abandoned, so a session still there was put back, and it is signed out.

@@ -1,12 +1,12 @@
 // /app/src/lib/historicalPoSiblings.ts
 //
-// Slice 6.13 followup (2026-05-22) — Suggest sibling POs after a
-// historical PO import.
+// Suggest sibling POs after a historical PO import
+// (docs/domains/buyer-drafts.md, "Historical PO import").
 //
-// Use case: the owner described the POS's partial-receive workflow —
-// when a PO partial-receives, the remainder gets cancelled on the
-// original PO and a NEW PO is created for the missing items. the POS
-// ships no parent-link between the original and the remainder. To
+// Use case: the POS's partial-receive workflow — when a PO
+// partial-receives, the remainder gets cancelled on the original PO and
+// a NEW PO is created for the missing items. The POS ships no
+// parent-link between the original and the remainder. To
 // reconstruct a buy from history the buyer has to know BOTH PONs,
 // which is hard if they don't have a written record.
 //

@@ -1,12 +1,10 @@
 // /app/__tests__/integration/balanceAging.integration.test.ts
 //
-// Phase 0.5.8 — VOIDED + FAILED payment filter for the Balance Due
-// Aging report.
+// VOIDED + FAILED payment filter for the Balance Due Aging report.
 //
 // THE BUG (caught by this test pre-fix):
-//   The balance-aging query (now `getBalanceAging` in
-//   `lib/reports/balanceAging.ts`; formerly a Pages API route of the
-//   same name, since removed) queried `payments` with no `where`
+//   The balance-aging query (`getBalanceAging` in
+//   `lib/reports/balanceAging.ts`) queried `payments` with no `where`
 //   clause on `status`. The handler's `splitPayments` helper then
 //   split by `isRefund` only, so a VOIDED card payment counted toward
 //   `totalPaid` exactly the same as a real COMPLETED one — and
@@ -22,18 +20,16 @@
 //   before that file existed. NULL-safe per CLAUDE.md rule 51 (legacy
 //   POS-imported Payment rows have status=NULL and are real payments).
 //
-// 2026-08-05 UPDATE — PENDING joined the excluded list:
-//   A second, unrelated bug shared this file's blast radius: PENDING
-//   used to be treated as PAID everywhere (including here), on the
-//   theory that a PENDING row meant "a checkout is genuinely open."
-//   That let an abandoned or declined hosted checkout permanently zero
-//   a real balance — same failure mode as the VOIDED bug above (money
-//   owed disappears from this exact report), just a different status
-//   value. computeBalance/getBalanceAging now exclude PENDING too; the
-//   double-charge protection PENDING used to provide moved to an
-//   explicit pre-checkout check (paymentService.findActivePendingPayment)
-//   instead of living inside balance math. See the updated test below
-//   ("EXCLUDES PENDING... mirroring computeBalance's PENDING fix").
+// PENDING is excluded too:
+//   Treating a PENDING payment as PAID, on the theory that a PENDING row
+//   means "a checkout is genuinely open", lets an abandoned or declined
+//   hosted checkout permanently zero a real balance — the same failure
+//   as the VOIDED bug above (money owed disappears from this exact
+//   report), just a different status value. Double-charge protection
+//   belongs in an explicit pre-checkout check
+//   (paymentService.findActivePendingPayment), not in balance math. See
+//   the test below ("EXCLUDES PENDING... mirroring computeBalance's
+//   PENDING fix").
 //
 // WHY THIS NEEDS TO BE A REAL-DB TEST (not pure-helper):
 //   The bug is in the Prisma WHERE clause, not the JS reduce. A
@@ -42,23 +38,13 @@
 //   gets filtered. Only a Postgres round-trip proves the where clause
 //   actually excludes VOIDED rows.
 //
-// SIBLINGS (deferred via spawned tasks per CLAUDE.md rule 50, 2026-05-07):
-//   The same bug shape existed in 5 other call sites (customerLedger.ts and
-//   this file have since been brought onto the shared @/lib/paymentBalance
-//   rule; the rest are unaudited as of this writing):
-//     - pages/api/portal/order.ts (customer portal totalPaid)
-//     - pages/api/sales/orders/index.ts (order list aggregation)
-//     - pages/api/service/customer-lookup.ts (service balance)
-//     - lib/journalEntry.ts:455 (paymentWhere — JE generator)
-//   pages/api/sales/orders/[id].ts's OWN totalPaid field (a separately
-//   stored/denormalized column, unrelated to this query) is unaudited too;
-//   OrderDetailView.tsx's CLIENT-SIDE recompute of the same order's total
-//   (a different, worse bug — no status filter at all) was fixed alongside
-//   the PENDING change above.
-//   Each remaining site needs different structural changes (some use
-//   `include: { payments: true }` and need restructuring; the JE site is a
-//   top-level findMany). Tracked per spawned task chips so they don't slip
-//   past the next session.
+// SIBLINGS (CLAUDE.md rule 49):
+//   The same shape — totalling a `payments` relation with no status
+//   filter — fits anywhere money paid is summed: the customer portal, the
+//   order list and order detail, the service lookup, the JE generator, and
+//   any client-side recompute. Each must go through the shared rule in
+//   @/lib/paymentBalance (computeBalance, computeTotalPaid,
+//   countedPaymentWhere), never a filter of its own.
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";

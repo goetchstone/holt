@@ -2,10 +2,10 @@
 //
 // The three legacy role-list gates make one decision (resolveRoleListAccess):
 // requireAuthWithRole (Pages API routes), roleProcedure (tRPC) and requirePage
-// with a roles array (App Router pages). Until 2026-10-01 the last two read the
-// staff row without isActive and turned a missing row into DESIGNER, so a
-// deactivated MANAGER kept the MANAGER/ADMIN reports and pages, and a session
-// with no staff row passed any list containing DESIGNER (REPORT_ROLES).
+// with a roles array (App Router pages). A gate that reads the staff row
+// without isActive, or turns a missing row into DESIGNER, lets a deactivated
+// MANAGER keep the MANAGER/ADMIN reports and pages, and passes a session with
+// no staff row through any list containing DESIGNER (REPORT_ROLES).
 //
 // Every case runs through all three gates against the real database; only the
 // session readers (next-auth, next/headers) and redirect are mocked.

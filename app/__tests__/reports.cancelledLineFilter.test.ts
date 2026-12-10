@@ -13,12 +13,11 @@
 // dollar aggregation. If you add a new report or another consumer of line
 // items for sums, add it to the list below -- that's the whole point.
 //
-// Upgrade target: NONE -- Phase 0.6 plan explicitly keeps this at B-.
-// The bug class is "developer forgets to add the filter," and a source-text
-// scan catches that perfectly. A real-DB equivalent would re-test what
-// Postgres already guarantees (a `not: "CANCELLED"` clause does what it
-// says) without catching anything new. See plan section "Phase 0.6 --
-// Test infrastructure roadmap" for the rationale.
+// Upgrade target: NONE -- this stays at B- on purpose. The bug class is
+// "developer forgets to add the filter," and a source-text scan catches
+// that perfectly. A real-DB equivalent would re-test what Postgres already
+// guarantees (the shared filter does what it says) without catching
+// anything new.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -81,8 +80,8 @@ const SHARED_LINE_ITEM_HELPERS: ReadonlyArray<{
 ];
 
 // The shared filter (lib/salesOrderRevenue.ts COUNTED_LINE_FILTER): cancelled AND
-// replaced lines out. Leaving out only CANCELLED counted a replaced line and its
-// replacement both (2026-11-10), so the old literal no longer passes here. Its item
+// replaced lines out. Leaving out only CANCELLED counts a replaced line and its
+// replacement both, so the old literal no longer passes here. Its item
 // form, `...COUNTED_ITEM_LINE`, carries the same status filter and leaves a gift card
 // line out too; revenue and reports use that one (which form each file may use is
 // checked in countedLineOwedSites.test.ts).
@@ -172,8 +171,8 @@ describe("Reports: CANCELLED line item filter (CLAUDE.md rule 33)", () => {
   });
 
   // The same check outside lib/reports: the dashboard and leads routes total sales lines
-  // too, and the weekly dashboard and a lead's spend counted cancelled and replaced lines
-  // until 2026-11-11 because nothing looked at them.
+  // too, and with nothing looking at them the weekly dashboard and a lead's spend counted
+  // cancelled and replaced lines.
   describe("dashboard and leads routes exclude cancelled and replaced lines", () => {
     for (const dir of ["src/pages/api/dashboard", "src/pages/api/leads"]) {
       const abs = path.join(APP_ROOT, dir);

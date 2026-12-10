@@ -1,10 +1,11 @@
 // /app/src/app/(dashboard)/app/page.tsx
 //
 // Root home ("/") -- the signed-in landing page. App Router port of
-// pages/index.tsx. Every staff member lands here (owner decision Q5,
-// 2026-09-24); what it shows follows the viewer's keys (lib/homeSections.ts),
-// never a role name. The (dashboard) layout supplies the nav chrome, so
-// HomeView renders content only (no MainLayout).
+// pages/index.tsx. Every staff member lands here (owner decision,
+// docs/domains/staff-auth.md "Home page (no role redirect)"); what it shows
+// follows the viewer's keys (lib/homeSections.ts), never a role name. The
+// (dashboard) layout supplies the nav chrome, so HomeView renders content
+// only (no MainLayout).
 
 import { cookies } from "next/headers";
 import { requirePage } from "@/lib/auth/requirePage";

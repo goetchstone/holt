@@ -3,9 +3,9 @@
 // An order's place on its customer's account.
 //
 // What a customer owes on an order goes on their account when a quote becomes
-// an order (owner, 2026-11-13), and follows the order from then on: a line
-// added, changed or cancelled, a delivery fee, the order cancelled or put back
-// to a quote, and the order moved to another customer.
+// an order (owner decision, DECISIONS 63), and follows the order from then on:
+// a line added, changed or cancelled, a delivery fee, the order cancelled or
+// put back to a quote, and the order moved to another customer.
 //
 // One function does all of it, and it never posts "this change". It reads what
 // the order comes to now and what the ledger already holds for it, and posts

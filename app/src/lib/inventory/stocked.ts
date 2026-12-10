@@ -11,7 +11,7 @@
 // a receipt records it and stocks nothing, a return puts nothing back, a count
 // or an import can take it down but not up. Stock it already held when its
 // category was switched off stays on the books, movable and countable, until
-// someone counts it out (owner, 2026-11-02).
+// someone counts it out (owner decision, docs/DECISIONS.md #34).
 
 import type { PrismaTx } from "./ledger";
 

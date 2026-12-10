@@ -1,6 +1,6 @@
 // /app/src/lib/buyerDraftAutoLink.ts
 //
-// Slice 5 — auto-link buyer draft items to real Products via barcode/UPC
+// Auto-link buyer draft items to real Products via barcode/UPC
 // match. Runs as a post-import sweep at the end of `runStockByItemImport`.
 //
 // The buyer-drafts flow:

@@ -1,7 +1,7 @@
 // /app/src/lib/inventory/returnStock.ts
 //
-// What happens to a returned piece (ledger plan phase 8, owner direction
-// 2026-10-16). A return never holds up the customer:
+// What happens to a returned piece (owner direction, docs/DECISIONS.md #19).
+// A return never holds up the customer:
 //
 //   receive    RECEIVED: the piece comes back from the customer into the
 //              store's RETURNS place (lib/inventory/places.ts) -- owned, not for

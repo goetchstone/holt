@@ -28,8 +28,7 @@ const CORE_MODELS = [
   "JournalEntry",
   "StaffMember",
   "InventoryPosition",
-  // Added 2026-08-22 with the axperStoreName -> sourceStoreName rename. This
-  // model is fed by an integration but READ by the product: reports/traffic,
+  // This model is fed by an integration but READ by the product: reports/traffic,
   // trafficSummary and the CSV export all use it directly, and
   // lib/runTrafficImport.ts writes it. That makes it the product's table, and
   // it may not carry one counter vendor's name -- least of all in a unique key.

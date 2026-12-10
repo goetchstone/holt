@@ -1,18 +1,15 @@
 // /app/__tests__/integration/quotesReconcile.integration.test.ts
 //
-// PHASE 0.6.3 — first conversion of a mocked-Prisma placeholder test
-// to a real-DB integration test. This file replaces the orchestration
-// portion of __tests__/legacyPosImportRunners.quotesReconcile.test.ts;
-// the pure-helper buildQuoteLineData tests in that file have no I/O
-// and stay where they are.
+// Real-DB integration tests for the quotes-reconcile orchestration. The
+// pure-helper buildQuoteLineData tests have no I/O and live in
+// __tests__/legacyPosImportRunners.quotesReconcile.test.ts.
 //
-// Why this conversion came first: the underlying code path bit us in
-// the rewrite-cancel rollback. Mocked tests didn't catch
-// the misbehavior because the mocks behaved differently than Postgres
-// did. The same-shape bug class is what Phase 0.6 exists to prevent.
+// Why real DB: this code path bit us in the rewrite-cancel rollback,
+// and mocked tests didn't catch the misbehavior because the mocks
+// behaved differently than Postgres did.
 //
-// What this file covers (matches the original mocked test scenarios
-// PLUS adds two real-DB-only checks the mocks couldn't):
+// What this file covers (the scenarios a mocked test could express,
+// PLUS two real-DB-only checks the mocks couldn't):
 //
 //   1. 0 existing + CSV has 3 → 3 created
 //   2. 3 existing + CSV has 5 → 3 updated + 2 created (growth)
@@ -267,22 +264,21 @@ describe("runQuotesImport — line-item reconciliation (real DB)", () => {
       orderBy: [{ lineNumber: "asc" }, { id: "asc" }],
     });
 
-    // Phase 0.6.3: this test originally documented the
-    // BUGGY behavior — runner left slots 4+5 CANCELLED even when the
-    // re-grow CSV brought them back, so the second CSV's PART-D2/E2
-    // didn't land. A later production incident (a material amount
-    // stranded in one store's Detailed Sales) made this a real-money bug.
+    // The bug this pins: the runner left slots 4+5 CANCELLED even
+    // when the re-grow CSV brought them back, so the second CSV's
+    // PART-D2/E2 didn't land — in production, a material amount
+    // stranded in one store's Detailed Sales.
     //
-    // Fix in `reconcileExistingQuoteOrder` + `runSalesImport`: when
-    // updating an existing line whose lineItemStatus is CANCELLED
-    // with NULL cancelReason (orphan-cancelled, not user-cancelled),
-    // reset to ACTIVE on the same update. User-cancelled lines stay
-    // CANCELLED — that's deliberate intent we don't undo.
+    // `reconcileExistingQuoteOrder` + `runSalesImport`: when updating
+    // an existing line whose lineItemStatus is CANCELLED with NULL
+    // cancelReason (orphan-cancelled, not user-cancelled), reset to
+    // ACTIVE on the same update. User-cancelled lines stay CANCELLED —
+    // that's deliberate intent we don't undo.
     //
-    // Expected outcome after fix: all 5 lines ACTIVE with the
-    // re-grow CSV's parts (PART-A2/B2/C2/D2/E2). Slots 4+5 were
-    // orphan-cancelled in step 1 (cancelReason IS NULL), so step 2
-    // reactivates them with the new CSV data.
+    // Expected: all 5 lines ACTIVE with the re-grow CSV's parts
+    // (PART-A2/B2/C2/D2/E2). Slots 4+5 were orphan-cancelled in step 1
+    // (cancelReason IS NULL), so step 2 reactivates them with the new
+    // CSV data.
     const active = lines.filter((l) => l.lineItemStatus === "ACTIVE");
     expect(active).toHaveLength(5);
     expect(active.map((l) => l.partNo)).toEqual([

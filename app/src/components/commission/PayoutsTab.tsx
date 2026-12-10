@@ -36,20 +36,20 @@ interface BreakdownEntry {
   tierLabel: string;
   /** The rule the slice came from; absent on rows from before the rule engine. */
   ruleLabel?: string;
-  // Stage 1 rule engine: a UNITS-basis tier pays a flat perUnitAmount
-  // instead of a rate, so `rate` is nullable (and a RETROACTIVE tier can
-  // legitimately have neither, when drift dropped the basis below every
-  // tier — see docs/domains/commission.md "Rule model").
+  // A UNITS-basis tier pays a flat perUnitAmount instead of a rate, so
+  // `rate` is nullable (and a RETROACTIVE tier can legitimately have
+  // neither, when drift dropped the basis below every tier — see
+  // docs/domains/commission.md "Rule model").
   rate: number | null;
   perUnitAmount?: number | null;
   sliceAmount: number;
   sliceCommission: number;
 }
 
-// Stage 1 rule engine: tierBreakdown grew a versioned envelope shape for
-// newly-generated payouts (docs/domains/commission.md "Snapshot — old and
-// new shapes"). Pre-existing rows still hold the bare array. Both must
-// render without crashing.
+// tierBreakdown has two shapes, told apart by ruleEngineVersion: a bare
+// array (version 1) and a versioned envelope (version 2, the rule engine;
+// docs/domains/commission.md "Snapshot — old and new shapes"). A locked
+// payout keeps the shape it was written in, so both must render without crashing.
 type TierBreakdownField = BreakdownEntry[] | { schemaVersion: 2; entries: BreakdownEntry[] };
 
 /** Normalize either tierBreakdown shape down to the entry array the table

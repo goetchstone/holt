@@ -28,7 +28,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
         include: { _count: { select: { cases: true } } },
       });
       // Wrapped: Service Settings and the case page both read `.statuses`. A
-      // bare list left both empty (2026-11-01).
+      // bare list leaves both empty.
       return success(res, { statuses });
     } catch (err) {
       return handleError(res, err, "GET /service/settings/statuses");

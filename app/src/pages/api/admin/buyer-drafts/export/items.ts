@@ -63,7 +63,7 @@ export default requirePermission(
       const exportRows: DraftItemForExport[] = rows.map((r) => ({
         partNumber: r.partNumber,
         productName: r.productName,
-        // Per buyer feedback 2026-05-09: the POS import expects multi-line
+        // Per buyer feedback: the POS import expects multi-line
         // descriptions so each field renders on its own line in the product
         // card. Assemble fresh from structured fields when available; fall
         // back to the stored free-text otherwise.
@@ -139,7 +139,7 @@ function stamp(): string {
 }
 
 // Build the description string for the items CSV. If the row has any
-// structured fields (any of the slice 4a / slice 4-lite-v2 fields),
+// structured fields (an itemType other than OTHER, grade, fabric, ...),
 // re-assemble them with newlines per `assembleDescriptionForExport` —
 // the POS's product card displays each field on its own line. If only
 // free-text was entered (no structured fields), pass the stored

@@ -207,7 +207,7 @@ function parseDimensionString(dimStr: string): ParsedDimensions {
 function parsePageChunk(chunk: string): ParsedWholesaleProduct[] {
   const lines = chunk.split("\n").map((l) => l.trimEnd());
 
-  // ── Phase 1: Extract labeled rows ──
+  // ── Step 1: Extract labeled rows ──
   const rowData: Record<string, string[]> = {};
   let numCols = 0;
 
@@ -507,7 +507,7 @@ function parsePageChunk(chunk: string): ParsedWholesaleProduct[] {
     }
   }
 
-  // ── Phase 2: Transpose columns → product records ──
+  // ── Step 2: Transpose columns → product records ──
 
   const styleNumbers = rowData["STYLE NO."] || [];
   const names = rowData["NAME"] || [];

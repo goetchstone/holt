@@ -1,11 +1,11 @@
 // /app/src/lib/reports/salesExplorerPivot.ts
 //
 // Pure, client-safe pivot-tree builder for the Sales Explorer report. Ported
-// from furniture-configurator's lib/salesExplorerPivot.ts (same shape:
+// from the earlier tool's pivot builder (same shape:
 // re-nest a flat `store|dept|cat|vendor` cell map into a drill-down tree
 // along a chosen axis, with Current + Compare totals and variance at every
 // node) but re-typed against holt's own cell contract instead of importing
-// FC's SQL or its detailedSalesCompare.ts helpers, which holt doesn't have.
+// the earlier tool's SQL or its comparison helpers, which holt doesn't have.
 //
 // No I/O here — the three reporting invariants (CLAUDE.md rule 33 cancelled-
 // line exclusion, the nullable-column NULL trap, and netPrice-as-line-total)

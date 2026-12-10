@@ -33,7 +33,7 @@ import {
   applyItemNumericPatches,
   applyItemFlagPatches,
   applyItemEnumPatches,
-  // slice 4a — assemble description from structured fields
+  // assemble description from structured fields
   assembleDescription,
   assembleDescriptionForExport,
   CLEANING_CODE_PRESETS,
@@ -599,7 +599,7 @@ describe("buildItemUpdateData", () => {
   });
 });
 
-// ─── Slice 6.1 (2026-05-12) — fulfilledProductId / fulfilledAt ────────
+// ─── link-at-create — fulfilledProductId / fulfilledAt ────────────────
 //
 // The barcode-lookup create body sets both fields so the catalog link is
 // live the moment the draft lands. Both must be optional (other create
@@ -648,7 +648,7 @@ describe("buildItemCreateData — Slice 6.1 catalog link fields", () => {
   });
 });
 
-// ─── Slice 4a: structured-field create + update ───────────────────────
+// ─── Structured-field create + update ─────────────────────────────────
 
 describe("buildItemCreateData — structured configurator fields", () => {
   const minimal = {
@@ -718,7 +718,7 @@ describe("applyItemTextPatches — structured fields are sparse-patchable", () =
   });
 });
 
-// ─── Slice 4a: assembleDescription ────────────────────────────────────
+// ─── assembleDescription ──────────────────────────────────────────────
 
 describe("assembleDescription", () => {
   it("returns empty string when no fields are set", () => {
@@ -933,7 +933,7 @@ describe("assembleDescription", () => {
   });
 });
 
-// ─── Slice 4a: assembleDescriptionForExport ───────────────────────────
+// ─── assembleDescriptionForExport ─────────────────────────────────────
 
 describe("assembleDescriptionForExport", () => {
   it("joins with newlines instead of commas (the POS import expects multi-line)", () => {
@@ -977,7 +977,7 @@ describe("assembleDescriptionForExport", () => {
   });
 });
 
-// ─── Slice 4a: cleaning-code presets ──────────────────────────────────
+// ─── Cleaning-code presets ────────────────────────────────────────────
 
 describe("CLEANING_CODE_PRESETS", () => {
   it("contains the canonical industry codes", () => {
@@ -1004,7 +1004,7 @@ describe("CLEANING_CODE_PRESETS", () => {
   });
 });
 
-// ─── Slice 4a: vignette + structured fields on create ─────────────────
+// ─── Vignette + structured fields on create ───────────────────────────
 
 describe("buildItemCreateData — vignette + extended structured fields", () => {
   const minimal = { vendorName: "V", partNumber: "P", productName: "T", cost: 1, retail: 1 };
@@ -1068,8 +1068,8 @@ describe("buildPoCreateData", () => {
         vendorId: 1,
         vendorName: "V",
         referenceNumber: "PON12345",
-        // Post-2026-05-13 DateTime promotion: input is YYYY-MM,
-        // coerced to first-of-month UTC Date.
+        // expectedShipMonth is a DateTime column: the YYYY-MM input is
+        // coerced to a first-of-month UTC Date.
         expectedShipMonth: "2026-03",
         expectedDeliveryDate: "2026-03-15T00:00:00Z",
         storeLocationId: 42,

@@ -5,29 +5,16 @@
 // platform -- so every format gets its own registry entry and normalizer;
 // adding a vendor means adding one entry + one normalizer here.
 //
-// Ported from furniture-configurator's apparelOrderVendors.ts (2026-07-18
-// state). ADAPTED for holt: FC's version fed a catalog-matching flow
-// (the POS NEW-vs-UPDATE detection against existing Product rows via
-// POS id / UPC / style-candidate grouping). Holt's Buyer Drafts domain
-// has no such concept -- every parsed row becomes a brand-new DRAFT
-// BuyerDraftItem regardless of whether a similar catalog Product already
-// exists (the buyer curates/links afterward via the existing barcode-lookup
-// or Vendor Style picker flows). So the catalog-matching-only helpers
-// (`pickBestCatalogRows`, `groupStyleCandidates`, `rankColorSuggestions`,
-// `StyleCandidateRow`/`StyleCandidateMatch`, the POS id field) were
-// DROPPED. Everything else -- the format registry, part-number schemes,
-// and the four normalizers -- is ported near-verbatim.
+// No catalog matching: every parsed row becomes a brand-new DRAFT
+// BuyerDraftItem, whether or not a similar catalog Product exists. The
+// buyer curates/links afterward via the barcode-lookup or Vendor Style
+// picker flows, so there are no NEW-vs-UPDATE helpers (POS id / UPC /
+// style-candidate grouping) here.
 //
-// Prefix adaptation: FC resolved the "Other NuOrder printout" formats
-// (Hunter Bell, PISTOLA) part-number prefix from `Vendor.partNumberPrefix`
-// in its DB. Holt's `Vendor` model has no such column (see
-// prisma/schema.prisma `model Vendor` -- id/name/code/pricingModel/...,
-// no partNumberPrefix). Rather than add a schema column for two vendors,
-// the known prefixes (HBEL, PST) are hardcoded directly into the registry
-// below, straight from FC's own code comments (which named the DB values).
-// A brand-new printout vendor without a hardcoded prefix falls back to the
-// unprefixed scheme (style-size), same as FC's fallback when no prefix was
-// configured.
+// Part-number prefixes: the "Other NuOrder printout" formats (Hunter Bell,
+// PISTOLA) carry their prefixes (HBEL, PST) in the registry below, because
+// `model Vendor` has no partNumberPrefix column. A printout vendor without
+// a prefix falls back to the unprefixed scheme (style-size).
 //
 // Client-safe: the parser types are type-only imports (they erase at
 // compile time, so pdf-parse stays server-only), and the CSV path is
@@ -64,7 +51,7 @@ export interface ApparelVendorFormat {
   catalogVendorName?: string;
   /**
    * Part-number prefix for the scheme `PREFIX-STYLE-SIZE-Color Name`.
-   * Ported from FC's verified prefixes.
+   * Carried over from the verified prefixes of the tool this was ported from.
    */
   partNumberPrefix?: string;
   /**
@@ -75,8 +62,7 @@ export interface ApparelVendorFormat {
   normalizeStyleNumber?: (style: string) => string;
   /**
    * A NEW item keys to the vendor's colour CODE rather than the colour NAME.
-   * See FC's apparelOrderVendors.ts for the verification this flag was
-   * pinned against (Rails is code-keyed; everyone else is name-keyed).
+   * Rails is code-keyed; every other vendor here is name-keyed.
    */
   newItemsUseColorCode?: boolean;
   notes: string;
@@ -164,7 +150,7 @@ export const APPAREL_VENDOR_FORMATS: readonly ApparelVendorFormat[] = [
     parser: "nuorder-printout",
     catalogVendorName: "Hunter Bell",
     // Hardcoded (holt has no Vendor.partNumberPrefix column) -- value carried
-    // over verbatim from FC's DB-seeded prefix for Hunter Bell.
+    // over verbatim from the ported tool's seeded prefix for Hunter Bell.
     partNumberPrefix: "HBEL",
     notes: "Hunter Bell NuOrder order printouts (the tabular ORDER_Hunter-Bell_..._PO.pdf).",
   },
@@ -176,7 +162,7 @@ export const APPAREL_VENDOR_FORMATS: readonly ApparelVendorFormat[] = [
     // The document says "PISTOLA Denim (New)" -- the catalog spelling is "Pistola".
     catalogVendorName: "Pistola",
     // Hardcoded (holt has no Vendor.partNumberPrefix column) -- value carried
-    // over verbatim from FC's DB-seeded prefix for Pistola.
+    // over verbatim from the ported tool's seeded prefix for Pistola.
     partNumberPrefix: "PST",
     normalizeStyleNumber: stripStyleHyphens,
     notes:
@@ -405,7 +391,7 @@ export const CSV_COLUMN_ALIASES: Record<string, string[]> = {
 //
 // One row per size-variant -- this is the unit the Buyer Drafts mapping
 // (lib/apparelOrderToBuyerDraft.ts) turns 1:1 into a BuyerDraftItem create
-// body. NOT the same shape as FC's ApparelExportRow: no POS id
+// body. NOT the same shape as the ported tool's export row: no POS id
 // (holt doesn't catalog-match), no `oversell` / `reference` /
 // `excludeFromPo` (those were the POS CSV-export-only concerns; holt's PO
 // export already exists in lib/buyerDraftExport.ts and works off the DB
@@ -453,7 +439,7 @@ function baseRow(): Pick<ApparelOrderRow, "department" | "category" | "barcode">
 //   NuOrder sizeless: bare styleNumber
 //   Z Supply:         `${style}-${colorCode}-${size||"OS"}`
 //   Generic CSV:      [style, color, size].join("-")
-// (mirrors FC's parked local-write importers so a reorder's part number
+// (mirrors the ported tool's importers so a reorder's part number
 // keeps matching what an earlier import created)
 
 export function normalizeNuOrder(

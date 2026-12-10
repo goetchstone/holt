@@ -20,7 +20,8 @@
 // so only one of them posts it. A row still PENDING a day later is settled the
 // same way by the stale sweep before it is closed (closeStaleReaderPayment).
 //
-// NOT YET RUN AGAINST STRIPE OR A READER (docs/domains/pos.md, "Card readers").
+// Before relying on this with a real reader, check what has been run against
+// Stripe and on which readers: docs/domains/pos.md, "Card readers" (GAP-03).
 
 import type { Payment } from "@prisma/client";
 import { ApiError } from "@/lib/apiResponse";

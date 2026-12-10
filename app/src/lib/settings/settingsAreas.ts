@@ -2,11 +2,9 @@
 //
 // Every area of Admin › Settings, in the order the settings menu shows them.
 //
-// Settings used to be one long page that saved everything at once. Owner,
-// 2026-12-01: "some of these should be their own navigation ... I think this is
-// just a jumble ... we need to tighten it all up and ensure it is logical", and
-// "I can't even set the thing up the way it is". So each area is a page of its
-// own, with its own Save, reached from one menu.
+// Each area is a page of its own, with its own Save, reached from one menu
+// (owner decision): one long page that saves everything at once is, in the
+// owner's words, "just a jumble".
 //
 // This list is the one home of that structure (CLAUDE.md rule 37): the menu,
 // the settings home page, the route that serves an area, and the test that

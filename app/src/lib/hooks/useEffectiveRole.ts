@@ -16,10 +16,9 @@ const COOKIE_NAME = "holt-impersonate";
 // a bit clearer to read.
 // Returns null for "no cookie" AND for "cookie present but empty value."
 // The empty case happens after an attempted clear: if the Set-Cookie
-// response is malformed (the missing-semicolon-before-Max-Age bug fixed
-// 2026-04-30), the browser resets the value to "" but doesn't drop the
-// cookie. Without this guard, isImpersonating stayed true and the user
-// got stuck.
+// response is malformed (e.g. a missing semicolon before Max-Age), the
+// browser resets the value to "" but doesn't drop the cookie. Without this
+// guard, isImpersonating stays true and the user is stuck.
 function getCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
   for (const part of document.cookie.split(";")) {
@@ -52,7 +51,7 @@ export function useEffectiveRole(): {
   // from the session's keys, which are the REAL role's. A rule of its own here
   // would let the banner and the menu claim a View as the server ignores, or
   // hide one it applies. (A role-name copy of the rule once lost the Owner the
-  // feature, 2026-05-19: it matched only "ADMIN".)
+  // feature: it matched only "ADMIN".)
   const held = resolveViewerPermissions(session, null);
   const canImpersonate = mayImpersonate((key) => held.includes(key));
   const isImpersonating = canImpersonate && impersonatedRole !== null;

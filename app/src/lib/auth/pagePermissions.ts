@@ -30,8 +30,9 @@ export interface PageAccess {
   /** Required when `permission` is null. */
   reason?: string;
   /**
-   * The role array this page gates on today, when adopting `permission` would
-   * widen access. Present means NOT YET APPLIED -- awaiting a decision.
+   * The role array this page gates on, when adopting `permission` would widen
+   * access. Present means the permission is not applied: the page keeps this
+   * role array until someone decides to widen it.
    */
   widensFrom?: string;
 }

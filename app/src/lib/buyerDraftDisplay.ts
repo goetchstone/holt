@@ -1,11 +1,11 @@
 // /app/src/lib/buyerDraftDisplay.ts
 //
-// Slice 6.1 (2026-05-12) — display helpers for buyer-draft items that
-// have been linked (via Slice 5 auto-link or a manual override) to a
-// real Product. The buyer wants to see the catalog data on the draft
-// card so they can verify "this draft now corresponds to THIS catalog
-// item" — works for both production verification AND the historical-
-// testing case where the draft is a re-creation of an existing Product.
+// Display helpers for buyer-draft items that have been linked (via the
+// Stock-by-Item auto-link or a manual override) to a real Product. The
+// buyer wants to see the catalog data on the draft card so they can
+// verify "this draft now corresponds to THIS catalog item" — works for
+// both production verification AND the historical-testing case where
+// the draft is a re-creation of an existing Product.
 //
 // Pure helpers. The fallback rule is the same for every field:
 //   - If the buyer typed a value on the draft → use it (their plan is

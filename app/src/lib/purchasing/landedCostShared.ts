@@ -4,7 +4,7 @@
 // spread onto its price -- as plain arithmetic, shared by the PO screen and the
 // server (lib/purchasing/landedCost.ts). Client-safe: no Prisma here.
 //
-// The owner's decision (2026-10-30, docs/DECISIONS.md 26): each product keeps
+// The owner's decision (docs/DECISIONS.md 26): each product keeps
 // an average landed cost that values stock and is the cost a new sale takes;
 // catalog cost stays the vendor's price, which retail is figured from. How a
 // charge is split across lines is the store's choice (Settings), by value

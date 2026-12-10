@@ -1,6 +1,6 @@
 // /app/src/lib/inventory/importSync.ts
 //
-// The POS stock import as a client of the ledger (plan phase 5).
+// The POS stock import as a client of the ledger (ledger plan phase 5).
 //
 // A stock file states, for each (product, POS location), how many are on hand.
 // Holt owns its stock, so on a live site this is a one-time opening load; the

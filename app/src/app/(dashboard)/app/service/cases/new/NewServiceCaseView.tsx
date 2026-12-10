@@ -83,7 +83,7 @@ export function NewServiceCaseView() {
         ]);
         setTypes(typesRes.data.types || []);
         setPriorities(prioritiesRes.data.priorities || []);
-        // /api/staff answers a bare list; reading `.staff` found nothing (2026-11-01).
+        // /api/staff answers a bare list; reading `.staff` finds nothing.
         setStaff(Array.isArray(staffRes.data) ? staffRes.data : []);
         setLocations(
           (locationsRes.data.locations || []).map((l: { id: number; name: string }) => ({

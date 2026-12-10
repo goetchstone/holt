@@ -1,6 +1,6 @@
 // /app/src/lib/pricing/beatrizBallOrderParser.ts
 //
-// Server-only parser for Beatriz Ball "Sales Order" PDFs (owner 2026-07-17).
+// Server-only parser for Beatriz Ball "Sales Order" PDFs.
 // The vendor's name is a letterhead image, not text, so it is pinned by the
 // registry rather than read from the document; the only text anchor is the
 // "DEPT AT 952426 / ATLANTA, GA" remit block.

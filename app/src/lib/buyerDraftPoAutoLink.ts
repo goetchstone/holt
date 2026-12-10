@@ -1,12 +1,12 @@
 // /app/src/lib/buyerDraftPoAutoLink.ts
 //
-// Slice 6.14 (2026-05-22) — Pure helper that matches newly-imported
-// real PurchaseOrders against existing BuyerDraftPurchaseOrder rows
-// and proposes the auto-link set.
+// Pure helper that matches newly-imported real PurchaseOrders against
+// existing BuyerDraftPurchaseOrder rows and proposes the auto-link set
+// (docs/domains/buyer-drafts.md, "Forward-flow auto-link").
 //
 // Runs as a post-batch sweep inside `runPurchaseOrdersImport` (mirrors
-// the Slice 5 pattern in `lib/buyerDraftAutoLink.ts` which auto-links
-// draft ITEMS to real Products). The handler hydrates inputs from
+// the pattern in `lib/buyerDraftAutoLink.ts` which auto-links draft
+// ITEMS to real Products). The handler hydrates inputs from
 // Prisma; this helper does the deterministic matching + scoring.
 //
 // MATCHING RULES
@@ -24,7 +24,7 @@
 //          directly).
 //   3. Compute item-overlap by partNo (real PO's partNo set vs draft PO's
 //      partNumber set) AND by fulfilledProductId (the draft items' link
-//      to real Products; populated by Slice 5).
+//      to real Products; set by the Stock-by-Item auto-link).
 //   4. The match score = overlap ratio relative to the REAL PO's lines.
 //      High threshold (default 0.6) so noise from products that happen
 //      to share partNos doesn't false-positive.
@@ -39,9 +39,9 @@
 // already-linked real PO. (Avoids attaching the same draft PO to
 // completely-unrelated real POs just because the vendor matches.)
 //
-// Same idempotency shape as Slice 5: re-running on the same inputs
-// produces the same output. The runner uses the unique-constraint at
-// the DB layer as the second line of defense.
+// Same idempotency shape as buyerDraftAutoLink: re-running on the same
+// inputs produces the same output. The runner uses the unique-constraint
+// at the DB layer as the second line of defense.
 
 /** A real PO we're considering for auto-link. */
 export interface RealPoForAutoLink {
@@ -63,7 +63,7 @@ export interface DraftPoForAutoLink {
   status: "DRAFT" | "READY" | "EXPORTED" | "FULFILLED" | "CANCELLED";
   /** Distinct partNumbers on this draft PO's items, lowercased + trimmed. */
   partNumbers: ReadonlyArray<string>;
-  /** Distinct fulfilledProductIds on this draft PO's items (Slice 5 link). */
+  /** Distinct fulfilledProductIds on this draft PO's items (their Product link). */
   fulfilledProductIds: ReadonlyArray<number>;
 }
 

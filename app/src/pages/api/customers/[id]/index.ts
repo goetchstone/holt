@@ -2,9 +2,9 @@
 //
 // One customer. GET (View customers) is the record with its history; PUT (Edit
 // customers) changes contact details and how they heard of the store (GAP-08).
-// The edit form called PUT here from the start, and this route answered only
-// GET, so a customer's name, email or phone could not be changed (found
-// 2026-11-01). Per-method gates follow tenders/index.ts.
+// The edit form saves through PUT here; a route that answers only GET leaves a
+// customer's name, email and phone unchangeable. Per-method gates follow
+// tenders/index.ts.
 
 import { NextApiRequest, NextApiResponse } from "next";
 import type { Session } from "next-auth";

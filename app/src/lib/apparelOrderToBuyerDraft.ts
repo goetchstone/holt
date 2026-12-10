@@ -6,7 +6,7 @@
 // API contract accepts (lib/buyerDraftRequestBody.ts: BuyerDraftPoCreateBody
 // / BuyerDraftItemCreateBody).
 //
-// FC's equivalent built CSV rows for direct
+// The tool this was ported from built CSV rows for direct
 // download into the POS -- holt is its own system of record for buyer
 // drafts, so this tool creates DB rows instead: one BuyerDraftPurchaseOrder
 // per import run, and one BuyerDraftItem per ApparelOrderRow (each row is
