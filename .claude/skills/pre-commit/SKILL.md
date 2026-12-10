@@ -92,7 +92,17 @@ If this commit's message or a runbook update asserts "X is currently Y" —
 confirm it against the source you opened this session, not against what a
 doc said last time someone wrote it.
 
-## 12. Docs Follow Code — Same Commit, Not "Later"
+## 12. Comments Say Why and Point (rule 67)
+
+Read every comment this commit adds or edits as a stranger, or an agent,
+would: as true. Each one states a constraint, an invariant or an incident's
+lesson the code cannot show. None states a count, a "not yet", a date or a
+planning label: point at the test, ratchet, DECISIONS entry or runbook that
+holds the live fact, and check the pointer resolves. A comment a change made
+false is fixed in the same commit. `__tests__/commentDrift.test.ts` catches
+the mechanical shapes; this check is for the rest.
+
+## 13. Docs Follow Code — Same Commit, Not "Later"
 
 If this commit fixes a bug or ships a feature, before you say "done":
 
