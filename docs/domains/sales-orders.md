@@ -697,6 +697,11 @@ midnight at the store. Until GAP-36 this was a hardcoded `America/New_York`.
 
 Pipeline API (`api/sales/pipeline/index.ts`) computes lead score per customer. It sends `wealthTier` only to a holder of See wealth data, and the numeric `leadScore` only to View marketing, both answered by its gate's `also` (server-side enforcement — never leak wealth even if client hides it). The board shows the badge from the response's `wealthVisible`. Every salesperson's pipeline (`canViewAll`: All Staff, one salesperson's board, search across everyone's quotes) is Manage client books (`sales.clients.manage`).
 
+**The customer page's Wealth tab** (See wealth data) shows the same data in full, and removes a
+customer's wealth data at their request or allows it again (`api/customers/[id]/wealth.ts`;
+customer-intelligence.md, "Removing a customer's wealth data"). Once removed, the pipeline shows no
+wealth badge for them.
+
 ## The client book (GAP-36, since 2026-11-05)
 
 What a salesperson keeps on a client, and the screens built on it. The decisions are in

@@ -52,6 +52,11 @@ account is joined to a User, the second when the adapter refuses to join one to 
 signs in as (staff-auth.md, "OAuth sign-in is always a fresh sign-in"). Neither is a route, so neither is in
 the sensitive shapes; the catalog check covers them.
 
+**A customer's wealth data.** `CUSTOMER_WEALTH_REMOVED` and `CUSTOMER_WEALTH_ALLOWED` are recorded by
+`lib/customers/wealthOptOut.ts`, in the transaction that removes the data or allows it again
+(customer-intelligence.md, "Removing a customer's wealth data"). The entry names the customer and holds no
+wealth figures.
+
 ## What it never holds
 
 Passwords, PINs, integration key values or a gift card's barcode, since a barcode spends the card. Settings

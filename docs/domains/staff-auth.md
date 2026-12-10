@@ -1261,6 +1261,9 @@ an allowlist, never a strip-list:
   A vendor's EDI identity (`ediQualifier`, `ediId`, `ediLive`, since 2026-11-28,
   `docs/domains/edi.md`) is exported with its other details: an EDI id is an
   address, like the account number beside it, not a credential.
+  A customer's `wealthOptOutAt` / `wealthOptOutBy` (their request to have
+  wealth data removed, and who recorded it) are exported like the text-consent
+  columns beside them: a record of a request, holding no wealth figures.
 
 Real-DB proof: `__tests__/integration/staffCredentialsStayHome.integration.test.ts`
 and `__tests__/integration/genericExport.integration.test.ts`.
