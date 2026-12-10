@@ -119,3 +119,9 @@ Each came from a specific failure in one working session.
 | # | Origin |
 |---|---|
 | 66 | VAL-04 shipped a specified `AppSettings` + Settings-UI design (Google Drive projects folder / Slides template) as env vars, justified in the PR body as "to avoid another migration". The owner corrected it to the specified design and directed that KISS — retired 2026-08-26 — return as fundamental. Reinstated as principle 11; enforced at `.claude/skills/pre-pr` item 13. |
+
+## Rule 67 — learned 2026-12
+
+| # | Origin |
+|---|---|
+| 67 | An outside review of `schema.prisma` read two comments as fact and both were false: "334 of 335 API routes still gate on the enum" (two did) and DELIVERED "NOT YET IMPLEMENTED" (built). The sweep that followed corrected about seventy more: access gates, dead migration and runbook pointers, wrong defaults. Owner asked for a rule that comments stay short and useful to people and agents alike (ledger 2026-12-10). Under principle 6; enforced by `__tests__/commentDrift.test.ts` and `.claude/skills/pre-commit` item 12. |
