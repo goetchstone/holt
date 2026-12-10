@@ -115,8 +115,9 @@ async function handler(
       }
 
       const itemCost = productInfo ? countUnitValue(productInfo) : 0;
-      locationTotals[locName].expectedQty += snapshot.quantity;
-      locationTotals[locName].expectedCost += snapshot.quantity * itemCost;
+      const qty = toQty(snapshot.quantity);
+      locationTotals[locName].expectedQty = roundQty(locationTotals[locName].expectedQty + qty);
+      locationTotals[locName].expectedCost += qty * itemCost;
     }
 
     // Process physical counts and reconciliations

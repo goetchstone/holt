@@ -39,10 +39,12 @@ export default requirePermission(
         // Look up customer by the POS code
         const link = await prisma.customerExternalId.findUnique({
           where: { externalId: row.customerCode },
-          select: { customerId: true },
+          select: { customerId: true, customer: { select: { wealthOptOutAt: true } } },
         });
 
-        if (!link) {
+        // A customer whose wealth data was removed at their request stays removed
+        // (lib/customers/wealthOptOut.ts).
+        if (!link || link.customer.wealthOptOutAt) {
           skipped++;
           continue;
         }
@@ -92,20 +94,8 @@ export default requirePermission(
             multiPropertyOwner: row.multiPropertyOwner,
             rentalPropertyOwner: row.rentalPropertyOwner,
             smallBusinessOwner: row.smallBusinessOwner,
-            cryptoInterest: row.cryptoInterest,
             philanthropicGiver: row.philanthropicGiver,
-            topPhilanthropicDonor: row.topPhilanthropicDonor,
-            nonprofitBoardMember: row.nonprofitBoardMember,
-            donorAdvisedFunds: row.donorAdvisedFunds,
-            nteeCodes: row.nteeCodes,
-            regionalFocus: row.regionalFocus,
-            foundationAssociation: row.foundationAssociation,
-            foundationOfficer: row.foundationOfficer,
             politicalDonor: row.politicalDonor,
-            topPoliticalDonor: row.topPoliticalDonor,
-            politicalParty: row.politicalParty,
-            hasHouseholdDebt: row.hasHouseholdDebt,
-            primaryPropertyLtv: row.primaryPropertyLtv,
             trustAssociation: row.trustAssociation,
           },
           update: {
@@ -127,20 +117,8 @@ export default requirePermission(
             multiPropertyOwner: row.multiPropertyOwner,
             rentalPropertyOwner: row.rentalPropertyOwner,
             smallBusinessOwner: row.smallBusinessOwner,
-            cryptoInterest: row.cryptoInterest,
             philanthropicGiver: row.philanthropicGiver,
-            topPhilanthropicDonor: row.topPhilanthropicDonor,
-            nonprofitBoardMember: row.nonprofitBoardMember,
-            donorAdvisedFunds: row.donorAdvisedFunds,
-            nteeCodes: row.nteeCodes,
-            regionalFocus: row.regionalFocus,
-            foundationAssociation: row.foundationAssociation,
-            foundationOfficer: row.foundationOfficer,
             politicalDonor: row.politicalDonor,
-            topPoliticalDonor: row.topPoliticalDonor,
-            politicalParty: row.politicalParty,
-            hasHouseholdDebt: row.hasHouseholdDebt,
-            primaryPropertyLtv: row.primaryPropertyLtv,
             trustAssociation: row.trustAssociation,
           },
         });

@@ -13,7 +13,10 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
   if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
 
   try {
+    // A customer whose wealth data was removed at their request is not sent out
+    // for enrichment either (lib/customers/wealthOptOut.ts).
     const customers = await prisma.customer.findMany({
+      where: { wealthOptOutAt: null },
       select: {
         id: true,
         firstName: true,

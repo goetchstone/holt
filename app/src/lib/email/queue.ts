@@ -26,7 +26,7 @@ export interface EnqueueInput {
   html: string;
   templateKey?: string;
   createdBy?: string | null;
-  /** Kept on the queue row, so a retry sends the same files. */
+  /** Kept until the email is SENT, so a retry sends the same files. */
   attachments?: readonly EmailAttachment[];
 }
 
@@ -133,7 +133,7 @@ async function deliverRow(
     return null;
   }
   const state = nextEmailState(row.attempts, result.ok, new Date(), result.error);
-  await prisma.emailQueue.update({
+  const record = prisma.emailQueue.update({
     where: { id: row.id },
     data: {
       status: state.status,
@@ -145,6 +145,13 @@ async function deliverRow(
       scheduledAt: row.scheduledAt,
     },
   });
+  // The files were kept only for a retry, and a sent email is never retried.
+  await (state.status === "SENT"
+    ? prisma.$transaction([
+        record,
+        prisma.emailQueueAttachment.deleteMany({ where: { emailId: row.id } }),
+      ])
+    : record);
   return { status: state.status };
 }
 

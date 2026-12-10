@@ -24,20 +24,8 @@ export interface WindfallParsedRow {
   multiPropertyOwner: boolean;
   rentalPropertyOwner: boolean;
   smallBusinessOwner: boolean;
-  cryptoInterest: boolean;
   philanthropicGiver: boolean;
-  topPhilanthropicDonor: boolean;
-  nonprofitBoardMember: boolean;
-  donorAdvisedFunds: boolean;
-  nteeCodes: string | null;
-  regionalFocus: string | null;
-  foundationAssociation: boolean;
-  foundationOfficer: boolean;
   politicalDonor: boolean;
-  topPoliticalDonor: boolean;
-  politicalParty: string | null;
-  hasHouseholdDebt: boolean;
-  primaryPropertyLtv: number | null;
   trustAssociation: boolean;
 }
 
@@ -110,20 +98,8 @@ export function parseWindfallCustomerRow(row: Record<string, string>): WindfallP
     multiPropertyOwner: parseBool(row["Multi-property Owner"]),
     rentalPropertyOwner: parseBool(row["Rental Property Owner"]),
     smallBusinessOwner: parseBool(row["Small Business Owner"]),
-    cryptoInterest: parseBool(row["Crypto Interest"]),
     philanthropicGiver: parseBool(row["Philanthropic Giver"]),
-    topPhilanthropicDonor: parseBool(row["Top Philanthropic Donor"]),
-    nonprofitBoardMember: parseBool(row["Nonprofit Board Member"]),
-    donorAdvisedFunds: parseBool(row["Donor Advised Funds"]),
-    nteeCodes: str(row["NTEE Codes"]),
-    regionalFocus: str(row["Regional Focus"]),
-    foundationAssociation: parseBool(row["Foundation Association"]),
-    foundationOfficer: parseBool(row["Foundation Officer/Trustee"]),
     politicalDonor: parseBool(row["Political Donor"]),
-    topPoliticalDonor: parseBool(row["Top Political Donor"]),
-    politicalParty: str(row["Political Party"]),
-    hasHouseholdDebt: parseBool(row["Has Household Debt"]),
-    primaryPropertyLtv: parseFloatOrNull(row["Primary Property Loan-to-Value"]),
     trustAssociation: parseBool(row["Trust Association"]),
   };
 }

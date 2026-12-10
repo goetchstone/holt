@@ -39,34 +39,38 @@ import { creditShare } from "@/lib/commissionSplit";
  * data but possible in principle), they get 1x.
  */
 /**
- * Which date puts a sale in a commission period.
+ * Which date puts a sale in a commission period (`CommissionPlan.countsWhen`).
  *
- * WRITTEN   -- the day the order was taken. The designer earned it when they
- *              closed the sale, whatever happens to the delivery afterwards.
- * DELIVERED -- the day the goods reached the customer, which is also the day
- *              the sale is recognised in the accounts.
+ * WRITTEN   -- the day the order was taken.
+ * DELIVERED -- the day the goods reached the customer, also the day the sale is
+ *              recognised in the accounts.
+ * COLLECTED -- has no engine. Refused, never treated as WRITTEN.
  *
- * Both are legitimate and stores genuinely differ, which is why
- * `CommissionPlan.countsWhen` exists. It just never did anything: it was
- * resolved in commissionRules.ts and then dropped, so every plan behaved as
- * WRITTEN no matter what it said. It could not have worked before
- * SalesOrder.deliveredAt existed -- there was no delivery date to window on.
+ * Stores genuinely differ between the first two: a sofa written in March and
+ * delivered in June is March's commission on one and June's on the other.
  */
 export type CommissionBasis = CommissionCountsWhen;
 
 /**
- * The date window and status filter for a basis.
+ * The date window and status filter for a basis. Every commission sum goes
+ * through here, so this is the one place an unsupported basis is refused.
  *
- * On the DELIVERED basis an undelivered order simply has no `deliveredAt`, so
- * it falls out of every period rather than needing a status test -- which is
- * the point: nothing is commissionable until it has gone.
+ * On DELIVERED an undelivered order has no `deliveredAt`, so it falls out of
+ * every period: nothing is commissionable until it has gone.
  */
 export function saleWindowWhere(basis: CommissionBasis, fromDate: Date, toDateExclusive: Date) {
-  const window =
-    basis === "DELIVERED"
-      ? { deliveredAt: { gte: fromDate, lt: toDateExclusive } }
-      : { orderDate: { gte: fromDate, lt: toDateExclusive } };
-  return { ...window, status: { in: [...SALES_REVENUE_STATUSES] } };
+  const range = { gte: fromDate, lt: toDateExclusive };
+  const status = { in: [...SALES_REVENUE_STATUSES] };
+  switch (basis) {
+    case "WRITTEN":
+      return { orderDate: range, status };
+    case "DELIVERED":
+      return { deliveredAt: range, status };
+    default:
+      throw new Error(
+        `A commission plan counts sales ${basis}, which Holt can't count yet. Set the plan to WRITTEN or DELIVERED.`,
+      );
+  }
 }
 
 export async function sumDesignerSales(
@@ -115,8 +119,8 @@ export async function sumDesignerSales(
 }
 
 /**
- * Row-level equivalent of `sumDesignerSales`, feeding the Stage 1 rule
- * engine (lib/commissionRuleEngine.ts). Same matching rules (FK + aliases +
+ * Row-level equivalent of `sumDesignerSales`, feeding the rule engine
+ * (lib/commissionRuleEngine.ts). Same matching rules (FK + aliases +
  * the POS-string OR, the designer's split share, the cancelled-line filter via
  * `buildLineItemWhere`) and the same SALES_REVENUE_STATUSES scope (rule
  * 47) — this function must never diverge from `sumDesignerSales`'s WHERE

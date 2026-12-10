@@ -158,7 +158,7 @@ describe("POST /api/inventory/snapshot/generate (real DB)", () => {
     expect(res2.statusCode).toBe(201);
     const rows = await prisma.inventorySnapshot.findMany();
     expect(rows).toHaveLength(2);
-    expect(rows.reduce((sum, r) => sum + r.quantity, 0)).toBe(13);
+    expect(rows.reduce((sum, r) => sum + toQty(r.quantity), 0)).toBe(13);
   });
 
   it("IMPORT-source rows from a prior POS cutover import are left untouched", async () => {

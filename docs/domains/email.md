@@ -74,10 +74,12 @@ Configurable in **Settings → Integrations** (provider `smtp`, added to
 `subject`, `html`, `templateKey`, `status`, `attempts`, `lastError`,
 `scheduledAt`, `sentAt`. Migration `20260604001731_add_email_queue`.
 
-`EmailQueueAttachment` (since 2026-10-30, migration
-`20261030140000_stock_purchase_orders`): `filename`, `contentType`, `content`
-(bytes), cascade-deleted with its row. The file is kept on the queue so a retry
-after an SMTP failure sends the same bytes.
+`EmailQueueAttachment`: `filename`, `contentType`, `content` (bytes),
+cascade-deleted with its row. Kept while the email is PENDING or FAILED, so a
+retry sends the same bytes, and deleted by `deliverRow` in the same transaction
+that marks the email SENT: a sent email is never retried, and the database is
+not an archive of files. Migration `20261210120000_schema_review` deleted the
+files of emails already sent. Held by `stockPurchaseOrders.integration.test.ts`.
 
 ## Touchpoints (wired)
 

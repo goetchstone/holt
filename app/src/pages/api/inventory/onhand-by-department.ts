@@ -102,8 +102,11 @@ async function handler(
       }
 
       const itemCost = productInfo ? countUnitValue(productInfo) : 0;
-      departmentTotals[deptName].expectedQty += snapshot.quantity;
-      departmentTotals[deptName].expectedCost += snapshot.quantity * itemCost;
+      const qty = toQty(snapshot.quantity);
+      departmentTotals[deptName].expectedQty = roundQty(
+        departmentTotals[deptName].expectedQty + qty,
+      );
+      departmentTotals[deptName].expectedCost += qty * itemCost;
     }
 
     // Process physical counts, but prioritize reconciled data

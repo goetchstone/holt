@@ -157,24 +157,45 @@ The primary signal is `netWorth` (estimate). We bucket it:
 | **AFFLUENT** | $500K–$1M |
 | (null) | Below $500K or unknown |
 
-### Lifestyle / asset signals (20+ booleans)
+### Lifestyle / asset signals
 
-Windfall also flags dozens of life events and assets. We store all of them; only a few feed the lead score today:
+Holt keeps only the signals it reads; the importer drops the rest of Windfall's
+file. Migration `20261210120000_schema_review` dropped twelve columns nothing
+read: political party and top political donor, household debt and loan-to-value,
+crypto interest, and the philanthropy details (top donor, board member,
+donor-advised funds, NTEE codes, regional focus, foundation association and
+officer). To use one, add the column and its parser line back, with its reader.
 
 **Used by lead score (life events):**
 
 - `recentMover`, `recentMortgage`, `recentlyDivorced`, `moneyInMotion`, `liquidityTrigger`
 
-**Stored but not yet feeding the score** (potential future signals):
+**Shown, not scored** (each read by the Wealth tab, Wealth Insights or Opportunities):
 
-- `boatOwner`, `planeOwner`, `multiPropertyOwner`, `rentalPropertyOwner` — asset ownership
-- `philanthropicGiver`, `topPhilanthropicDonor`, `nonprofitBoardMember`, `donorAdvisedFunds` — philanthropy
-- `politicalDonor`, `topPoliticalDonor`, `politicalParty` — political engagement
-- `smallBusinessOwner` — entrepreneurial
-- `cryptoInterest` — investment profile
+- `boatOwner`, `planeOwner`, `multiPropertyOwner`, `rentalPropertyOwner`, `smallBusinessOwner`, `trustAssociation`
+- `philanthropicGiver`, `politicalDonor`
 - `recentDeathInFamily` — sensitive; deliberately not used for lead scoring
 
-All are visible on the customer detail Wealth tab (See wealth data, `customer.wealth`).
+All are behind See wealth data (`customer.wealth`).
+
+### Removing a customer's wealth data
+
+A customer may ask for their wealth data to be removed. On the customer's Wealth
+tab, a holder of See wealth data presses **Remove wealth data**
+(`DELETE /api/customers/[id]/wealth`): the `WindfallEnrichment` row is deleted
+and `Customer.wealthOptOutAt` / `wealthOptOutBy` record the request, with a
+`CUSTOMER_WEALTH_REMOVED` audit entry. Every path that could bring the data back
+honours it (`lib/customers/wealthOptOut.ts`):
+
+- the import (`/api/customers/windfall-import`) skips them;
+- the customer list sent to Windfall (`/api/exports/windfall-customers`) leaves
+  them out;
+- merging duplicates (`merge-duplicates`) passes a duplicate's request to the
+  record kept, which takes its POS codes.
+
+**Allow wealth data again** (`POST` on the same route) clears the request; the
+next import enriches them. Held by
+`__tests__/integration/customerWealthOptOut.integration.test.ts`.
 
 ### Match confidence
 
@@ -288,7 +309,7 @@ Answers the marketing director's real question: **"which campaigns made us money
 - **Window:** 30 days from each customer's **first** engagement with that campaign. Later engagements don't re-anchor the window.
 - **Engagement counted:** `open` or `click` with a matched `customerId`. Unlinked activities (no customer match) are surfaced as a blind-spot footnote on the detail page but not attributed.
 - **Orders counted:** `SalesOrder.status` in (`ORDER`, `FULFILLED`), `orderDate` within the window. Cancelled line items excluded from the revenue sum (CLAUDE.md rule 33).
-- **netPrice invariant** (CLAUDE.md): the attribution engine treats `OrderLineItem.netPrice` as the line total. Do **not** multiply by `orderedQuantity` inside the helper — it would double-count.
+- **netPrice invariant** (`docs/domains/reporting.md`, "The netPrice = Line Total Rule"): the attribution engine treats `OrderLineItem.netPrice` as the line total. Do **not** multiply by `orderedQuantity` inside the helper — it would double-count.
 - **Attribution mode — last-touch (default in production):** each purchase credits exactly one campaign: the most recent engagement that still falls within the 30-day window. Summed revenue across campaigns equals true sales. Pass `mode: "shared"` to get non-exclusive per-campaign credit instead — useful for conversion-rate comparisons but NOT summable.
 - **Brand-new-customer filter (60 days in production):** customers whose `Customer.firstOrderDate` falls within 60 days *before* a campaign's first engagement are dropped from that campaign's attribution. The business's flow: walk-in buys → gets added to the list → sees the next campaign → buys follow-on accessories. Without this filter every "newbie's second purchase" would inflate the next send. The 60-day buffer matches the typical follow-on window for a new furniture customer; tune `EXCLUDE_NEW_CUSTOMER_DAYS` in each endpoint if you want to tighten/loosen.
 - **API:**

@@ -47,6 +47,7 @@ import type { Rng } from "./rng";
 import { pick, randInt, subRng } from "./rng";
 import type { StaffSetup } from "./staff";
 import type { StoreSetup } from "./locations";
+import { COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
 
 const SEED_ACTOR = "seed:demo";
 
@@ -237,17 +238,17 @@ export async function seedDelivery(
   //   PLANNING  -- the next delivery, more of the same, then orders in the
   //                warehouse waiting for a slot.
   //
-  // Until 2026-10-17 all three took the forty newest orders, which are mostly
-  // floor sales rung in the last few days: yesterday's "completed" truck
-  // delivered things sold this morning, and today's truck went out with orders
-  // whose goods the vendor had not shipped.
+  // Not the forty newest orders for all three: those are mostly floor sales
+  // rung in the last few days, so yesterday's "completed" truck would deliver
+  // things sold this morning, and today's truck would go out with orders whose
+  // goods the vendor has not shipped.
   const orderSelect = {
     id: true,
     customerId: true,
     storeLocation: true,
     deliveredAt: true,
     lineItems: {
-      where: { lineItemStatus: { not: "CANCELLED" as const }, productId: { not: null } },
+      where: { ...COUNTED_ITEM_LINE, productId: { not: null } },
       select: { id: true, productId: true, orderedQuantity: true },
       take: 4,
     },

@@ -51,7 +51,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       if (!locationData[locName]) {
         locationData[locName] = { expected: 0, counted: 0 };
       }
-      locationData[locName].expected += s.quantity;
+      locationData[locName].expected = roundQty(locationData[locName].expected + toQty(s.quantity));
     });
 
     physicalCounts.forEach((p) => {
