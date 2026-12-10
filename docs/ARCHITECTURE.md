@@ -1,5 +1,15 @@
 # Architecture
 
+How Holt is built: what runs where, how a request is answered, and where each
+kind of rule lives. Each domain's detail is in its runbook under
+`docs/domains/`; this page points there rather than repeating it.
+
+Holt is one business per deployment: its own database and its own
+`Organization` row. Shared-database multi-tenancy is a rejected design
+(`docs/DECISIONS.md` #1, `docs/TENANCY.md`). A store's branding, integration
+keys and import mappings are rows (`AppSettings`, `IntegrationCredential`), so a
+deployment is configured at runtime, not at build time.
+
 ## System Overview
 
 ```
@@ -27,6 +37,87 @@ nginx (`APP_REPLICAS`); sizing, and what is not yet supported, is in
 [HOSTING.md](./HOSTING.md). Central hosting runs one such stack per business — the same image,
 each with its own database — many isolated deployments rather than one shared
 cluster (see docs/TENANCY.md).
+
+## Application Structure
+
+A Next.js 16 application (the installed Next differs from older docs and model
+training: read `app/AGENTS.md` before writing Next code).
+
+- **Pages: App Router** (`src/app/`). Every screen is a server component that
+  gates with `requirePage({ permission })` and renders a `"use client"` view.
+  Route groups: `(dashboard)` carries the back-office chrome under `/app`;
+  `(site)` is the public site and CMS; `portal/*` is the customer's no-login
+  surface; `print/*` are bare render targets.
+- **Pages Router** (`src/pages/`) holds only `_app`, `_document`, the sign-in
+  pages under `auth/`, and the REST API.
+- **REST API** (`src/pages/api/`) for mutations, exports, uploads, webhooks and
+  shared endpoints, each wrapped in `requirePermission(key, handler)`.
+- **tRPC** (`src/server/trpc/`, routers in `routers/`) for typed reads and
+  writes, each procedure a `permissionProcedure(key)`.
+- **Business logic** lives in `src/lib/`, never in a route or a component
+  (CLAUDE.md rule 6). Routes and procedures do auth, call a lib function, and
+  shape the answer.
+- **Data**: Prisma (`prisma/schema.prisma`) on PostgreSQL 17, in every path.
+  Migrations are SQL under `prisma/migrations/`, applied by `migrate deploy`.
+
+```
+Browser (iPad / laptop / handheld scanner)
+    |
+    v
+App Router page (src/app/**/page.tsx) -- requirePage gate --> "use client" view
+                                                                  |
+                                     tRPC (src/server/trpc) <-----+-----> REST (src/pages/api)
+                                                   |                          |
+                                                   +------> src/lib <---------+
+                                                               |
+                                                               v
+                                                    Prisma -> PostgreSQL 17
+```
+
+## Sign-in and permissions
+
+- **Sign-in** is NextAuth with JWT sessions. The providers a deployment turns
+  on are Google, Okta, Microsoft Entra (Azure AD) and, with
+  `AUTH_LOCAL_ENABLED`, an email and password (`lib/auth/authProviders.ts`).
+  The first administrator is made on the host with `npm run create-admin`.
+- **Permissions are data.** What can be granted is code
+  (`lib/auth/permissionCatalog.ts`); which role holds what is `Role` and
+  `RolePermission` rows, seeded from the built-in roles in that file and
+  editable per deployment in Admin › Setup › Roles. A store can add roles of
+  its own. The Owner role grants everything, including permissions a later
+  release adds (`Role.grantsAllPermissions`).
+- **Every gate asks for a permission key**: `requirePermission` (REST),
+  `permissionProcedure` (tRPC), `requirePage({ permission })` (pages). The
+  menu shows what the viewer's permissions open (`lib/auth/navPermissions.ts`),
+  so the menu and the gates cannot disagree.
+- **The few gates still on a role list** are named in
+  `app/__tests__/fixtures/role-array-api-routes.txt` (a list that may only
+  shrink) and in `lib/auth/pagePermissions.ts`; they are why `StaffMember`
+  keeps the `StaffRole` enum beside `roleId` (DECISIONS #17).
+- **Manifests keep it whole** (rule 65): `pagePermissions.test.ts` binds every
+  dashboard page to a key, and `apiRouteAuthorization.test.ts` /
+  `trpcProcedureAuthorization.test.ts` hold every route and procedure.
+
+Detail, including View as, the bootstrap rule and who may assign roles:
+`docs/domains/staff-auth.md`.
+
+## Domains
+
+| Area | Runbook | Main code |
+|---|---|---|
+| Sales, quotes, orders, payments | `sales-orders.md`, `pos.md`, `returns.md` | `lib/sales/`, `lib/paymentService.ts`, `pages/api/sales/` |
+| Catalog and pricing | `pricing-catalog.md` | `lib/pricing/`, `pages/api/pricing/` |
+| Stock, counts, the handheld floor | `inventory.md` | `lib/inventory/`, `lib/scan/`, `app/(dashboard)/app/scan/` |
+| Purchasing and receiving | `purchasing.md`, `edi.md`, `buyer-drafts.md` | `lib/purchasing/`, `pages/api/purchasing/` |
+| Delivery and service | `service-dispatch.md`, `delivery-integrations.md` | `lib/fulfilment/`, `lib/serviceDispatchService.ts` |
+| Customers and marketing | `customer-intelligence.md`, `mailchimp.md`, `interactions.md` | `lib/customers/`, `lib/leadScore.ts` |
+| Books and reports | `accounting.md`, `reporting.md`, `commission.md` | `lib/reports/`, `lib/journalEntry.ts` |
+| Imports | `imports-overview.md`, `import-pipeline.md` | `lib/imports/`, `lib/adapters/` |
+| Integrations | `integrations.md` | `lib/integrationCatalog.ts` (`INTEGRATION_PROVIDERS`) |
+| Automations, email, texts | `automations.md`, `email.md`, `sms.md` | `lib/automations/`, `lib/email/`, `lib/sms/` |
+
+Which runbook covers which source files is `.claude/hooks/domain-map.txt`,
+which the pre-PR doc gate reads.
 
 ## Data Flow: Pricing Import Pipeline
 
@@ -75,44 +166,16 @@ The most complex data path in the system:
 
 Key design decisions:
 
-- **PDF parsing happens client-side** to avoid shipping large PDFs to the server
+- **PDFs are parsed on the server** (`parse-pdf`, dispatching in `parsePriceBook.ts`) and the rows come back for preview; CSV and XLSX are read in the browser
 - **Vendor-specific parsers** encode institutional knowledge about each vendor's price book format
 - **Single transaction** ensures atomicity -- either the entire import succeeds or nothing changes
 - **VendorStyle + Product** are created simultaneously. VendorStyle is the catalog template; Product is the materialized item linked via `vendorStyleId`
 
-## Pricing Engine
+## Pricing models
 
-The `calculatePrice()` and `calculateWoodPrice()` functions in `lib/pricing/priceCalculator.ts` are pure client-side functions with no database dependency. They take pre-loaded product data and user selections, and return a full price breakdown.
-
-### Vendor Pricing Models
-
-| Model | Example | How It Works |
-|-------|---------|--------------|
-| GRADE_BASED | Upholstery | Cost varies by fabric/leather grade tier |
-| FRAME_PLUS_CUSHION | Frames + cushions | Flat base cost + optional surcharges |
-| SPECIES_MATRIX | Solid wood | Cost varies by wood species |
-| MULTI_AXIS | Custom casegoods | Cost varies by species x width x length |
-| FLAT | Stock items | Single price per product |
-| AREA_BASED | Window treatments (future) | Cost calculated from dimensions |
-| SIZE_BASED | Rugs (future) | Cost varies by size tier |
-
-## Authentication Flow
-
-```
-  Browser --> /auth/login --> Google OAuth --> NextAuth callback
-                                                   |
-                                                   v
-                                            JWT session created
-                                            (includes user.id, role)
-                                                   |
-                                                   v
-                                            StaffMember auto-linked by email
-                                            (fire-and-forget, never blocks login)
-```
-
-Roles (`StaffRole`): SUPER_ADMIN, ADMIN, MANAGER, DESIGNER, REGISTER, WAREHOUSE, INSTALLER, MARKETING. SUPER_ADMIN auto-satisfies ADMIN checks; ADMIN bypasses nav permission checks, other roles respect them.
-
-Bootstrap safeguard: if no active privileged (SUPER_ADMIN/ADMIN/MANAGER) staff member with a linked userId exists, role enforcement fails open so the first user can sign in. They cannot promote themselves from Admin > Staff, since assigning a role and changing how someone signs in judge the caller's own active staff row (`lib/auth/roleAssignment.ts`); the first admin is made on the host with `npm run create-admin`. A warning is logged when this triggers.
+Each vendor has a `VendorPricingModel` (`schema.prisma`, where each value is
+defined), which decides the calculation path in `lib/pricing/priceCalculator.ts`.
+`docs/domains/pricing-catalog.md` has the detail.
 
 ## API errors
 
@@ -202,21 +265,53 @@ REST routes answer errors through `lib/apiResponse.ts`: `{ error, code? }`.
 
 | Domain | Key Models | Purpose |
 |--------|-----------|---------|
-| Catalog | Vendor, VendorStyle, Product, Collection | Product catalog management |
-| Pricing | PriceList, VendorPriceDimension, PriceDimensionTier, StyleGradePrice, FabricCatalog | Multi-dimensional pricing engine |
-| Options | VendorOptionGroup, VendorOption, StyleOptionOverride | Configurable add-ons and surcharges |
-| Taxonomy | Department, Category, Type | Product classification hierarchy |
-| Inventory | PhysicalInventoryCount, InventorySnapshot, InventoryTransfer | Barcode scanning and reconciliation |
-| Sales | Customer, SalesOrder, OrderLineItem, Invoice, Payment | Sales pipeline |
-| Purchasing | PurchaseOrder, PurchaseOrderItem, ReceivingRecord | Vendor purchasing |
-| Staff | StaffMember, StaffShift, UpBoardEntry | Staff rotation board |
-| Auth | User, Account, Session | NextAuth authentication |
-| Marketing | MailchimpCampaign, MailchimpActivity | Email campaign tracking |
+| Catalog | Vendor, VendorStyle, Product, ProductVariant | Product catalog |
+| Pricing | PriceList, VendorPriceDimension, PriceDimensionTier, StyleGradePrice, StyleSpeciesPrice, StyleAxisPrice | Multi-dimensional pricing |
+| Options | VendorOptionGroup, VendorOption, StyleOptionOverride | Add-ons and surcharges |
+| Taxonomy | Department, Category, Type | Product classification |
+| Stock | InventoryPosition, StockMovement, StockLocation, PhysicalInventoryCount, InventorySnapshot | Stock as a ledger of movements, by place |
+| Sales | Customer, SalesOrder, OrderLineItem, Payment, Invoice, Return | Quotes through delivery |
+| Accounts | CustomerLedgerEntry, JournalEntry | What customers owe; the books |
+| Purchasing | PurchaseOrder, PurchaseOrderItem, ReceivingRecord | Buying from vendors |
+| Staff and access | StaffMember, Role, RolePermission, User, Account, Session | People, permissions, sign-in |
+| Audit | AuditEntry | What was done, by whom (`docs/domains/audit.md`) |
 
 ## File Organization
 
-- **API routes** (`src/pages/api/`) mirror the data domain
-- **Shared business logic** lives in `src/lib/` (never in API routes or components)
-- **Vendor-specific parsers** live in `src/lib/pricing/`
-- **React components** follow the pattern: `src/components/{domain}/{ComponentName}.tsx`
-- **Page layouts**: back-office chrome comes from `src/app/(dashboard)/layout.tsx` (`AppShell` in `src/components/navigation/`); `src/components/layout/` holds `CardGrid` (hub pages), `ScannerLayout`, `MinimalLayout` and `CsvImportForm`
+- **Pages**: `src/app/(dashboard)/app/<section>/<feature>/page.tsx` (server)
+  beside its `<Feature>View.tsx` (client).
+- **API routes**: `src/pages/api/<domain>/<resource>.ts`.
+- **tRPC routers**: `src/server/trpc/routers/<domain>.ts`, joined in `_app.ts`.
+- **Libraries**: `src/lib/<module>.ts` or `src/lib/<domain>/`, camelCase.
+- **Components**: `src/components/<domain>/<ComponentName>.tsx`. Back-office
+  chrome is `src/app/(dashboard)/layout.tsx` (`AppShell` in
+  `src/components/navigation/`).
+- **Tests**: `app/__tests__/`, unit beside `integration/` (real Postgres).
+- Every source file starts with its path: `// /app/src/path/to/file.ts`.
+
+## Adding a feature
+
+1. The model in `prisma/schema.prisma`, and a migration under
+   `prisma/migrations/<timestamp>_<name>/migration.sql` (generate the SQL with
+   `prisma migrate diff ... --script -o`, then prove it with `migrate deploy`
+   on a fresh scratch database).
+2. The logic in `src/lib/`, as pure functions where it branches (rule 14).
+3. The permission it needs: an existing key, or a new one in
+   `lib/auth/permissionCatalog.ts` with its built-in grants.
+4. The route (`src/pages/api/`, `requirePermission`) or procedure
+   (`src/server/trpc/routers/`, `permissionProcedure`).
+5. The page: `src/app/(dashboard)/app/<section>/<feature>/page.tsx` with
+   `requirePage({ permission })`, its view, and its line in
+   `lib/auth/pagePermissions.ts`; a nav entry in `lib/auth/navPermissions.ts`.
+6. Tests: unit for the logic, real-database integration for anything behind
+   Prisma (rule 12).
+7. The runbook its files map to in `.claude/hooks/domain-map.txt`.
+8. The gates: `.claude/skills/pre-commit` and `.claude/skills/pre-pr`.
+
+## Testing
+
+Jest, in three projects: `unit` (no I/O), `integration` (real Postgres, in
+`__tests__/integration/`) and `performance`. `npm test` runs unit;
+`npm run test:integration` and `npm run test:coverage` (the merged gate) need
+the test database. `npm run check:local` runs the local gate. CI:
+`docs/CI-OPERATIONS.md`.

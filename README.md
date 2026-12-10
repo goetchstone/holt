@@ -210,7 +210,7 @@ npm run test:coverage  # Unit + integration coverage (gate input)
 
 ## Documentation
 
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — module map, data model, integrations
+- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — how it is built: structure, sign-in and permissions, domains, data model
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — branch/PR workflow and quality gates
 - [SUPPORT.md](./SUPPORT.md) — where to ask a question, report a problem or request
   a feature
