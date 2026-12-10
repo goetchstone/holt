@@ -1960,10 +1960,10 @@ function PaymentCompletePanel({
 }
 
 /**
- * Which register a payment is being taken at, with the way to another. The
- * payment screen used whichever register the browser remembered and said
- * nothing: an order sent here from its own page could land on a register with
- * no reader and no open till, with no way to change it (owner, 2026-11-28).
+ * Which register a payment is being taken at, with the way to another (owner
+ * decision). The register the browser remembers can be the wrong one: an order
+ * sent here from its own page can land on a register with no reader and no
+ * open till, so the cashier must see it and be able to change it.
  * No changing while a payment is out on a reader: it belongs to that register.
  */
 function PaymentRegister({
@@ -2392,9 +2392,9 @@ function OrderBreakdown({
 }
 
 /**
- * What the amount to take means. Owner, 2026-11-11: a sale with a gift card
- * "must be paid in full", so it takes no deposit; a split across tenders still
- * pays it in full.
+ * What the amount to take means. A sale with a gift card must be paid in full
+ * (owner decision, DECISIONS.md #57), so it takes no deposit; a split across
+ * tenders still pays it in full.
  */
 function PayAmountHint({
   holdsGiftCard,

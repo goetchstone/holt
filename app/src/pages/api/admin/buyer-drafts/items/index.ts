@@ -51,12 +51,12 @@ async function list(req: NextApiRequest, res: NextApiResponse) {
         stockLocation: { select: { id: true, code: true, name: true } },
         draftPo: { select: { id: true, referenceNumber: true } },
         vendorStyle: { select: { id: true, styleNumber: true, name: true } },
-        // Slice 6.1 (2026-05-12) — when a draft is linked to a real
-        // Product (via Slice 5 auto-link or a manual link), surface the
-        // catalog's data so the buyer can verify "is this the catalog
-        // item I planned?" Also serves the historical/testing case
-        // where the buyer drafts an item that already exists in the
-        // catalog — we render the catalog description as a fallback.
+        // When a draft is linked to a real Product (Stock-by-Item
+        // auto-link or a manual link), surface the catalog's data so the
+        // buyer can verify "is this the catalog item I planned?" Also
+        // serves the historical/testing case where the buyer drafts an
+        // item that already exists in the catalog — we render the
+        // catalog description as a fallback.
         fulfilledProduct: {
           select: {
             id: true,

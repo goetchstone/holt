@@ -87,13 +87,13 @@ describe("buildDraftBodyFromProduct", () => {
     expect(body.notes).toBe("Re-ordered from existing catalog: Product #12345");
   });
 
-  // ── Slice 6.1 (2026-05-12) — link-at-create ──────────────────────────
+  // ── link-at-create ───────────────────────────────────────────────────
   // The buyer scanned a barcode that resolved to this Product — that IS
   // the link. Setting `fulfilledProductId` + `fulfilledAt` here means the
-  // Slice 6 performance report and the Slice 6.1 display fallback see
-  // the connection immediately, without waiting for the Slice 5 auto-link
-  // sweep (which won't fire because the Product already exists in the
-  // catalog with its UPC).
+  // buy performance report and the linked-Product display fallback see
+  // the connection immediately, without waiting for the Stock-by-Item
+  // auto-link sweep (which won't fire because the Product already exists
+  // in the catalog with its UPC). → docs/domains/buyer-drafts.md
 
   it("sets fulfilledProductId to the source Product id", () => {
     const body = buildDraftBodyFromProduct(baseProduct);

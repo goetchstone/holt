@@ -5,3 +5,7 @@ commission.md|lib/importRunners.ts|the sentence says the file no longer exists a
 commission.md|lib/reports/commissionPayouts.ts|the sentence lists the commission page's removed pieces ("are gone"), history of the page's consolidation
 staff-auth.md|lib/auth/withAuth.ts|a dated history section that records the file was deleted on 2026-10-01 and where its rules went
 tools.md|pages/tools/home-accessory-order.tsx|names the predecessor codebase's file this tool was ported from, which is not in this repository
+docs/AI-ASSISTANT.md|__tests__/aiSqlGuard.test.ts|the test lives on the feat/ai-chatbot-guardrails branch, which the sentence names; it documents why that path was rejected
+docs/DEPLOYMENTS.md|scripts/migration-exceptions.json|an output file that scripts/migrate-services-system.mjs writes beside itself on each run
+docs/DISASTER-RECOVERY.md|scripts/rotate-encryption-key.mjs|the sentence names it as a script still to be written
+docs/PRODUCTION.md|config/service-account.json|the operator places the deployment's own credentials file there; it is never in the repository

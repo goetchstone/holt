@@ -60,9 +60,11 @@ interface Props {
   editingPo: EditingPo | null;
 }
 
-// PO lifecycle per buyer-drafts runbook. Manual workflow: the buyer
-// flips this as the PO moves through the real-world steps. There's no
-// auto-driver today (slice 5 auto-link only flips ITEM status, not PO).
+// PO lifecycle per buyer-drafts runbook. The buyer flips this by hand as
+// the PO moves through the real-world steps; two moves are also automatic:
+// the POs export stamps READY → EXPORTED, and the PO and receivings imports
+// flip a draft PO to FULFILLED once every linked item is received
+// (`autoFulfillBuyerDraftPos`, `lib/buyerDraftAutoFulfillPo.ts`).
 // Keep this list in sync with `VALID_PO_STATUSES` in
 // `lib/buyerDraftRequestBody.ts`.
 const PO_STATUSES = ["DRAFT", "READY", "EXPORTED", "FULFILLED", "CANCELLED"] as const;
@@ -140,7 +142,7 @@ export default function DraftPoModal({
       // entry path) sometimes emits MM-YYYY; the parser accepts both
       // but the DB should always hold canonical YYYY-MM so downstream
       // consumers (workbook export, performance report) don't have to
-      // care. Failure log 2026-05-13. Falls back to the raw trimmed
+      // care. Falls back to the raw trimmed
       // value when parsing fails so we don't silently drop free-text
       // legacy data the buyer typed deliberately.
       const trimmedShipMonth = form.expectedShipMonth.trim();

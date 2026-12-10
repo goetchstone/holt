@@ -1,9 +1,9 @@
 // /app/src/lib/commissionPeriodOverlap.ts
 //
 // Pure helper: detect when a candidate pay-period range collides with
-// any existing CommissionPayout row (draft OR locked). Origin: owner
-// direction 2026-05-27 — "once we have a payperiord drafted or locked
-// we should not be able to generate new data against it."
+// any existing CommissionPayout row (draft OR locked). Owner decision:
+// once a pay period is drafted or locked, no new data may be generated
+// against it.
 //
 // Why this matters:
 //   - Without the guard, an operator who picks an overlapping range

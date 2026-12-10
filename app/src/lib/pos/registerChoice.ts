@@ -34,10 +34,10 @@ export function registerHas(register: { hasOpenTill?: boolean; hasCardReader?: b
 /**
  * Cash goes into a till's drawer and comes back out of one. True when money
  * moving this way has no open till to be counted in: the register's payment
- * screen and the order page's Refund then say so instead of moving it. Until
- * 2026-11-28 the register took cash with no till open, and it was in no till's
- * count. The routes themselves still accept it (a return's refund, an API
- * caller); whether they should is the owner's open question (pos.md).
+ * screen and the order page's Refund then say so instead of moving it: cash
+ * taken with no till open is in no till's count. This is the screens' check,
+ * not the server's: the routes accept it (a return's refund, an API caller),
+ * and whether they should is the owner's open question (pos.md).
  */
 export function cashNeedsTill(method: string | null, tillId: number | null | undefined): boolean {
   return method === "CASH" && tillId == null;

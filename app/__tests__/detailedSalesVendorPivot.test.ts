@@ -1,10 +1,11 @@
 // /app/__tests__/detailedSalesVendorPivot.test.ts
 //
-// Tripwires for the 2026-04-30 Detailed Sales vendor-pivot work.
+// Tripwires for the Detailed Sales vendor pivot.
 //
-// Source-text scans (B-grade per Phase 0.6 grading) — the underlying
-// behavior is straightforward Prisma + JS rollup; the regression risks
-// these tests are designed to catch are:
+// Source-text scans (B-grade per the test-grade rubric, docs/FRAMEWORK.md
+// "Mocked-only tests") — the underlying behavior is straightforward
+// Prisma + JS rollup; the regression risks these tests are designed to
+// catch are:
 //
 //   1. Someone strips the cancelled-line filter (CLAUDE.md rule 33)
 //      from either the summary or the drilldown

@@ -10,8 +10,8 @@
 // Department.reportGroup (see lib/reports/reportTaxonomy.ts); departments with
 // no group are skipped from the per-category buckets -- but they DO count
 // toward the "All" total so the total reconciles to Sales by Salesperson +
-// Monthly Performance for the same person + period (user direction
-// 2026-04-30: "we should not be excluding anything but freight").
+// Monthly Performance for the same person + period (owner decision: "we
+// should not be excluding anything but freight").
 //
 // CLAUDE.md rule 33 + RETURNED included (returns carry negative line items that
 // reduce the total to match legacy reporting).
@@ -334,7 +334,7 @@ export async function getDesignerDashboard(
   const taxonomy = await loadReportTaxonomy(prisma);
 
   // Resolve the salesperson to a StaffMember row (incl. aliases) so we can
-  // OR-match across (FK + displayName + every alias). Issue #274 — a designer's row
+  // OR-match across (FK + displayName + every alias). A designer's row
   // has displayName='Pat' but their POS-imported orders carry
   // `salesperson='Patricia Doe'`; aliases close that gap without renaming the
   // up-board record.
@@ -395,7 +395,7 @@ export async function getDesignerDashboard(
       ? (salesYtd[TOTAL_KEY].revenue - salesYtd[TOTAL_KEY].cost) / salesYtd[TOTAL_KEY].revenue
       : 0;
 
-  // QUOTES panel — owner rule 2026-05-19: every sale counts as a converted quote
+  // QUOTES panel — owner decision: every sale counts as a converted quote
   // for reporting purposes, including same-day walk-ins that skip the explicit
   // quote step in the POS. So "quote-equivalent activity" = open quotes + closed
   // sales. Without this, the prev-year MTD column shows $0 for every designer

@@ -11,7 +11,7 @@
 //   - `NavPermission` rows, which only hid menu items and were consulted by no
 //     API guard anywhere — an operator who unchecked "Sales" for DESIGNER had
 //     revoked nothing, which is worse than no permissions UI at all;
-//   - hardcoded role arrays at ~180 routes, unanswerable in aggregate ("what
+//   - hardcoded role arrays on each route, unanswerable in aggregate ("what
 //     can a DESIGNER actually do?" required a grep);
 //   - hand-rolled `getServerSession` role checks in the rest, several reading
 //     the role off the session (stale after a role change, blind to isActive),
@@ -89,13 +89,13 @@ export const PERMISSION_DOMAINS: PermissionDomain[] = [
  * payment, and discounting is not merely writing an order. Resist adding a
  * verb until someone can name the person who should hold one but not the other.
  *
- * Keys commented "Role-list sweep" (2026-11-21) replaced hardcoded lists of
- * staff enum roles (requireAuthWithRole, roleProcedure, requirePage role lists,
+ * Keys commented "Role-list sweep" stand in for hardcoded lists of staff enum
+ * roles (requireAuthWithRole, roleProcedure, requirePage role lists,
  * `role === "X"` checks), which a store could not change. Each starts on for
  * exactly the built-in roles its lists let through (a list naming ADMIN also let
- * the Owner through), so nobody's access changes until the owner ticks or
- * unticks it in Roles. Migration 20261121120000 grants each to the built-in
- * roles a deployment has edited, which the deploy seeder never touches.
+ * the Owner through), so moving to the key changed nobody's access; the owner
+ * ticks or unticks it in Roles. Migration 20261121120000 grants each to the
+ * built-in roles a deployment has edited, which the deploy seeder never touches.
  */
 export const PERMISSIONS: PermissionDef[] = [
   // --- Sales -------------------------------------------------------------
@@ -329,14 +329,15 @@ export const PERMISSIONS: PermissionDef[] = [
     description: "Edit cost and price, run price imports.",
     sensitive: true,
   },
-  // SEC-14 (2026-10-01, owner decision Q3). Seeing cost used to ride on
-  // whatever key opened the screen. It is one switch now, applied screen by
-  // screen; the description says exactly which screens it covers so far. On
-  // for the 12 built-in roles that see cost on some screen today (all but
-  // DISPATCH, CUSTOMER_SERVICE and INSTALLER), so nothing changes until the
-  // owner unticks it. Migration 20261001120000 grants it to edited and custom
-  // roles on the same rule. Not sensitive: it neither moves money nor grants
-  // power, and it is held well below the privileged tier.
+  // SEC-14 (owner decision Q3, PLAN.md). Seeing cost is one switch, not a
+  // ride-along on whatever key opens the screen; it is applied screen by
+  // screen, and the description names exactly which screens it covers. It
+  // starts on for every built-in role that already saw cost on some screen
+  // (all but DISPATCH, CUSTOMER_SERVICE and INSTALLER; BUILT_IN_ROLES below),
+  // so the switch took cost from nobody until the owner unticks it. Migration
+  // 20261001120000 grants it to edited and custom roles on the same rule. Not
+  // sensitive: it neither moves money nor grants power, and it is held well
+  // below the privileged tier.
   {
     key: "catalog.cost",
     domain: "catalog",
@@ -371,9 +372,9 @@ export const PERMISSIONS: PermissionDef[] = [
     label: "Transfer stock",
     description: "Move stock between locations.",
   },
-  // SEC-15 (2026-09-30). Store and stock-location setup used to ride on
+  // SEC-15. Store and stock-location setup is its own switch, replacing
   // "Transfer stock" plus hardcoded MANAGER/ADMIN checks in the routes (store
-  // writes, stock-location create) and on "Adjust inventory" (stock-location
+  // writes, stock-location create) and "Adjust inventory" (stock-location
   // edit/delete). One switch cannot split those two audiences, so it starts on
   // for their union and nobody loses a setup action: ADMIN (derived),
   // SUPER_ADMIN (wildcard), MANAGER, and GENERAL_MANAGER, who could already
@@ -504,10 +505,11 @@ export const PERMISSIONS: PermissionDef[] = [
     label: "View reports",
     description: "Run reports on screen, including sales and margin figures.",
   },
-  // Every built-in role holds it (SEC-13, 2026-09-24): the traffic figures went
-  // to every signed-in staff member before the key existed, and the owner
-  // chose a switch that starts on. Migration 20260924120000 grants it to
-  // edited and custom roles too, which the deploy seeder never touches.
+  // Every built-in role holds it (SEC-13): the traffic figures went to every
+  // signed-in staff member before the key existed, and the owner chose a
+  // switch that starts on (owner decision Q1, PLAN.md). Migration
+  // 20260924120000 grants it to edited and custom roles too, which the deploy
+  // seeder never touches.
   {
     key: "reporting.traffic",
     domain: "reporting",
@@ -536,8 +538,8 @@ export const PERMISSIONS: PermissionDef[] = [
   // router; migration 20261118120000 grants it to an edited Manager or
   // Administrator, which the deploy seeder never touches.
   //
-  // Sales by Salesperson and its export joined it in the role-list sweep
-  // (2026-11-21). Their old list (PRIVILEGED_ROLES in lib/salesBySalesperson.ts)
+  // Sales by Salesperson and its export joined it in the role-list sweep.
+  // Their old list (PRIVILEGED_ROLES in lib/salesBySalesperson.ts)
   // also let MARKETING choose anyone; that report alone takes this key or See
   // customer lists, so Marketing keeps it there without gaining the other three.
   {
@@ -562,7 +564,7 @@ export const PERMISSIONS: PermissionDef[] = [
   },
   // Role-list sweep: the ADMIN-only role lists on these four reports and on the
   // balanceAging and staleQuotes procedures (Balance Due Aging and Stale Quote
-  // Cleanup were narrowed to ADMIN on 2026-05-05). No operating role holds it:
+  // Cleanup were deliberately narrowed to ADMIN). No operating role holds it:
   // only the Administrator (derived) and the Owner (wildcard).
   {
     key: "reporting.financial",
@@ -1068,9 +1070,9 @@ export const BUILT_IN_ROLES: BuiltInRoleDef[] = [
       "service.write",
       "service.setup",
       "accounting.read",
-      // Post journals (2026-11-21): Managers post, mark exported and delete the
-      // daily journal from the Journal Entries page, which was a MANAGER/ADMIN
-      // role list and is now this key.
+      // Post journals: Managers post, mark exported and delete the daily
+      // journal from the Journal Entries page, which was a MANAGER/ADMIN role
+      // list before this key.
       "accounting.post",
       "accounting.invoice",
       "accounting.chart.manage",

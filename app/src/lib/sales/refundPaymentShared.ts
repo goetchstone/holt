@@ -5,11 +5,8 @@
 // way of paying, and whether an amount can be refunded. Client-safe (no
 // database). The refund itself, its cap and its lock are processRefund's
 // (lib/paymentService.ts); the figures here come from the order route
-// (lib/sales/refundablePayments.ts).
-//
-// Until 2026-11-28 no screen offered a plain refund of a payment: the route
-// existed (orders/[id]/refunds.ts) with nothing calling it, and money went back
-// only through a line cancel or a return.
+// (lib/sales/refundablePayments.ts). The route the action calls is
+// pages/api/sales/orders/[id]/refunds.ts.
 
 export interface RefundablePayment {
   id: number;

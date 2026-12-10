@@ -86,7 +86,8 @@ export interface RowSpec {
  * carry an option when the row is absent from its page, or when its cell holds
  * the book's not-available token. Sam Moore prints the rule on every page:
  * "NOTE: -- means Not Available", and its CONTRAST INSIDE BACK CUSHION row
- * appears on 58 of 86 pages. Read it and the applicability comes free.
+ * appears on some pages and not others. Read it and the applicability comes
+ * free.
  */
 export interface OptionSpec {
   /** Matched against the row's label cell. */

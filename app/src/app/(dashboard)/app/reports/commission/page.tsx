@@ -1,6 +1,6 @@
 // /app/src/app/(dashboard)/app/reports/commission/page.tsx
 //
-// The old Team Commission report, folded into Commission on 2026-10-17.
+// The old Team Commission report, folded into Commission.
 //
 // It was a read-only, owner-only copy of Commission -> Locked: designers only,
 // no date range, no drafts, no paid-date editing. Everything it showed, the

@@ -1,10 +1,11 @@
 // /app/__tests__/testGrading.test.ts
 //
-// PHASE 0.6.2 — placeholder-test header enforcement.
+// Placeholder-test header enforcement.
 //
 // Every test file that mocks Prisma (via jest.mock("@prisma/client")
 // or jest.mock("@/lib/prisma")) must carry a header comment declaring
-// its grade per the Phase 0.6 rubric:
+// its grade per the test-grade rubric (docs/FRAMEWORK.md "Mocked-only
+// tests"):
 //
 //   // PLACEHOLDER TEST — Grade: <grade>
 //   // <upgrade path: real-DB integration test issue/PR/phase>
@@ -14,10 +15,9 @@
 // Mocked-Prisma tests verify wiring (the right method gets called
 // with the right args). They don't verify SQL behavior — actual
 // filter matching, FK resolution, enum drift, query result shapes.
-// Every April 2026 production bug we shipped was that bug shape.
+// Production bugs of exactly that shape shipped past green mocked tests.
 //
-// We're not banning mocked-Prisma tests outright (Phase 0.6.3 is the
-// rolling conversion plan). But every one that exists today must be
+// We're not banning mocked-Prisma tests outright. But every one must be
 // VISIBLY MARKED as placeholder so the upgrade work is trackable in
 // code review, in lint output, and in this test's failure message.
 //
@@ -29,7 +29,7 @@
 // the placeholder header anywhere in the first 50 lines.
 //
 // The first failure listing here is the canonical inventory of
-// placeholder tests we owe Phase 0.6.3 conversions for.
+// placeholder tests owed a real-DB conversion.
 
 import { readFileSync, readdirSync, statSync } from "fs";
 import { join } from "path";
@@ -43,9 +43,8 @@ const PRISMA_MOCK_PATTERNS = [
 ];
 
 // Accept one or more dashes (single hyphen, double hyphen, em-dash) so
-// existing headers like "// PLACEHOLDER TEST -- Grade: C+" (used in
-// mailchimpAudienceSync.runner.test.ts since 2026-04-25) pass without
-// reformatting.
+// headers written either way ("// PLACEHOLDER TEST -- Grade: C+" or with an
+// em-dash) pass without reformatting.
 const PLACEHOLDER_HEADER_PATTERN = /\/\/\s*PLACEHOLDER TEST\s*[-—]+\s*Grade:/i;
 
 /**

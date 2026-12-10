@@ -11,7 +11,7 @@
 //
 // The operator wants to see "when did service activity (opening, or
 // a note) last happen on this case" — that's the signal this helper
-// captures. User-reported 2026-05-27.
+// captures.
 
 export interface LastActionInput {
   caseCreated: Date;
@@ -28,11 +28,11 @@ export function computeLastActionAt(input: LastActionInput): Date {
 /**
  * Truncate the latest-note text for inline preview on the cases list.
  *
- * Origin: owner direction 2026-05-28 — "maybe we see the last comment on
- * the cases page too?" The cases list shows `lastActionAt` as relative
- * time ("3 days ago"); this helper produces the matching one-line text
- * preview rendered below the timestamp so the operator can see what
- * the last activity was at a glance.
+ * The owner asked for the last comment on the cases page. The cases list
+ * shows `lastActionAt` as relative time ("3 days ago"); this helper
+ * produces the matching one-line text preview rendered below the
+ * timestamp so the operator can see what the last activity was at a
+ * glance.
  *
  * Rules:
  *   - Collapses every whitespace run (including newlines) to a single

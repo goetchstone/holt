@@ -1,6 +1,6 @@
 // /app/src/lib/sales/salePosShared.ts
 //
-// What a sale's purchase order allows (DECISIONS 51). Owner, 2026-11-07: a special order
+// What a sale's purchase order allows (owner decision, DECISIONS 51): a special order
 // generates a PO, and it can't be acknowledged if the sale is to be cancelled or changed.
 // "If the po is acknowledged, then we still may be able to cancel the order or we may
 // decide to keep the piece and sell it off the floor." Shared by the screens and server.

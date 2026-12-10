@@ -3,12 +3,12 @@
 // Pure-helper tests for compareReconciliation. A-grade — exercises
 // the comparator math directly.
 //
-// The DB-touching wrapper computeDailyReconciliation() is now covered
-// by __tests__/integration/dailyReconciliation.integration.test.ts
-// (Phase 0.6.3, 2026-05-01). The mocked-Prisma orchestration tests
-// previously in this file were deleted as part of that conversion.
+// The DB-touching wrapper computeDailyReconciliation() is covered
+// against Postgres by
+// __tests__/integration/dailyReconciliation.integration.test.ts, not by
+// mocked Prisma here.
 //
-// Phase 0 control C1 from the SOR plan (2026-04-28).
+// Control C1 (docs/domains/accounting.md, "Daily reconciliation cron").
 
 import { compareReconciliation, RECONCILIATION_TOLERANCE } from "../src/lib/dailyReconciliation";
 import { OVER_SHORT_ALERT_THRESHOLD } from "../src/lib/glMapping";

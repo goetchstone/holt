@@ -1,6 +1,6 @@
 // /app/src/lib/customerLedgerBackfill.ts
 //
-// Phase 0.5.3 — backfill the CustomerLedgerEntry table from existing
+// Backfill the CustomerLedgerEntry table from existing
 // SalesOrder + OrderLineItem + Payment data.
 //
 // CONTRACT
@@ -12,28 +12,28 @@
 //    (catch new customers since the last pass) without bookkeeping.
 //
 // 2. **Reconciles to source on every run, BUT does not throw on drift.**
-//    Per user direction 2026-05-07: "We do what is possible while we
-//    are not the system of record, and ensure we can be once we take
-//    over." While the POS is still SOR, imported data has known
+//    User direction: "We do what is possible while we are not the
+//    system of record, and ensure we can be once we take over." While
+//    the POS is still SOR, imported data has known
 //    inconsistencies (orphaned refunds, missing rewrite linkages, gift
 //    card sales never imported). The backfill commits its ledger
 //    entries either way and TAGS each customer's result with whether
 //    the ledger reconciled to source. Drifted customers are surfaced
 //    in the aggregate run result so the operator can review without
-//    losing the rest of the backfill. Once we cut over to SOR (Phase
-//    1) the reconciliation can be tightened to throw — we'll own the
-//    source data and any drift is a real bug.
+//    losing the rest of the backfill. Once Holt is the SOR (cutover,
+//    docs/DECISIONS.md #4) the reconciliation can be tightened to throw
+//    — Holt owns the source data then, and any drift is a real bug.
 //
 //    The "source" here is `paymentService.computeBalance` summed
 //    across the customer's orders — i.e., OUR view of the data after
 //    all the import-runner fixes. That catches event-classification
 //    bugs in this backfill but won't catch import-side bugs (the
 //    ledger and OUR balance both diverge from the POS the same way).
-//    Phase 0.5.7's validation pass will add a SECOND reconciliation
-//    against the POS's `Customer_Deposits_Export.csv` (`Dueamount`
-//    column) — that gives us a third opinion. THREE views: ledger,
-//    our computeBalance, the POS's report. In the happy case all
-//    three agree. When they don't, neither side is the unconditional
+//    A reconciliation against the POS's own `Customer_Deposits_Export.csv`
+//    (`Dueamount` column) would give a third opinion; nothing reads that
+//    column. With THREE views (ledger, our computeBalance, the POS's
+//    report), the happy case is all three agreeing. When they don't,
+//    neither side is the unconditional
 //    truth — the POS has produced wrong numbers before (phantom
 //    Gift Card payments on rewrites, daily-by-store mismatches, the
 //    rewrite-chain orphan-cancel saga). The validator's job is to FLAG drift and let
@@ -381,11 +381,11 @@ export async function backfillCustomerLedger(customerId: number): Promise<Backfi
     // we're not SOR) imported-data inconsistencies (orphaned refunds
     // without originalPaymentId, etc.).
     //
-    // We DO NOT throw on drift. Per the user's 2026-05-07 directive,
-    // we ship the ledger entries and tag the customer's status as
+    // We DO NOT throw on drift (user direction, CONTRACT 2 above): we
+    // ship the ledger entries and tag the customer's status as
     // "backfilled-with-drift" so the operator can review the drifted
-    // list. Once we own the source (Phase 1 cutover), this can switch
-    // to throw — any drift then is a real bug.
+    // list. Once Holt owns the source (cutover), this can switch to
+    // throw — any drift then is a real bug.
     const sourceBalance = computeSourceBalance(orders as OrderRow[]);
     const validation = validateAgainstSource(balance, sourceBalance);
 

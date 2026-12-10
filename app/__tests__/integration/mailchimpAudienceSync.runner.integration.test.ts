@@ -1,10 +1,8 @@
 // /app/__tests__/integration/mailchimpAudienceSync.runner.integration.test.ts
 //
-// Phase 0.6.3 conversion: mailchimp audience-sync runner. Replaces
-// the C+ mocked-Prisma block in
-// __tests__/mailchimpAudienceSync.runner.test.ts.
+// Real-DB coverage of the mailchimp audience-sync runner.
 //
-// What changes vs the mocked test:
+// What is real and what is not:
 // - Customer + mailchimpSyncedAt writes go through real Prisma against
 //   fbc_test_db. The test asserts on actual row state after the sync.
 // - axios STAYS mocked. We don't want CI to dirty a real Mailchimp

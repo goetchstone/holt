@@ -195,7 +195,7 @@ DRAFT  →  READY  →  EXPORTED  →  FULFILLED
 | Object | Status flow | What drives the flip |
 |---|---|---|
 | `BuyerDraftBuy` | PLANNING → OPEN → EXPORTED → CLOSED | **Fully manual.** `DraftBuyModal` exposes the status dropdown. |
-| `BuyerDraftPurchaseOrder` | DRAFT → READY → EXPORTED → FULFILLED → CANCELLED | **Fully manual.** `DraftPoModal` exposes the status dropdown on edit (added 2026-05-14 — Slice 6.5 in the roadmap below). No auto-driver — slice 5 auto-link only flips ITEM status, not PO. |
+| `BuyerDraftPurchaseOrder` | DRAFT → READY → EXPORTED → FULFILLED → CANCELLED | **Mostly manual.** `DraftPoModal` exposes the status dropdown on edit. Two automatic flips: the PO export (`export/pos.ts`) stamps READY POs EXPORTED, and the daily import's `autoFulfillBuyerDraftPos` (`lib/adapters/legacyPos/runners.ts`, deciding in `lib/buyerDraftAutoFulfillPo.ts`) marks a draft PO FULFILLED once every drafted product has been received on a real PO (RECEIVED_FULL or RECEIVED_PARTIAL). |
 | `BuyerDraftItem` | DRAFT → READY → EXPORTED → FULFILLED → CANCELLED | **Mostly manual.** Wizard exposes DRAFT/READY radio on save. Slice 5 (`autoLinkBuyerDrafts` in `lib/adapters/legacyPos/runners.ts`) automatically flips EXPORTED items to FULFILLED when their barcode appears in the daily Stock-by-Item file. Other transitions (DRAFT/READY → EXPORTED, → CANCELLED) require admin action or a future bulk affordance. |
 
 There is no cascading status mechanic — closing a Buy does NOT flip child POs or items. This is intentional: a buyer might mark a Buy CLOSED while some POs are still in-flight (and should stay EXPORTED until they receive) and others were never executed (and should be CANCELLED). Per-record control is the right granularity.

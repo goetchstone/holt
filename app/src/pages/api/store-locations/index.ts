@@ -1,16 +1,15 @@
 // /app/src/pages/api/store-locations/index.ts
 //
 // The store list: every store and warehouse's id, name, code, type and
-// whether it is active. Twelve screens need exactly this and nothing more
-// (Home, Admin > Staff, New Quote, Till, POS, Registers, Consignment Receive,
-// Receiving Gaps, Service, New Service Case, New House Call, Till
-// Reconciliation), and Home is open to every staff member, so it is on the
-// baseline key: any of those screens' keys would admit the same people.
+// whether it is active. Screens across the app need exactly this and nothing
+// more (Home, New Quote, Till, POS, Service, ... -- grep for the route), and
+// Home is open to every staff member, so it is on the baseline key: any of
+// those screens' keys would admit the same people.
 // The sibling /api/staff/active-store is on staff.self for the same reason.
 //
 // Stock-location detail is not here. The pickers that choose a stock
 // location read /api/store-locations/stock-locations; store and stock-location
-// setup reads /api/warehouse/locations (SEC-15, 2026-09-30).
+// setup reads /api/warehouse/locations (SEC-15).
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { LocationType, type Prisma } from "@prisma/client";

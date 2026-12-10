@@ -3,8 +3,8 @@
 // EDI with vendors: the parts the screens and the server share (rule 7).
 // Client-safe: no Prisma here.
 //
-// Owner, 2026-11-28: "we probably need to add edi capabilities too, I hate
-// middlemen". Holt already sends a purchase order (a PDF by email) and records
+// EDI is the owner's call, and so is leaving out the middleman ("I hate
+// middlemen"). Holt already sends a purchase order (a PDF by email) and records
 // the vendor's acknowledgment (their number and dates). EDI is a second format
 // for those same two steps: an X12 850 out, an 855 back, and a 997 receipt each
 // way. Holt reads and writes the files itself, so no translator sits in

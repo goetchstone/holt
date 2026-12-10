@@ -4,8 +4,8 @@
 // to order, and each line names the vendor it is bought from: the item's own,
 // or another vendor it lists (buyingTerms, GAP-22). Saving files each vendor's
 // lines on that vendor's newest open draft for the store, adding to a line
-// already ordering the item, or on a new draft when there is none (owner,
-// 2026-11-02; docs/DECISIONS.md 33). A PO has one vendor, so one save may
+// already ordering the item, or on a new draft when there is none (owner
+// decision, docs/DECISIONS.md 33). A PO has one vendor, so one save may
 // touch several drafts.
 //
 // Every line goes through resolvePoLines, the checks a PO written at the desk

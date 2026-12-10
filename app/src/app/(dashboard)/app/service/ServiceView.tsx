@@ -71,9 +71,8 @@ export function ServiceView() {
   const [priorities, setPriorities] = useState<FilterOption[]>([]);
   const [locations, setLocations] = useState<LocationOption[]>([]);
   const [staffId, setStaffId] = useState<number | null>(null);
-  // Owner direction 2026-05-27: keep the queue page-sized; default
-  // to 10 rows + paginate. Eliminates the long scroll after a large case
-  // import.
+  // Owner decision: keep the queue page-sized; default to 10 rows +
+  // paginate, so a large case import doesn't mean a long scroll.
   const limit = 10;
 
   useEffect(() => {
@@ -105,7 +104,7 @@ export function ServiceView() {
     const lookupStaff = async () => {
       try {
         const res = await axios.get("/api/staff?limit=100");
-        // /api/staff answers a bare list; reading `.staff` found nothing (2026-11-01).
+        // /api/staff answers a bare list; reading `.staff` finds nothing.
         const list: { id: number; email: string | null }[] = Array.isArray(res.data)
           ? res.data
           : [];
@@ -131,7 +130,7 @@ export function ServiceView() {
       if (locationFilter) params.storeLocation = locationFilter;
 
       // Filter wiring matches the API: it reads `isClosed` as a
-      // string "true"/"false" (per /api/service/cases/index.ts:33).
+      // string "true"/"false" (per /api/service/cases/index.ts).
       // The previous shape (`isOpen=1` / `isClosed=1`) was a no-op
       // for Open and inverted for Completed — Sonar didn't catch it
       // because Prisma silently accepted the bad query string.

@@ -22,6 +22,7 @@ import { chance, pick, randInt, round2, subRng } from "./rng";
 import { UNKNOWN_VENDOR_ACTUAL_LEAD_DAYS, type CatalogProduct } from "./catalog";
 import type { StoreSetup } from "./locations";
 import type { SeededStaffMember } from "./staff";
+import { COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
 
 const SEED_ACTOR = "seed:demo";
 const DAY_MS = 86_400_000;
@@ -237,7 +238,7 @@ export async function seedPurchasing(
       orderno: true,
       orderDate: true,
       lineItems: {
-        where: { productId: { not: null }, lineItemStatus: { not: "CANCELLED" } },
+        where: { ...COUNTED_ITEM_LINE, productId: { not: null } },
         select: { id: true, productId: true, orderedQuantity: true },
         orderBy: { lineNumber: "asc" },
       },

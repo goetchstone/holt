@@ -1,14 +1,12 @@
 // /app/__tests__/integration/mailchimpLeadIngestor.integration.test.ts
 //
-// Phase 0.6.3 conversion: mailchimp lead-ingestor orchestration.
-// Replaces the C+ mocked-Prisma block in
-// __tests__/mailchimpLeadIngestor.test.ts with real-DB integration
-// tests.
+// Real-DB integration tests for the mailchimp lead-ingestor
+// orchestration.
 //
 // Why this matters: the ingestor decides whether a Mailchimp open/click
 // becomes a lead. A bug here either floods the leads board with noise
 // (every open) or misses real signals (every high-value engagement).
-// Mocked tests confirmed the function CALLS the right Prisma methods;
+// A mocked test confirms only that the function CALLS the right Prisma methods;
 // this file confirms the SQL filter actually selects the right rows
 // against a real schema with FK constraints.
 

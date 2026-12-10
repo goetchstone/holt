@@ -26,10 +26,8 @@ import {
 
 describe("buildLineItemWhere", () => {
   it("always excludes cancelled and replaced line items (rule 33)", () => {
-    // The legacy rows with NULL lineItemStatus are backfilled to
-    // ACTIVE in the 20260505_backfill_lineitem_status_nulls migration,
-    // so the schema's @default(ACTIVE) and the data agree. No NULL
-    // trap remains for this column.
+    // lineItemStatus is NOT NULL with @default(ACTIVE), so no NULL trap
+    // (rule 51) applies to this column.
     const where = buildLineItemWhere([]);
     expect(where.lineItemStatus).toEqual({ in: ["ACTIVE", "BACKORDERED"] });
   });

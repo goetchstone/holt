@@ -414,6 +414,12 @@ tripwire, migration scan), `__tests__/permissionDecision.test.ts` (the
 impersonation and bootstrap rules survive the move),
 `__tests__/integration/rbacFoundation.integration.test.ts` (real DB).
 
+**Where it stands:** the counts above are from the day this was decided. The
+route sweep since moved nearly every route onto a permission key; what still
+gates on a role list is named in `__tests__/fixtures/role-array-api-routes.txt`
+(held by `apiRolePermissionRatchet.test.ts`, which lets it shrink and never
+grow) and in `lib/auth/pagePermissions.ts`. Those gates still need the enum.
+
 **Source:** [`docs/domains/staff-auth.md`](domains/staff-auth.md),
 [`app/src/lib/auth/permissionCatalog.ts`](../app/src/lib/auth/permissionCatalog.ts)
 

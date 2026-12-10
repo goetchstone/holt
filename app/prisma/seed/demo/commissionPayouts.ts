@@ -10,10 +10,9 @@
 //
 // A locked month is also PAID, the way a business that keeps up pays it: the
 // month is locked a few days after it closes and paid with the payroll on the
-// 15th of the next month. Until 2026-10-17 no payout carried a paid date, so
-// every "Paid" cell in the demo read "—" and commission looked like money owed
-// forever. A month whose payday has not come yet stays locked and unpaid, which
-// is what "outstanding" means.
+// 15th of the next month. Without a paid date every "Paid" cell in the demo
+// reads "—" and commission looks like money owed forever. A month whose payday
+// has not come yet stays locked and unpaid, which is what "outstanding" means.
 //
 // The orchestrator only pays ACTIVE staff, because in real use it runs each
 // month while everyone on it still works there. The seed runs eighteen months

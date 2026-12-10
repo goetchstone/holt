@@ -6,13 +6,11 @@
 // live-render UIs + reports use this client directly when they need
 // today's bytes before the next cron run.
 //
-// Origin: extracted from `pages/api/axper/traffic/index.ts` as part
-// of the persistence work 2026-05-28. The existing endpoint stays
-// in place (still used by the dashboard charts) and imports from
-// here so the credential + URL live in one spot.
+// `pages/api/axper/traffic/index.ts` and the import runner both import
+// from here, so the credential + URL live in one spot.
 //
-// Multi-day calls walk the range day-by-day INTERNALLY. Owner-
-// verified pattern (2026-05-28): Axper's
+// Multi-day calls walk the range day-by-day INTERNALLY (owner-verified
+// behaviour): Axper's
 // `GetTrafficDataUsingDailyPeriod` returns the correct counts only
 // when DateFrom === DateTo. Passing a wider range silently changes
 // the aggregation shape and counts come back wrong. This safety net

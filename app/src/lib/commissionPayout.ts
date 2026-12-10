@@ -1,10 +1,10 @@
 // /app/src/lib/commissionPayout.ts
 //
-// Commission-payout snapshot builder. Origin: owner direction
-// 2026-05-27 — needs a lock-it-in record per pay period so retroactive
-// changes to SalesOrder data (returns, rewrites, cancellations) don't
-// silently rewrite history. Pure helper; the API route does the DB
-// I/O and calls in here for the math.
+// Commission-payout snapshot builder. Owner decision: each pay period
+// gets a locked record so retroactive changes to SalesOrder data
+// (returns, rewrites, cancellations) don't silently rewrite history.
+// Pure helper; the API route does the DB I/O and calls in here for the
+// math.
 //
 // The marginal-tier math itself lives in lib/commissionTiers.ts — we
 // reuse `calculateMarginalCommission` so the live preview at the top
@@ -117,10 +117,11 @@ export function computePayoutForRange(input: ComputePayoutInput): ComputedPayout
 }
 
 // ---------------------------------------------------------------------------
-// Stage 1 rule engine — payout snapshot builder
+// Rule engine — payout snapshot builder (docs/domains/commission.md,
+// "Rule model")
 // ---------------------------------------------------------------------------
 //
-// Parallel to computePayoutForRange above (kept untouched — still the pure
+// Parallel to computePayoutForRange above (leave it as is — the pure
 // helper its own pinned unit tests cover), this wraps
 // lib/commissionRuleEngine.ts:computeRuleEnginePayout into the same
 // ComputedPayout row-shape the orchestrator writes to CommissionPayout.
@@ -202,7 +203,7 @@ export interface ComputeRulePayoutInput {
   /**
    * Backward-compatible display fields — computed by the orchestrator
    * INDEPENDENTLY of the rule engine (same `sumDesignerSales` /
-   * `computeDesignerYtdSums` path as before Stage 1, untouched), not
+   * `computeDesignerYtdSums` path the pre-rule-engine payout used), not
    * derived from `rules`/`saleRows` here. They remain REVENUE-basis
    * designer-level totals regardless of how many rules exist or what
    * bases they use — see docs/domains/commission.md "What
@@ -266,7 +267,7 @@ export function computeRulePayoutForRange(input: ComputeRulePayoutInput): Comput
  * `RulePriorState[]` so the FIRST rule-engine generation after this ships
  * chains correctly from pre-existing history instead of treating every
  * designer as brand new. Old-shape rows only ever represent exactly one
- * implicit rule (there was no rule concept before Stage 1), so this maps
+ * implicit rule (they predate the rule model), so this maps
  * `ytdSalesAtEnd`/`commissionAmount` onto whichever rule key the caller
  * says is now "primary" for that plan — in practice `rules[0]?.ruleKey`,
  * since every migrated plan resolves to exactly one rule.

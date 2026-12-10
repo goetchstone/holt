@@ -1,8 +1,7 @@
 // /app/src/lib/inventory/withAction.ts
 //
-// A handheld action done once, however many times it is sent (ledger plan
-// phase 4, built with the handheld pages that need it). A scanner on bad
-// Wi-Fi resends: the request reached the server, the answer did not reach the
+// A handheld action done once, however many times it is sent (ledger plan phase 4,
+// built with the handheld pages that need it). A scanner on bad Wi-Fi resends: the request reached the server, the answer did not reach the
 // scanner. Each action carries a key the device chose for it; the first
 // request with that key does the work and records its answer, and every later
 // one gets that answer back without moving anything again.

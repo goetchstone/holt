@@ -8,9 +8,9 @@
 //
 // The three single-salesperson reports follow "See every salesperson's
 // numbers" (reporting.all-salespeople). Sales by Salesperson follows that key
-// or "See customer lists" (marketing.lists): its old role list let Marketing
-// choose anyone there, and only there, so Marketing keeps it on that report
-// without gaining the other three (role-list sweep, 2026-11-21).
+// or "See customer lists" (marketing.lists): Marketing may choose anyone on
+// that report, and only there, so the second key gives it that one report
+// without the other three.
 
 import type { GateOptions } from "@/lib/auth/gateOptions";
 

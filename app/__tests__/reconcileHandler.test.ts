@@ -13,9 +13,9 @@
 // between findUnique returning a Decimal-typed journalDate and the
 // computeDailyReconciliation contract.
 //
-// Upgrade target: Phase 0.6 -- replace with a supertest-style test that
-// hits the wrapped handler against a real Postgres test DB. See plan
-// "Phase 0.6 -- Test infrastructure roadmap".
+// Upgrade target: a supertest-style test that hits the wrapped handler
+// against a real Postgres test DB (test-grade rubric, docs/FRAMEWORK.md
+// "Mocked-only tests").
 
 import { handleReconcile } from "../src/pages/api/accounting/journal-entries/[id]/reconcile";
 

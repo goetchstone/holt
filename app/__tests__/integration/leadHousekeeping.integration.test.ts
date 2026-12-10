@@ -1,17 +1,15 @@
 // /app/__tests__/integration/leadHousekeeping.integration.test.ts
 //
-// Phase 0.6.3 conversion: leadHousekeeping orchestration. Replaces
-// the C+ mocked-Prisma blocks (`autoArchiveStaleLeads` and
-// `computeNeedsAttention`) in __tests__/leadHousekeeping.test.ts with
-// real-Postgres integration tests. The pure-helper sections of that
-// file (daysSinceLastAction, leadTemperature, constants) stay where
-// they are at A grade.
+// Real-Postgres integration tests for the leadHousekeeping
+// orchestration (`autoArchiveStaleLeads` and `computeNeedsAttention`).
+// The pure helpers (daysSinceLastAction, leadTemperature, constants) are
+// tested at A grade in __tests__/leadHousekeeping.test.ts.
 //
 // Why this matters: the auto-archive cron is the daily lead-pipeline
 // cleanup. A bug here either (a) archives leads too aggressively
 // (lost sales opportunities) or (b) leaves stale leads visible
-// forever (managers lose trust in the count). Mocked tests confirmed
-// the function CALLS findMany / updateMany with a particular shape;
+// forever (managers lose trust in the count). A mocked test confirms
+// only that the function CALLS findMany / updateMany with a particular shape;
 // this file confirms the SQL filter actually selects the right rows.
 
 import { prisma } from "@/lib/prisma";

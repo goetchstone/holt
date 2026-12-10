@@ -1,7 +1,7 @@
 // /app/src/lib/sales/giftCardLineShared.ts
 //
-// A gift card sold or reloaded as a line on a sale (owner, 2026-11-11: "a line on a sale", and
-// "it also must be paid in full"). The cart line the register sends and create-from-cart reads,
+// A gift card sold or reloaded as a line on a sale (owner decision, DECISIONS 57: "it also must
+// be paid in full"). The cart line the register sends and create-from-cart reads,
 // in one file both import (rule 7), and the words both use. Client-safe: no Prisma, no server code.
 //
 // The line is the card's number and what goes on it. Nothing else is priced on it: it takes no

@@ -4,14 +4,12 @@
 // reader (CardTenderNote in PosView.tsx), in the parts the screen and its test
 // share. Client-safe.
 //
-// Owner, 2026-11-28, after the first test on a simulated reader: "I had a
-// little delay so I may have hit a button more than once, perhaps we need a
-// spinner to indicate processing". The panel's buttons gave no sign that a
-// press had been taken, and the reader's answer comes seconds later, with the
-// next ask. A second press of a test-card button went out meanwhile: the
-// reader had finished, the processor refused it ("not currently processing a
-// transaction"), and the screen showed that as an error beside a payment that
-// had gone exactly as asked.
+// A press must show it was taken: the reader's answer comes seconds later,
+// with the next ask, so a button that gives no sign invites a second press.
+// A second press of a test-card button after the reader has finished is
+// refused by the processor ("not currently processing a transaction"), and
+// the screen would show that as an error beside a payment that went exactly
+// as asked.
 //
 // The buttons keep their words and their places whatever this says: the line
 // is shown under them (see the panel), so a second press can never land on a

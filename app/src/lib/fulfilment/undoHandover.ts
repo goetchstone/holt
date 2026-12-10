@@ -1,7 +1,7 @@
 // /app/src/lib/fulfilment/undoHandover.ts
 //
 // GAP-07: undo a handover recorded by mistake -- a stop completed on the wrong
-// order, a pickup marked collected that wasn't (owner, 2026-11-03).
+// order, a pickup marked collected that wasn't (owner decision, DECISIONS.md #38).
 //
 // Handing over is terminal by design (deliveryService.ts): it recognises the
 // sale. So the undo is not a reopen. It is the handover's exact reversal,

@@ -88,6 +88,8 @@ export const EXPORT_ENTITIES: readonly ExportEntityDef[] = [
       "autoMessagesOptOut",
       "smsConsentAt",
       "smsConsentBy",
+      "wealthOptOutAt",
+      "wealthOptOutBy",
       "preferredChannel",
       "primaryDesignerId",
       "created",

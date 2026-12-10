@@ -1,6 +1,6 @@
 // /app/__tests__/homeAccessoryBuyerDraftMapping.test.ts
 //
-// Pins the Home Accessory Order Import tool's KEY adaptation from FC: how
+// Pins the Home Accessory Order Import tool's KEY adaptation from the ported tool: how
 // composed EffectiveRows become BuyerDraftPurchaseOrder / BuyerDraftItem
 // create payloads, instead of the POS CSV rows. Pure — no Prisma, no I/O
 // (the commit API route hydrates + writes; these functions only shape the

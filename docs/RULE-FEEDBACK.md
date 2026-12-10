@@ -641,3 +641,21 @@ is a change to *where* it is enforced, not to *what* it says
   - CodeQL failed #139's check on a test walker's file-system race.
 - **Principle:** rule 65 (a manifest and a tripwire); 4.
 - **Would a rule have caught it?** Yes: these are the rules' own gates firing.
+
+### 2026-12-10 — an outside review read stale comments as fact
+
+- **Signal:** outside review of `schema.prisma`, checked against the code.
+- **What happened:** Of seven findings, two rested on comments that had gone
+  false. The schema said "334 of 335 API routes still gate on the enum"; two did,
+  frozen by `apiRolePermissionRatchet.test.ts`. `CommissionCountsWhen` said
+  DELIVERED was "NOT YET IMPLEMENTED"; it was built when `SalesOrder.deliveredAt`
+  landed, while COLLECTED, really unbuilt, was silently counted as WRITTEN. The
+  Organization header still described a shared-database SaaS build that
+  DECISIONS #1 rejects, and the review's multi-tenancy finding was built on it.
+  A sweep then found about 260 comment lines carrying counts, "not yet", dated
+  history or planning labels.
+- **Principle:** 6 (one home per fact): a comment that copies a count or a state
+  is a second home, wrong in whichever direction nobody looked. Also 5.
+- **Would a rule have caught it?** Only if enforced differently: nothing checked
+  comment text. `__tests__/commentDrift.test.ts` now flags the shapes that rot;
+  the rule text is proposed through `improve-rules`.

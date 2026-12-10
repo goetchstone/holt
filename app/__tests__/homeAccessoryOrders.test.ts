@@ -4,9 +4,9 @@
 // format entry, the set-detection/split/markup helpers, and the
 // bundle -> HomeAccessoryExportRow mapping that lets one document create
 // several draft POs via each row's `reference`. Ported from
-// furniture-configurator's __tests__/homeAccessoryOrders.test.ts — the
+// the earlier tool's equivalent test — the
 // normalizer logic is unchanged; only the row shape (HomeAccessoryExportRow
-// instead of FC's POS-CSV-shaped ApparelExportRow) differs. The
+// instead of the earlier POS-CSV-shaped ApparelExportRow) differs. The
 // fixture bundle below is synthetic, not read from any PDF — the parser
 // (kkOrderParser.ts, already ported+tested in this repo) owns fidelity to
 // the real document.

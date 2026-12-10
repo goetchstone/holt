@@ -1,7 +1,7 @@
 // /app/src/lib/pricing/simblistCsvOrderParser.ts
 //
 // Parser for Simblist Group order-export CSVs. Maison Zoe Ford writes orders
-// through this rep group (owner 2026-07-17), and the CSV carries the actual
+// through this rep group (per the owner), and the CSV carries the actual
 // manufacturer in a column, so one parser serves every brand Simblist reps.
 //
 // The file is two stacked tables: an order-header row + its value row, then an
@@ -21,17 +21,16 @@
 //    (10% less) -- an order-level discount that is NOT in the unit prices. It is
 //    surfaced as a warning, never applied (same doctrine as SuperCat).
 //
-// A cell it cannot read is never imported (2026-11-21). A Quantity that is not a
-// whole number of up to nine digits ("2.0" and "+2" are whole), or a Unit or Total
-// Price that is not a finite number ("Infinity", "1e999") or has 300 or more
-// digits (parseBoundary's rule: 300-308 digits still read, as an absurd amount),
-// leaves its line out with a warning that names the item and the cell. Until then
-// a price that did not read was read as 0, so a line with both prices so passed
-// the line check at $0 and nothing named it, and a 300-308 digit price imported as
-// read. A BLANK Unit or Total Price still reads as $0 (pricing-catalog.md, "Adding
-// a New Vendor" step 6). This parser reads cells, not lines, so it never calls
-// parseBoundary's splitLines: Papa is linear, and a cell can spell an overflow as
-// "1e999", which a digit-run check cannot see.
+// A cell it cannot read is never imported. A Quantity that is not a whole number
+// of up to nine digits ("2.0" and "+2" are whole), or a Unit or Total Price that
+// is not a finite number ("Infinity", "1e999") or has 300 or more digits
+// (parseBoundary's rule: 300-308 digits still read, as an absurd amount), leaves
+// its line out with a warning that names the item and the cell. Reading such a
+// price as 0 would let a line with both prices unreadable pass the line check at
+// $0 with nothing named. A BLANK Unit or Total Price reads as $0
+// (pricing-catalog.md, "Adding a New Vendor" step 6). This parser reads cells,
+// not lines, so it never calls parseBoundary's splitLines: Papa is linear, and a
+// cell can spell an overflow as "1e999", which a digit-run check cannot see.
 
 import Papa from "papaparse";
 import { finiteOrNull, hasOverlongNumber, OVERLONG_REASON } from "./parseBoundary";

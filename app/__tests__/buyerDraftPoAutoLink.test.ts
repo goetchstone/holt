@@ -1,7 +1,8 @@
 // /app/__tests__/buyerDraftPoAutoLink.test.ts
 //
-// Slice 6.14 (2026-05-22) — A-grade tests for the planPoAutoLinks
-// helper. No I/O.
+// A-grade tests for the planPoAutoLinks helper, the forward-flow auto-link
+// of draft POs to real POs (docs/domains/buyer-drafts.md, "Forward-flow
+// auto-link"). No I/O.
 
 import {
   planPoAutoLinks,
@@ -124,8 +125,9 @@ describe("planPoAutoLinks", () => {
 
   it("matches via fulfilledProductId when partNos differ", () => {
     // The buyer typed a different partNumber from what the POS ended up
-    // using on the real PO, but Slice 5 already linked the draft item to
-    // the real Product via barcode — so fulfilledProductId catches it.
+    // using on the real PO, but the Stock-by-Item auto-link already linked
+    // the draft item to the real Product via barcode — so
+    // fulfilledProductId catches it.
     const real = realPo({ partNos: ["DIFFERENT-PN"], productIds: [1, 2, 3] });
     const draft = draftPo({ partNumbers: ["TYPED-PN"], fulfilledProductIds: [1, 2, 3] });
     const r = planPoAutoLinks([real], [draft]);

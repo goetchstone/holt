@@ -1,8 +1,9 @@
 // /app/src/pages/api/automations/daily-reconciliation.ts
 //
-// Phase 0 C1 — daily-reconciliation cron endpoint. Called by an external
-// scheduler (via curl + AUTO_IMPORT_API_KEY Bearer) at end-of-day,
-// or manually from the admin UI (via NextAuth session).
+// Control C1 (docs/domains/accounting.md "C1 — Daily reconciliation cron") —
+// daily-reconciliation cron endpoint. Called by an external scheduler (via
+// curl + AUTO_IMPORT_API_KEY Bearer) at end-of-day, or manually from the
+// admin UI (via NextAuth session).
 //
 // Wraps `computeDailyReconciliation` from lib/dailyReconciliation.ts.
 // One run can reconcile one day (default: yesterday in the deployment's business timezone)
@@ -10,9 +11,10 @@
 // DailyReconciliationLog row — re-runs append, don't overwrite, so the
 // operator has full history.
 //
-// Dual auth model: Bearer (AUTO_IMPORT_API_KEY) for unattended cron runs,
-// NextAuth session for the admin UI. No role gating beyond authentication
-// itself — reading reconciliation results is non-destructive.
+// Dual auth model through `guardAutomation`: Bearer (AUTO_IMPORT_API_KEY) for
+// unattended cron runs, or a session holding `admin.automations` for the admin
+// UI — running a scheduled job is a system-administration action, not a side
+// effect of being logged in.
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { Session } from "next-auth";

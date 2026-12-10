@@ -303,9 +303,9 @@ describe("parseNuOrderPrintoutItems — an amount it cannot read", () => {
     ];
   }
 
-  // Until 2026-11-21 a 400-digit price and line total both read as Infinity, and
-  // Infinity x 4 - Infinity is NaN, which no "> 0.01" check refuses: the item
-  // was kept at an Infinity cost.
+  // A 400-digit price and line total both read as Infinity, and Infinity x 4 -
+  // Infinity is NaN, which no "> 0.01" check refuses: unless the overflow itself
+  // is refused, the item is kept at an Infinity cost.
   it("refuses a block whose wholesale price overflows, and says so", () => {
     const parsed = parseNuOrderPrintoutItems([
       [...pageHeader(), ...block(big, "274.00", big), ...orderSummary("4", big)],

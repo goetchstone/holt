@@ -2,7 +2,8 @@
 
 // /app/src/app/(dashboard)/app/admin/tools/customer-ledger-backfill/CustomerLedgerBackfillView.tsx
 //
-// Phase 0.5.3 -- admin UI to trigger the one-time customer ledger backfill.
+// Admin UI to trigger the one-time customer ledger backfill
+// (docs/domains/accounting.md, "`CustomerLedgerEntry` + `Customer.openArBalance`").
 //
 // Strategy: fetch the full Customer id list via the cheap /customer-ids
 // endpoint, then POST /backfill?customerIds=… in batches of 200. Each batch

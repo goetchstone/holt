@@ -1,14 +1,13 @@
 // /app/__tests__/journalEntry.test.ts
 //
 // PLACEHOLDER TEST — Grade: A (pure helpers + source-text tripwire).
-// The Prisma mock at line 10 is an isolation shim — the imports below
+// The Prisma mock below is an isolation shim — the imports below
 // (round2, toNum, formatJournalNumber, buildJournalLines, assertBalanced)
 // are all pure functions taking literal input objects. No SQL is
 // exercised in this file.
 //
 // `generateSalesJournal` (the DB-touching orchestration) is NOT tested
-// here. That gap is addressed under Phase 0.6.4 — see plan file. When
-// it lands, the integration test will live at
+// here: it runs against Postgres in
 // __tests__/integration/generateSalesJournal.integration.test.ts.
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -243,7 +242,7 @@ describe("assertBalanced", () => {
     expect(BALANCE_TOLERANCE).toBe(0.005);
   });
 
-  // ─── B4 Phase 0.6.4 backfill — per-line shape + floating-point edge ────
+  // ─── B4 — per-line shape + floating-point edge ─────────────────────────
 
   it("REJECTS a line with BOTH debit and credit set non-zero (malformed)", () => {
     // A well-formed JE line records exactly one side. Both-set is a sign

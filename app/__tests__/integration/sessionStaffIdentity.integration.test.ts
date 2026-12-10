@@ -3,14 +3,15 @@
 // Who a request acts as is the staff row linked to the session's User id,
 // never the row whose email matches the session's email.
 //
-// Every gate resolves the caller by `userId`, but until 2026-11-21 thirteen
-// routes then looked the caller up again by `StaffMember.email`, with no
-// `userId` and no `isActive` filter. Anyone who can write a staff member's email
-// (staff.manage: People Operations, the General Manager) decided whose row
-// those routes acted as: a General Manager who gave the Owner's row their own
-// session email opened tills as the Owner, saw the Owner's pipeline, and moved
-// the Owner's active store. `sessionStaffMember` (lib/auth/roleAssignment.ts)
-// is now the one lookup. Real database, real gates, real route handlers.
+// Every gate resolves the caller by `userId`. A route that then looks the
+// caller up again by `StaffMember.email`, with no `userId` and no `isActive`
+// filter, lets anyone who can write a staff member's email (staff.manage:
+// People Operations, the General Manager) decide whose row it acts as: a
+// General Manager who gives the Owner's row their own session email opens
+// tills as the Owner, sees the Owner's pipeline, and moves the Owner's active
+// store. `sessionStaffMember` (lib/auth/roleAssignment.ts) is the one lookup;
+// __tests__/staffEmailLookupRatchet.test.ts holds every route to it. Real
+// database, real gates, real route handlers.
 
 jest.mock("next-auth", () => ({
   __esModule: true,

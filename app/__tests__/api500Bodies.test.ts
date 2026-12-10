@@ -326,7 +326,7 @@ describe("API 500 responses carry no error internals", () => {
   });
 
   it("sees an error written into a result object declared before the try", () => {
-    // diagnostics/lookup-test.ts until 2026-11-21: the 500 body is the name alone.
+    // json() names only the object; the error text went into it in the catch.
     const route = handlerOf(
       `const results: any = { searchTerm: "x", error: null };
        try { results.found = await lookUp(); return res.status(200).json(results); }

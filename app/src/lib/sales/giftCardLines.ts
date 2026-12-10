@@ -1,10 +1,11 @@
 // /app/src/lib/sales/giftCardLines.ts
 //
-// A gift card sold or reloaded as a line on a sale (owner, 2026-11-11). The card's value is a
-// liability the store holds, not sales revenue, and "the card goes live when the sale is paid in
-// full". So a card line is written with the sale (create-from-cart, checked here first) and the
-// card is issued, or reloaded, only by issuePaidGiftCards: inside the transaction of the payment
-// that pays the sale off, so the money and the card's balance move together or not at all.
+// A gift card sold or reloaded as a line on a sale (owner decision, DECISIONS 57). The card's
+// value is a liability the store holds, not sales revenue, and "the card goes live when the sale
+// is paid in full". So a card line is written with the sale (create-from-cart, checked here
+// first) and the card is issued, or reloaded, only by issuePaidGiftCards: inside the transaction
+// of the payment that pays the sale off, so the money and the card's balance move together or
+// not at all.
 //
 // Every path that can pay an order off calls issuePaidGiftCards (rule 42): recordPaymentTx (the
 // register, the order screen's store credit, a return's credit applied to what the original still

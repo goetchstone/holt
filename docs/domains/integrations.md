@@ -128,7 +128,9 @@ This runbook entry exists as a forward-pointer. When the work starts, this secti
 
 **Cadence**: weekly. Windfall sends the file via email; admin uploads manually.
 
-**Model**: `WindfallEnrichment` — 1:1 with `Customer`. Includes net worth, wealth tier, 20+ lifestyle/asset/philanthropy/political boolean signals, match confidence.
+**Model**: `WindfallEnrichment` — 1:1 with `Customer`: net worth, wealth tier, match confidence, and the life-event and asset signals Holt reads. The importer drops the file's other columns (`docs/domains/customer-intelligence.md`, "Lifestyle / asset signals").
+
+**Removal**: a customer whose wealth data was removed at their request (`Customer.wealthOptOutAt`) is skipped by the import and left out of the customer list exported for Windfall (`api/exports/windfall-customers.ts`). → customer-intelligence.md, "Removing a customer's wealth data".
 
 **Visibility**: See wealth data (`customer.wealth`): Marketing by default, beside the Owner and Administrators. Not Managers by default (per `docs/domains/staff-auth.md` "Wealth Data Visibility").
 

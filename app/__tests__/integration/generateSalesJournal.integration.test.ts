@@ -1,10 +1,10 @@
 // /app/__tests__/integration/generateSalesJournal.integration.test.ts
 //
-// Phase 0.6.4 backfill: Postgres-backed coverage for the journal-entry
-// generator. Before this file, `generateSalesJournal` had ZERO test
-// coverage — it was the SOR-critical code path with the highest blast
-// radius (a buggy JE either misstates revenue/COGS/tax, or silently
-// drops payment activity from the books) and no automated guard.
+// Postgres-backed coverage for the journal-entry generator.
+// `generateSalesJournal` is the code path with the highest blast radius
+// (a buggy JE either misstates revenue/COGS/tax, or silently drops
+// payment activity from the books), and only a real database shows
+// which rows its queries pick up.
 //
 // Scenarios covered here:
 //   1. Happy path — one balanced sale produces a balanced JE
@@ -14,10 +14,12 @@
 //   5. Refusal — regenerating a POSTED/EXPORTED JE throws
 //   6. Empty day — no payments → throws (the existing contract)
 //
-// What this does NOT cover (still gaps, tracked for Phase 0.6.4 follow-up):
-//   - B4: balance-pre-POST guard at the API layer (separate test target —
-//     pages/api/accounting/journal-entries/[id].ts)
-//   - B6: payment immutability trigger (DB-trigger test, separate file)
+// What this does NOT cover:
+//   - B4: balance-pre-POST guard at the API layer
+//     (pages/api/accounting/journal-entries/[id].ts) — see
+//     journalEntry.test.ts and ledgerBalanceGuarantee.test.ts
+//   - B6: payment immutability trigger — see
+//     paymentDeleteImmutability.integration.test.ts
 //   - Multi-store JE generation (low priority — store filter is a thin
 //     where-clause add)
 

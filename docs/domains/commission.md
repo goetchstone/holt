@@ -158,17 +158,15 @@ is built yet.
   (percentage, 0..1) OR `perUnitAmount` (flat $/unit — exactly one of the
   two is set per tier, validated by
   `lib/commissionRuleEngine.ts:validateRuleTiers`).
-- **`CommissionPlan.countsWhen`** (`CommissionCountsWhen`): `WRITTEN` |
-  `DELIVERED` | `COLLECTED`. Default `WRITTEN` — today's (only implemented)
-  behavior: `orderDate` + `SALES_REVENUE_STATUSES`. **`DELIVERED` and
-  `COLLECTED` are stored but NOT wired into the engine in Stage 1** — this
-  codebase has no reliable "delivered date" or "paid/collected date"
-  commission basis defined yet. A plan can declare the intent; selecting
-  either value today has no effect on how sales are counted. This is an
-  honest, stated boundary, not a silent gap — wiring them up is later-stage
-  work once the owner defines what "delivered" and "collected" mean for
-  commission purposes (whole-order fulfillment? per-line delivery? payment
-  received in full vs. deposit?).
+- **`CommissionPlan.countsWhen`** (`CommissionCountsWhen`): which date puts a
+  sale in a period. `WRITTEN` (default) windows on `orderDate`; `DELIVERED`
+  windows on `SalesOrder.deliveredAt`, which `markHandedOver()` writes, so an
+  undelivered order is in no period. Both take `SALES_REVENUE_STATUSES`.
+  `COLLECTED` has no engine: `saleWindowWhere` (`lib/commissionSales.ts`), the
+  one function every commission sum goes through, throws rather than count it
+  as `WRITTEN`. No screen or route sets the field today. Held by
+  `__tests__/integration/commissionBasis.integration.test.ts` and
+  `__tests__/commissionSaleWindow.test.ts`.
 - **`CommissionPayout.ruleEngineVersion`** (`Int`, default `1`) —
   discriminates the JSON shape of `tierBreakdown`/`tierDefinitionSnapshot`.
   See "Snapshot — old and new shapes" below.
@@ -432,11 +430,10 @@ auto-synced rule described above.
 
 Stated plainly, per the owner's request, rather than left implicit:
 
-- **`countsWhen: DELIVERED | COLLECTED` are not implemented.** Stored on the
-  plan; the engine only ever counts `WRITTEN` (order date). A plan owner
-  who wants commission counted on delivery or payment-in-full needs a later
-  stage that defines what those events mean in this schema and threads a
-  new sale-row date source through `loadDesignerSaleRows`.
+- **`countsWhen: COLLECTED` is not implemented**, and refused (see the
+  field above). Paying on payment-in-full needs a definition of "collected"
+  (deposit or balance? per order or per line?) and a date source threaded
+  through `loadDesignerSaleRows`.
 - **No general rule-editor UI.** Stage 1 is API/engine/migration only. The one
   exception is a protection-plan plan (below), whose form writes exactly one
   category-scoped rule. Other rules are configured today via direct DB writes (or the auto-sync from the

@@ -8,13 +8,9 @@
 //      role gate + filter parsing in one place — the inner handler).
 //   2. RFC 4180-ish escape values into CSV cells.
 //
-// Currently used by:
-//   - sales-by-salesperson/export.ts
-//   - detailed-sales/export.ts
-//
-// Extracted 2026-04-30 because Sonar new_duplicated_lines_density was
-// going RED on the second usage. Two callers is enough to share — but
-// keep the helpers small and obvious; resist piling more knobs on.
+// Shared because copying these into each export turned Sonar's
+// new_duplicated_lines_density RED. Keep the helpers small and obvious;
+// resist piling more knobs on.
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { escapeCell } from "@/lib/csv";

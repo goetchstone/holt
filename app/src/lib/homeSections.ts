@@ -2,8 +2,9 @@
 //
 // What the home page (/app) shows, decided from the deployment's module flags
 // and the viewer's keys, never from a role name. Every staff member lands on
-// /app (owner decision Q5, 2026-09-24); before this, DESIGNER (and every
-// custom role, which carries the DESIGNER enum) was redirected to /app/sales.
+// /app (owner decision Q5, PLAN.md); no role is redirected elsewhere -- a
+// DESIGNER redirect also caught every custom role, which carries the DESIGNER
+// enum.
 //
 //   store cards  the Store Traffic module is on, and the viewer holds "View
 //                store traffic" (reporting.traffic) or "View orders"

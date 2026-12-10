@@ -5,9 +5,9 @@
 // tomorrow): currency display, browser file downloads
 // (xlsx + csv), and safe server-error reads.
 //
-// Ported from furniture-configurator's src/lib/toolFileUtils.ts. FC's tools
+// Ported from the earlier tool's equivalent module. Its tools
 // download the POS import CSVs/XLSX as their end product (the POS is
-// FC's system of record); holt's Home Accessory Order Import tool instead
+// that tool's system of record); holt's Home Accessory Order Import tool instead
 // creates BuyerDraftPurchaseOrder + BuyerDraftItem rows directly (holt IS
 // its own system of record — see homeAccessoryBuyerDraftMapping.ts), so it
 // doesn't call downloadCsv/downloadXlsx itself. They're kept here anyway:
@@ -20,7 +20,7 @@
 import * as XLSX from "xlsx";
 
 /** A single spreadsheet cell value — kept generic rather than importing
- *  FC's POS-specific row types, since holt has no POS export. */
+ *  the earlier tool's POS-specific row types, since holt has no POS export. */
 export type ExportCell = string | number;
 
 export function formatUsd(n: number): string {

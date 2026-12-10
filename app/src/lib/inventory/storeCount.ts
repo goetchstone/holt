@@ -5,9 +5,9 @@
 // as the check that a POS cutover counted right.
 //
 // A count is a quantity like the balance, Decimal(12,3), because a roll of
-// fabric is counted in yards. Until 2026-10-16 the columns were Int, and
-// Prisma truncated silently: a count of 12.5 yards was stored as 12, and two
-// scans of 0.1 and 0.2 as 0 and 0, so an accurate count read as 0.3 missing.
+// fabric is counted in yards. Never an Int column: Prisma truncates silently,
+// so a count of 12.5 yards is stored as 12, and two scans of 0.1 and 0.2 as
+// 0 and 0, and an accurate count reads as 0.3 missing.
 //
 // Sums are rounded to the stock precision, so float noise (0.1 + 0.2) never
 // turns an accurate count into a variance of 0.0000000000000001.

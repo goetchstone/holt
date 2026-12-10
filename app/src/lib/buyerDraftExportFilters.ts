@@ -5,20 +5,13 @@
 // CLAUDE.md rule 14 so the branching logic is A-grade unit-testable
 // while the handlers themselves stay as thin Prisma + HTTP wrappers.
 //
-// Background — user-reported bug 2026-05-14: clicking Items CSV / POs
-// CSV against a CLOSED Buy returned an empty file. Two reasons:
-//
-//   1. UI didn't pass the active page filters (buyId, status, vendor)
-//      to the export URL, so the endpoint saw bare GETs with no
-//      filters.
-//   2. With no filters, the endpoint hard-coded a `status = READY`
-//      default. All of the buyer's items and POs were DRAFT, so
-//      the filter matched zero rows.
-//
-// The fix preserves the legacy "READY default for production handoff"
-// semantics but DROPS that default whenever the caller is being
-// specific — passing `ids` or `buyId` is the caller saying "give me
-// exactly this set," not "give me whatever is READY to ship."
+// The READY default for the production handoff applies ONLY when the
+// caller is not being specific. Passing `ids` or `buyId` says "give me
+// exactly this set," not "give me whatever is READY to ship": applying
+// READY there turns an export of a Buy whose items are all DRAFT (or a
+// CLOSED Buy) into an empty file. The UI must also pass the page's
+// active filters (buyId, status, vendor) to the export URL, or the
+// endpoint sees a bare GET and falls back to READY.
 //
 // Status semantics:
 //   - ids passed       → return exactly those ids; no status filter

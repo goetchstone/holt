@@ -1,8 +1,7 @@
 // /app/__tests__/integration/paymentDeleteImmutability.integration.test.ts
 //
-// Phase 0.6.4 backfill — B6 payment-immutability trigger behavior.
-// Replaces the source-text tripwire that lived at
-// __tests__/paymentDeleteImmutability.test.ts (deleted in this PR).
+// B6 payment-immutability trigger behavior (docs/DECISIONS.md #6),
+// proved against Postgres rather than by a source-text scan.
 //
 // What this verifies (that a source-text tripwire CANNOT verify):
 //   - Postgres actually fires the trigger when a DELETE is attempted.
@@ -21,17 +20,17 @@
 //   pass the source-text scan, but silently allow the DELETE. Only a
 //   round trip through Postgres proves the trigger does its job.
 //
-// Phase 0 BLOCKER B6 from the SOR plan (2026-04-28). UPDATE protection
+// B6 is in docs/domains/accounting.md's gap list. UPDATE protection
 // is deliberately deferred (B6 Option C) — the trigger is BEFORE
 // DELETE only. This test therefore does NOT assert UPDATE is blocked;
 // it only asserts the DELETE behavior we shipped.
 //
 // Why beforeAll re-applies the migration SQL:
-//   The Phase 0.6 test harness uses `prisma db push` for speed (the
-//   first historical migration isn't replayable from scratch), so
-//   raw-SQL migrations like this trigger don't land automatically on
-//   the test DB. We compensate by reading the migration file and
-//   replaying it once per suite. That makes the test a literal
+//   The integration harness uses `prisma db push` for speed (the
+//   first historical migration isn't replayable from scratch), and
+//   `db push` runs no migration SQL: the harness re-applies triggers
+//   from prisma/testing/db-guards.sql, a copy. Reading the migration
+//   file and replaying it once per suite makes the test a literal
 //   integration check of the file we ship — if the SQL doesn't parse,
 //   the suite fails before any scenario runs.
 

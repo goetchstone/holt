@@ -3,7 +3,7 @@
 // On-demand traffic fetch from Axper. Backs the live dashboard (HomeView),
 // which needs fresh data for the current day before the daily cron has run.
 //
-// Gated on "View store traffic" (reporting.traffic, SEC-13 2026-09-24), a
+// Gated on "View store traffic" (reporting.traffic, SEC-13), a
 // switch the owner sets per role in Admin > Setup > Roles. Every built-in role
 // holds it by default, because these figures were open to all staff before.
 //

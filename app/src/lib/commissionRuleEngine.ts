@@ -1,6 +1,6 @@
 // /app/src/lib/commissionRuleEngine.ts
 //
-// Stage 1 commission RULE engine. Pure math — no Prisma, no I/O (rule 14).
+// Commission RULE engine. Pure math — no Prisma, no I/O (rule 14).
 // The DB-touching orchestration (loading rules, loading sale rows, chain
 // continuity against locked payouts) lives in lib/commissionRules.ts and
 // lib/runCommissionPayouts.ts; this file only ever sees plain data in and
@@ -202,8 +202,8 @@ export interface EnginePayoutResult {
   nextState: RulePriorState[];
   /** Revenue-basis total of sale rows, in the CURRENT period window, that
    *  matched no active rule. Visibility only — always $0 commission for
-   *  those rows, never an error (Stage 1 requirement: "a sale matching no
-   *  rule must earn zero, not crash"). */
+   *  those rows, never an error: a sale matching no rule must earn zero,
+   *  not crash. */
   unmatchedAmount: number;
 }
 
@@ -242,7 +242,7 @@ export function scopeMatches(scope: RuleScope, row: CommissionSaleRow): boolean 
 }
 
 /**
- * PRECEDENCE DECISION (Stage 1, pinned): first-match-wins by ascending
+ * PRECEDENCE DECISION (pinned): first-match-wins by ascending
  * `sortOrder`, not most-specific-wins.
  *
  * Why: "most specific" has no principled definition across 5 INDEPENDENT
@@ -256,8 +256,8 @@ export function scopeMatches(scope: RuleScope, row: CommissionSaleRow): boolean 
  * (`sortOrder`), not implicit engine logic — the same convention
  * CommissionPlanTier's bracket ordering already uses. Convention for plan
  * authors: put narrow/exception rules at lower sortOrder, the catch-all
- * (all-null scope) rule last. Every migrated legacy plan is exactly one
- * catch-all rule, so this never comes up for existing data.
+ * (all-null scope) rule last. A migrated legacy plan is exactly one
+ * catch-all rule, so precedence never matters for it.
  *
  * Only ACTIVE rules are matched; inactive rules are skipped as if absent.
  */
@@ -590,8 +590,8 @@ function applyTierMode(
 
   if (commission === 0 && priorRecognizedSafe === 0) {
     // Never qualified, nothing recognized, nothing paid — clean zero, no
-    // breakdown noise. (Stage 1 requirement: an unreachable/never-met
-    // threshold yields zero commission cleanly, not an error.)
+    // breakdown noise. An unreachable/never-met threshold must yield zero
+    // commission cleanly, not an error.
     return { commission: 0, entries: [] };
   }
 

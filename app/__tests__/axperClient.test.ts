@@ -6,10 +6,10 @@
 //   1. `enumerateAxperDays` produces the right YYYY-MM-DD sequence and
 //      bails on invalid / inverted / over-cap inputs.
 //   2. `fetchAxperTraffic` issues EXACTLY ONE Axper API call per
-//      calendar day in the requested range. This is the safety net
-//      added 2026-05-28 — Axper's `GetTrafficDataUsingDailyPeriod`
-//      returns wrong counts on multi-day calls, so the client clamps
-//      every multi-day request to a sequential day-by-day walk.
+//      calendar day in the requested range. Axper's
+//      `GetTrafficDataUsingDailyPeriod` returns wrong counts on multi-day
+//      calls, so the client clamps every multi-day request to a
+//      sequential day-by-day walk.
 
 import { enumerateAxperDays, fetchAxperTraffic } from "../src/lib/axperClient";
 import axios from "axios";

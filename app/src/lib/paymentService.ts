@@ -66,33 +66,26 @@ const MICRO_BALANCE_THRESHOLD = 1.0;
 // attaches to the rewrite (it represents a credit-note application of the
 // base's deposit, not a real second payment). With the phantom skipped, summing
 // the chain yields: base_total - card_deposit - return_total + rewrite_total
-// = rewrite_total - card_deposit. See docs/domains/POS-import.md
-// "Rewrites -- what the payments really mean" and CLAUDE.md Key Gotchas.
+// = rewrite_total - card_deposit. See docs/domains/import-pipeline.md
+// "Rewrites -- what the payments really mean".
 //
-// PENDING PAYMENTS NOTE (fixed 2026-08-05): PENDING no longer counts toward
-// totalPaid -- it used to, on the theory that a PENDING row meant "a checkout
-// is genuinely open, don't let a second one start." That protection was real
-// but the mechanism was wrong: recordPendingPayment writes the PENDING row
-// BEFORE the customer pays, and nothing ever ended the PENDING state if they
-// abandoned or declined the checkout (no `checkout.session.expired` handling,
-// no sweeper). The result was a balance permanently reading $0 with no path
-// in the product to fix it -- direct SQL was the only way to clear the row.
-// The double-charge protection this used to serve now lives in
-// `findActivePendingPayment`, an explicit pre-checkout check in
-// `startHostedCheckout`, and PENDING rows get a real terminal state via the
-// webhook's expiration handling plus `sweepStalePendingPayments`. See
-// isPaymentExcludedFromBalance in @/lib/paymentBalance, which every other
-// balance computation in the app shares with this function so they can't
-// drift back apart.
+// PENDING PAYMENTS: PENDING never counts toward totalPaid. recordPendingPayment
+// writes the row BEFORE the customer pays, so counting it reads an abandoned or
+// declined checkout as paid (a balance stuck at $0). Don't count it to block a
+// second checkout: that protection is `findActivePendingPayment`, an explicit
+// pre-checkout check in `startHostedCheckout`, and PENDING rows reach a
+// terminal state through the webhook's expiration handling and
+// `sweepStalePendingPayments`. The exclusion is isPaymentExcludedFromBalance in
+// @/lib/paymentBalance, which every balance computation shares with this
+// function so they can't drift apart.
 export function computeBalance(
   lineItems: LineItemForBalance[],
   payments: PaymentForBalance[],
 ): { totalDue: number; totalPaid: number; balanceDue: number } {
   // INVARIANT: OrderLineItem.netPrice stores the LINE TOTAL (unit price × qty),
   // never the unit price. Both the POS imports and POS creation follow this model.
-  // Do NOT multiply by orderedQuantity here — that was a bug that inflated totals
-  // for multi-qty line items (e.g. a rug pad sold by the square foot). Fixed
-  // 2026-04-17.
+  // Do NOT multiply by orderedQuantity here — that inflates totals for multi-qty
+  // line items (e.g. a rug pad sold by the square foot).
   // Only lines the customer still owes. A cancelled or replaced line keeps its
   // price on the row; summing every row charged customers for cancelled lines
   // at checkout, on emailed payment links and in portal Pay, and charged a
@@ -360,11 +353,11 @@ export async function recordPaymentTx(
     });
   }
 
-  // Phase 0.5.4 (2026-05-12) — append the AR-ledger entry inside the
-  // SAME transaction so Customer.openArBalance and the Payment row
-  // commit atomically. Extracted to keep recordPayment under the cog-
-  // complexity gate; the helper handles customerId resolution + the
-  // appendEntry call + error surfacing.
+  // Append the AR-ledger entry inside the SAME transaction so
+  // Customer.openArBalance and the Payment row commit atomically.
+  // Extracted to keep recordPayment under the cog-complexity gate; the
+  // helper handles customerId resolution + the appendEntry call + error
+  // surfacing.
   await appendPaymentLedger(tx, {
     customerId: input.customerId ?? order.customerId ?? null,
     type: "PAYMENT",
@@ -384,12 +377,11 @@ export async function recordPaymentTx(
 }
 
 /**
- * Phase 0.5.4 — single point that calls `appendEntry` from the payment
- * flow. Skips when there's no customer to ledger against (true walk-in
- * cash sales on unlinked orders). Surfaces any underlying ledger error
- * with structured logging before rethrowing so the caller's transaction
- * rolls back atomically — silent skip would re-introduce the drift this
- * wiring was added to prevent.
+ * Single point that calls `appendEntry` from the payment flow. Skips
+ * when there's no customer to ledger against (true walk-in cash sales on
+ * unlinked orders). Surfaces any underlying ledger error with structured
+ * logging before rethrowing so the caller's transaction rolls back
+ * atomically — a silent skip would let the AR ledger drift from Payment.
  */
 async function appendPaymentLedger(
   tx: Tx,
@@ -1289,7 +1281,7 @@ async function settleRefund(tx: Tx, refundPaymentId: number): Promise<void> {
 
   if (original.method === "GIFT_CARD" && original.giftCardId) {
     // Back onto the card it came off, unless the card was retired: then staff refund it
-    // another way (owner, 2026-11-11), and nothing here moves.
+    // another way (owner decision), and nothing here moves.
     try {
       await creditToCard(tx, {
         cardId: original.giftCardId,

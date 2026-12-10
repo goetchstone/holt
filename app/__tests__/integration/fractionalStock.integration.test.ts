@@ -2,12 +2,11 @@
 //
 // A roll of fabric is a length, not a count.
 //
-// The selling side has always been Decimal -- OrderLineItem.orderedQuantity and
-// fulfilledQty both -- while InventoryPosition.quantity and
-// InventoryTransfer.quantity were Int. So holt could take an order for 12.5
-// yards and could not hold 12.5 yards, and the mismatch was invisible until
-// somebody received a part roll: every count, transfer and allocation silently
-// rounded.
+// The selling side is Decimal -- OrderLineItem.orderedQuantity and fulfilledQty
+// both -- so the stock side (InventoryPosition.quantity,
+// InventoryTransfer.quantity) must be too. With Int stock, holt can take an
+// order for 12.5 yards but cannot hold 12.5 yards, and nothing shows it until a
+// part roll is received: every count, transfer and allocation silently rounds.
 //
 // These tests buy, hold, allocate, split and consume fractional stock, and
 // assert the eighth-of-a-yard case explicitly, because 0.125 is the smallest

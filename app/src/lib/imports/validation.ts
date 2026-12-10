@@ -1,16 +1,15 @@
 // /app/src/lib/imports/validation.ts
 //
 // Structural validation for an ImportDefinition, independent of any
-// particular row of data. Meant to run before a definition is written (the
-// Stage 2 admin UI's save path) and exercised directly by tests here. Pure
-// -- no Prisma, no I/O.
+// particular row of data. Run it before a definition is written; exercised
+// directly by tests here. Pure -- no Prisma, no I/O.
 //
 // Rule 1 below is ALSO enforced at the DB layer -- the
-// ImportDefinition_reconcile_requires_runner CHECK constraint added in the
-// Stage 1 migration is the structural backstop (mirrors the
-// JournalEntry_balanced_check precedent: the app layer gives a friendly
-// error, the DB constraint means a raw write or a future bug can't bypass
-// it). This function is the friendly, pre-flight half of that pair.
+// ImportDefinition_reconcile_requires_runner CHECK constraint (migration
+// 20260801120000_add_configurable_imports) is the structural backstop
+// (mirrors the JournalEntry_balanced_check precedent: the app layer gives a
+// friendly error, the DB constraint means a raw write or a future bug can't
+// bypass it). This function is the friendly, pre-flight half of that pair.
 
 import type { ImportDefinitionInput } from "@/lib/imports/types";
 

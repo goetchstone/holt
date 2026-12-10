@@ -1,12 +1,12 @@
 // /app/__tests__/customerLedger.test.ts
 //
-// Phase 0.5.2 — A-grade unit tests for the pure-helper surface of
+// A-grade unit tests for the pure-helper surface of
 // `lib/customerLedger.ts`. Pure helpers (no I/O):
 //   - computeRunningBalance
 //   - validateAgainstSource
 //   - signForType
-//   - computeSourceBalance (added 2026-08-05 alongside the PENDING-balance
-//     fix — this function had no direct unit coverage before)
+//   - computeSourceBalance (a PENDING payment is not money in hand, so it
+//     must not reduce the balance)
 //
 // The DB-touching `appendEntry()` is exercised separately at B grade in
 // `__tests__/integration/customerLedger.integration.test.ts` — see the
@@ -163,10 +163,8 @@ describe("signForType", () => {
     // payment, so the customer's balance owed climbs back to whatever
     // the underlying sale still requires. Mirrors
     // paymentService.computeBalance's refund handling (refund subtracts
-    // from totalPaid → adds to balanceDue). Bug fixed 2026-05-07 in
-    // Phase 0.5.3 — initial commit had REFUND_ISSUED returning -1
-    // because I conflated "money out the door" with "balance going
-    // down for the customer." It's the opposite.
+    // from totalPaid → adds to balanceDue). Easy to get backwards: a
+    // refund is money out the door, but the customer's balance goes UP.
     expect(signForType("REFUND_ISSUED")).toBe(1);
   });
 

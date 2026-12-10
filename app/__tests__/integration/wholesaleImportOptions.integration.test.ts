@@ -1,13 +1,13 @@
 // /app/__tests__/integration/wholesaleImportOptions.integration.test.ts
 //
-// A price book's options reach the database. Until 2026-10-29 the import's
-// body schema (lib/validation/schemas.ts) did not declare `styleOptions` or
-// eighteen of the option fields the route reads, and z.object() strips what
-// it does not declare: every parser produced them, the screen posted them,
-// and the route never saw them. So no book's per-style options and none of
-// those vendor-map surcharges (castors, CDC seat, Harmony, contrast welt,
-// fiber/comfort/legacy down back, extra-full back) were ever written, and a
-// configured special order was priced without them.
+// A price book's options reach the database. The import's body schema
+// (lib/validation/schemas.ts) must declare `styleOptions` and every option
+// field the route reads: z.object() strips what it does not declare, so the
+// parsers produce them, the screen posts them, and the route never sees them.
+// Then no book's per-style options and none of the vendor-map surcharges
+// (castors, CDC seat, Harmony, contrast welt, fiber/comfort/legacy down back,
+// extra-full back) are written, and a configured special order is priced
+// without them.
 //
 // Real handler, real validation, real database. Every price is INVENTED.
 

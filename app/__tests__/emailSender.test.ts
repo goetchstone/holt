@@ -96,9 +96,9 @@ describe("sendEmail over SMTP", () => {
     expect(result.error).toEqual(expect.any(String));
   });
 
-  // The transport is cached across sends. Its key left the password out, so a
-  // password saved in Settings was ignored until a restart: every send kept
-  // using the transport built with the old one.
+  // The transport is cached across sends, so its key must include the password
+  // and the TLS setting. Leave either out and a change saved in Settings is
+  // ignored until a restart: every send keeps the transport built before it.
   it("builds a new transport when only the password or the TLS setting changes", async () => {
     const built = jest.spyOn(nodemailer, "createTransport");
     try {

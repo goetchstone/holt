@@ -287,8 +287,8 @@ export function matchReturnForLine(
  * match it to a Return record, then classify that record's disposition.
  * Falls back to UNCLASSIFIED_DEFAULT_RESTOCK whenever there's no match or
  * the matched Return isn't classified yet -- the owner-directed default
- * (2026-04-28: "returns aren't shrinkage -- they're sales in reverse," all
- * imported returns assumed restock unless proven otherwise).
+ * (docs/DECISIONS.md #2: "returns aren't shrinkage -- they're sales in
+ * reverse," all imported returns assumed restock unless proven otherwise).
  */
 export function resolveReturnBookingPath(
   line: { id: number; productId?: number | null },
@@ -353,7 +353,7 @@ export function toNum(d: Decimal | number | null | undefined): number {
 
 export function formatJournalNumber(date: Date): string {
   // Format: SJ + YYYYMMDD (e.g. SJ20260501). 4-digit year by user
-  // direction 2026-04-28 -- removes century-boundary ambiguity.
+  // direction -- removes century-boundary ambiguity.
   //
   // UTC getters, deliberately. `date` here is a DATE MARKER -- UTC midnight of
   // a calendar day, which is how parseRange, enumerateDays and journalDate all
@@ -380,14 +380,11 @@ export function formatJournalNumber(date: Date): string {
  *      Floating-point tolerance prevents 1063.5 vs 1063.4999999999998
  *      false-failures while still catching any real imbalance.
  *
- * Used by the PUT endpoint at /api/accounting/journal-entries/[id] before
- * transitioning DRAFT -> POSTED. Without this guard, an unbalanced or
+ * Checked before a new entry is written and on every DRAFT -> POSTED
+ * transition (transitionJournalEntry). Without this guard, an unbalanced or
  * malformed JE could ship to QuickBooks and require manual correction.
  * Same defense applies on POSTED -> EXPORTED so any drift between the
  * two transitions is also caught.
- *
- * Origin: Phase 0 BLOCKER B4 from the SOR plan (2026-04-28). Per-line
- * validation added 2026-05-07 per Phase 0.6.4.
  */
 export interface BalanceAssertion {
   ok: boolean;
@@ -481,7 +478,7 @@ function isLiabilityDebitGl(code: string): boolean {
  * helper makes the behavior uniform across all emit blocks instead of
  * having sign-flip code duplicated in some sections and missing in others.
  *
- * Origin: Phase 0 BLOCKER B3 from the SOR plan (2026-04-28).
+ * B3 in docs/domains/accounting.md ("Restock vs. writeoff branching").
  */
 function pickSide(defaultSide: "debit" | "credit", signedAmount: number): "debit" | "credit" {
   if (signedAmount > 0) return defaultSide;
@@ -566,7 +563,7 @@ function recogniseOrderLines(
     // ERP-native Return record (inspectionCondition / terminal status)
     // wins; everything else -- including every imported POS return, which
     // carries no Return record at all -- takes the named
-    // UNCLASSIFIED_DEFAULT_RESTOCK path (owner direction 2026-04-28).
+    // UNCLASSIFIED_DEFAULT_RESTOCK path (owner direction, DECISIONS.md #2).
     const lineInv = round2(li.cost);
     if (lineInv < 0) {
       // Return-shaped line. Resolve restock vs. writeoff BEFORE touching

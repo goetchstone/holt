@@ -167,9 +167,10 @@ async function handler(
           expectedCost: 0,
           countedCost: 0,
         };
-      itemDetails[product.id].expectedQty += s.quantity;
+      const qty = toQty(s.quantity);
+      itemDetails[product.id].expectedQty = roundQty(itemDetails[product.id].expectedQty + qty);
       const itemCost = countUnitValue(product);
-      itemDetails[product.id].expectedCost += s.quantity * itemCost;
+      itemDetails[product.id].expectedCost += qty * itemCost;
     });
 
     physicalCounts.forEach((p) => {

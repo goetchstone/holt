@@ -2,7 +2,7 @@
 
 // /app/src/app/(dashboard)/app/warehouse/returns/ReturnedStockPanel.tsx
 //
-// A store's returned-stock queue (owner direction 2026-10-16): every returned
+// A store's returned-stock queue (owner decision, DECISIONS.md #19): every returned
 // piece sitting in the store's returns place, waiting to be put back on a
 // sellable place or written off. The customer's return does not wait on this;
 // it may already be closed. Reads /api/warehouse/returns/returned-stock and

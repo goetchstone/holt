@@ -2,14 +2,16 @@
 
 // /app/src/app/(dashboard)/app/reports/pay-period-sales/PayPeriodSalesView.tsx
 //
-// Pay-period sales statement + manager confirmation grid. SUPER_ADMIN-only
-// (tabled per owner direction 2026-05-29). Statement + grid read via tRPC; the
+// Pay-period sales statement + manager confirmation grid. Gated on
+// staff.commission-pay, the owner tier (owner decision: tabled until a
+// deployment adopts it). Statement + grid read via tRPC; the
 // confirm / report-issue / reopen / resolve-issue actions stay REST POSTs to
 // their existing endpoints, and the designer picker reads /api/staff over REST.
 // After any mutation succeeds, the relevant tRPC query is refetched.
 //
-// This is the SUPER_ADMIN surface, so the privileged path is always taken — the
-// designer picker is the only way in, and mutations always carry staffMemberId.
+// Every holder of that key may act on a designer's behalf, so the privileged
+// path is always taken — the designer picker is the only way in, and mutations
+// always carry staffMemberId.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";

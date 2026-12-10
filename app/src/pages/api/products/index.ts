@@ -71,9 +71,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
           height: true,
           serviceType: true,
           // The list's Edit opens ProductEditModal on this row, and the modal
-          // saves every field it shows. A field missing here was saved as
-          // empty: a list edit cleared the product's tax group and box count
-          // (found 2026-11-01 adding isDiscontinued, which would have done the same).
+          // saves every field it shows. A field missing here is saved as
+          // empty: a list edit clears it (tax group, box count). A field added
+          // to the modal must be added here too.
           boxesPerUnit: true,
           taxGroupId: true,
           isDiscontinued: true,

@@ -514,7 +514,7 @@ export async function handler(
 
     // The register offers to go ahead with nothing paid only where the store
     // allows it, and never on a sale with a gift card: that is paid in full
-    // (owner, 2026-11-11), and its card goes live when it is.
+    // (owner decision, DECISIONS.md #57), and its card goes live when it is.
     return res.status(201).json({
       ...order,
       allowSaleWithoutPayment: settings.allowSaleWithoutPayment && cards.lines.length === 0,

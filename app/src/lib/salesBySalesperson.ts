@@ -103,29 +103,23 @@ export function buildOrderDateFilter(
  * leaving out a gift card line: a card sold on a sale is a liability, not
  * sales credit (COUNTED_ITEM_LINE in lib/salesOrderRevenue.ts).
  *
- * NULL-safety on productName (failure-log 2026-05-05):
- * ----------------------------------------------------
+ * NULL-safety on productName (rule 51):
+ * -------------------------------------
  * `productName` is nullable in the schema. Postgres three-valued logic
  * excludes rows where the comparison is UNKNOWN (NULL = anything →
  * UNKNOWN, OR/AND/NOT propagate UNKNOWN, the WHERE clause drops
- * UNKNOWN rows). The previous implementation was
- * `where.NOT = { OR: [productName equals 'A', equals 'B', ...] }`,
- * which silently dropped EVERY line whose productName was NULL —
- * a material number of ACTIVE rows and dollars across the production DB. A customer
- * order line with productName=NULL on a mid-four-figure upholstery item
- * was the user-reported instance.
+ * UNKNOWN rows). A bare
+ * `where.NOT = { OR: [productName equals 'A', equals 'B', ...] }`
+ * silently drops EVERY line whose productName is NULL — in production
+ * data, a material number of ACTIVE rows and dollars, among them a
+ * mid-four-figure upholstery line.
  *
- * The fix below explicitly OR-clauses `productName: null` so NULL rows
- * pass through, then AND-clauses the per-name `not equals` checks for
- * non-NULL rows. Same shape as the well-known `Payment.status NULL`
- * gotcha in CLAUDE.md.
+ * So the filter below explicitly OR-clauses `productName: null` so NULL
+ * rows pass through, then AND-clauses the per-name `not equals` checks
+ * for non-NULL rows.
  *
- * Note on lineItemStatus: schema declares it non-nullable
- * (`@default(ACTIVE)`) so the NULL trap doesn't apply at the type
- * level. Legacy rows still hold NULL from a pre-field migration;
- * those are backfilled to ACTIVE in the
- * `20260505_backfill_lineitem_status_nulls` migration shipped with this
- * change so the schema and data agree.
+ * lineItemStatus is non-nullable (`@default(ACTIVE)`), so the NULL trap
+ * doesn't apply to it.
  */
 export function buildLineItemWhere(
   departmentNames: string[],
@@ -137,11 +131,11 @@ export function buildLineItemWhere(
   if (!includeDeliveryFreight) {
     // NULL productNames are NOT delivery/freight — admit them via the
     // OR-with-null arm. Prisma rejects `not: { equals, mode }` for
-    // nullable string fields ("Unknown argument `mode`" — caught in
-    // prod 2026-05-05), so we keep the inner exclusion in the original
-    // `NOT { OR: equals }` form (case-insensitive) and rely on the
-    // outer OR to short-circuit NULL rows past the three-valued-logic
-    // trap before the NOT-OR ever evaluates them.
+    // nullable string fields ("Unknown argument `mode`"), so we keep
+    // the inner exclusion in the `NOT { OR: equals }` form
+    // (case-insensitive) and rely on the outer OR to short-circuit NULL
+    // rows past the three-valued-logic trap before the NOT-OR ever
+    // evaluates them.
     where.AND = [
       {
         OR: [{ productName: null }, { NOT: { OR: DELIVERY_FREIGHT_MATCH_CLAUSES } }],
@@ -189,9 +183,8 @@ export async function resolveSalesPersonFilter(
     // report can match by name on unlinked orders. If none requested,
     // both arrays stay empty -- which means "no salesperson filter
     // applied" (e.g. admin viewing all-up).
-    // Aliases (Issue #274 / ROADMAP Short-Term #12) ensure designers
-    // whose the POS salesperson string differs from their displayName
-    // (e.g. Pat ↔ Patricia Doe) still find their orders.
+    // Aliases let a designer whose POS salesperson string differs from
+    // their displayName (Pat ↔ Patricia Doe) still find their orders.
     let resolvedNames: string[] = [];
     if (requestedIds.length > 0) {
       const staff = await prisma.staffMember.findMany({
@@ -227,12 +220,10 @@ export async function resolveSalesPersonFilter(
 /**
  * Apply the salesperson where-clause to an existing order-where input.
  *
- * This is where the bug lived through 2026-04-29: the filter only
- * matched on the `salesPersonId` / `splitWithId` foreign keys, but
- * sales imports historically only populate the `salesperson` STRING.
- * Nearly all recent orders had a name but no FK, so the report grossly
- * undercounted everyone. Monthly Performance + Designer Dashboard
- * already match by name; this brings Sales by Salesperson into line.
+ * Match by name as well as by the `salesPersonId` / `splitWithId`
+ * foreign keys: sales imports populate only the `salesperson` STRING,
+ * so an FK-only filter misses imported orders and grossly undercounts
+ * everyone. Monthly Performance + Designer Dashboard match by name too.
  *
  * If neither ids nor names are present, the filter is a no-op (caller
  * is admin-viewing-all).
@@ -242,10 +233,10 @@ export async function resolveSalesPersonFilter(
  * `aliases` into the names array. Used together with applySalesPersonFilter
  * below to OR-match across (FK + displayName + every alias).
  *
- * Origin: Issue #274 / ROADMAP Short-Term #12. A designer's dashboard query
- * filtered on `displayName='Pat'` but every imported SalesOrder had
- * `salesperson='Patricia Doe'`. Aliases (`['Patricia Doe']` on their
- * StaffMember row) close the gap without renaming the up-board record.
+ * Why aliases: a designer's dashboard query filtered on `displayName='Pat'`
+ * while every imported SalesOrder had `salesperson='Patricia Doe'`. Aliases
+ * (`['Patricia Doe']` on their StaffMember row) close the gap without
+ * renaming the up-board record.
  *
  * `null` staff is acceptable — returns an empty filter (no-op when fed
  * to applySalesPersonFilter).

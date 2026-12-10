@@ -3,22 +3,20 @@
 // Every customer's ledger, and what each owes on their account, built from the
 // orders and payments the seed wrote.
 //
-// The ledger was left out of the demo until 2026-11-28 on purpose: writing it
-// for payments alone would have left every customer looking owed money. It is
-// built here the way a store builds it for the history it brings with it, with
-// the backfill (lib/customerLedgerBackfill.ts): a SALE for each sale and return,
-// a PAYMENT for each payment that is money in hand, in date order, with the
-// customer's balance stored at the end. Quotes and unpaid payment links are not
-// ledgered.
+// The ledger covers sales as well as payments: written for payments alone it
+// would leave every customer looking owed money. It is built here the way a
+// store builds it for the history it brings with it, with the backfill
+// (lib/customerLedgerBackfill.ts): a SALE for each sale and return, a PAYMENT
+// for each payment that is money in hand, in date order, with the customer's
+// balance stored at the end. Quotes and unpaid payment links are not ledgered.
 //
 // It runs last, after every module that writes an order or a payment, and it
 // stops the seed unless every customer's ledger agrees with their orders and
 // payments. A customer handed back "for review" would mean some module wrote a
 // ledger entry of its own before this ran; the seed writes none.
 //
-// What a seeded ledger does not show: the application does not yet post a SALE
-// when a quote becomes an order (docs/domains/accounting.md, "Still missing").
-// A sale rung after seeding therefore adds only its payments to the ledger.
+// A sale rung after seeding posts to the same ledger through
+// lib/sales/orderLedger.ts, which adds only the difference from what is there.
 
 import type { PrismaClient } from "@prisma/client";
 import { backfillAllCustomers } from "@/lib/customerLedgerBackfill";

@@ -1,6 +1,7 @@
 // /app/__tests__/buyPerformance.test.ts
 //
-// A-grade tests for the Slice 6 performance aggregator. No DB, no I/O.
+// A-grade tests for the buy performance report's aggregator
+// (docs/domains/buyer-drafts.md, "Buy performance report"). No DB, no I/O.
 
 import {
   computePerformance,
@@ -281,7 +282,7 @@ describe("computePerformance — degenerate inputs", () => {
   });
 });
 
-// ─── Phase 6.3: Stock vs Special split ───────────────────────────────────
+// ─── Stock vs Special split ──────────────────────────────────────────────
 
 describe("computePerformance — stock vs special split", () => {
   it("counts sales of drafted (stock) products as stock-sold and others as special", () => {
@@ -373,8 +374,8 @@ describe("computePerformance — stock vs special split", () => {
   });
 
   it("empty stockProductIds (no drafts linked yet) routes all sales to special", () => {
-    // Edge case: buyer drafted items but Slice 5 auto-link hasn't
-    // fired yet (no fulfilledProductId on any draft). Every sale of
+    // Edge case: buyer drafted items but the Stock-by-Item auto-link
+    // hasn't fired yet (no fulfilledProductId on any draft). Every sale of
     // the frame is special by definition; stock-S/T = 0 → status
     // path goes to no-link via hasAnyLink.
     const drafts = [draft(1, 6, 1000, 2500, null, "frame")]; // null fulfilledProductId
@@ -411,7 +412,7 @@ describe("computePerformance — stock vs special split", () => {
   });
 });
 
-// ─── Phase 6.8.1 — per-frame sales window ───────────────────────────
+// ─── Per-frame sales window ─────────────────────────────────────────
 
 describe("computePerformance — per-frame sales window (Slice 6.8.1)", () => {
   const saleAt = (
@@ -527,7 +528,7 @@ describe("computePerformance — per-frame sales window (Slice 6.8.1)", () => {
   });
 });
 
-// ─── Phase 6.11 — margin split stock vs special ─────────────────────
+// ─── Margin split, stock vs special ─────────────────────────────────
 
 describe("computePerformance — split margin (Slice 6.11)", () => {
   it("defaults stock + special revenue / costOfSold to 0 with no sales", () => {
@@ -595,7 +596,7 @@ describe("computePerformance — split margin (Slice 6.11)", () => {
   it("retail/2 fallback applies symmetrically to stock + special when cost is missing", () => {
     // The fallback fires on cost=0 / null lines on BOTH sides, giving
     // each side a 50% margin estimate. Validates the split doesn't
-    // break the fallback's intent (slice 6 zero-cost handling).
+    // break the zero-cost fallback's intent.
     const drafts = [draft(1, 4, 1000, 2500, 9001, "frame")];
     const sales = [
       sale(9001, 2, 5000, null), // stock, no cost → fallback
@@ -615,7 +616,7 @@ describe("computePerformance — split margin (Slice 6.11)", () => {
   });
 });
 
-// ─── Phase 6.8 — qtyReceived ─────────────────────────────────────────
+// ─── qtyReceived ─────────────────────────────────────────────────────
 
 describe("computePerformance — receipts (Slice 6.8)", () => {
   const receipt = (productId: number, qty: number): PerformanceReceiptLine => ({

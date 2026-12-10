@@ -4,23 +4,15 @@
 // where the FK is NULL but the `salesperson` string unambiguously
 // matches a StaffMember (by displayName or any alias).
 //
-// CLAUDE.md gotcha: "SalesOrder.salesPersonId is NULL on most
-// imported orders because the sales import only populates
-// the `salesperson` STRING." This helper closes the gap going-
-// forward — every successful runSalesImport call ends with this
-// sweep, so new orders get FK-linked at ingest.
-//
-// The historical backfill is in
-// `prisma/migrations/20260519d_backfill_salesperson_fk/migration.sql`
-// (same SQL shape). This module exists so the same logic can run
-// idempotently from application code each import cycle.
+// The sales import populates only the `salesperson` STRING, so
+// `SalesOrder.salesPersonId` is NULL on imported orders until this
+// sweep fills it. runSalesImport runs it after every import, so new
+// orders get FK-linked at ingest.
 //
 // Safe / idempotent: only updates rows where salesPersonId IS NULL,
 // and only when the match is unambiguous (= exactly one StaffMember
 // resolves the salesperson string). Re-running on already-backfilled
 // data is a no-op.
-//
-// Origin: Issue #274 follow-up, ROADMAP Short-Term #12 wrap (2026-05-19).
 
 import type { PrismaClient } from "@prisma/client";
 

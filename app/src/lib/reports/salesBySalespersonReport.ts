@@ -262,7 +262,7 @@ function bucketBySalesperson(
   // the locked designer's bucket. Without this guard, a split order's
   // PARTNER would still get a row in the result set (= the partner's
   // displayName + their half-revenue leaks). Designer should only see
-  // their own half. 2026-05-05 user direction.
+  // their own half (owner decision).
   const shouldEmit = (id: number | null) => lockedToStaffId === null || id === lockedToStaffId;
 
   if (primaryId !== null) {
@@ -655,7 +655,7 @@ function lineToItem(
   share: number,
 ): SalesByGroupItem {
   const isSplit = order.splitWithId !== null;
-  // Cost fallback chain (user direction 2026-04-30): li.cost -> product
+  // Cost fallback chain (owner decision): li.cost -> product
   // baseCost x qty -> retail/2 imputation. Shared with the summary path
   // (getSalesBySalesperson) and lib/reports/salesExplorerQuery.ts via
   // lib/marginMath.ts:resolveLineCost — see that function's doc comment.

@@ -1,6 +1,7 @@
 // /app/src/lib/dailyReconciliation.ts
 //
-// Phase 0 control C1 (pivoted 2026-04-28): cross-checks our generated
+// Control C1 (docs/domains/accounting.md "C1 — Daily reconciliation
+// cron"): cross-checks our generated
 // JournalEntry for a given date against the underlying source data
 // (OrderLineItem totals + Payment totals). Drift indicates either a
 // JE-generator bug or a data-quality issue with our operational data.
@@ -11,11 +12,10 @@
 // import?" Drift > $0.01 means the JE we hand QB will misrepresent
 // what actually happened.
 //
-// Trigger model: invoked manually (button on the JE detail page)
-// rather than by cron. The accountant runs the JE one day at a time
-// and validates before exporting; that's the workflow integration
-// where this check is most actionable. Cron deferred (no consistent
-// "today's JE exists" moment to schedule against).
+// Trigger model: the accountant runs it from the JE detail page while
+// validating a day before export, where it is most actionable; the
+// "daily-reconciliation" automation (lib/automations/catalog.ts) also
+// runs it on the store's schedule (lib/dailyReconciliationRun.ts).
 
 import type { Prisma, PrismaClient } from "@prisma/client";
 import {

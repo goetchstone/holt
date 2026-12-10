@@ -2,8 +2,8 @@
 //
 // Approval step: CLOSED -> RECONCILED, on "Adjust till counts"
 // (pos.till.adjust). Variance itself is computed in close.ts, not here -- this
-// endpoint approves an already-computed variance and (for Phase 0.6
-// escalation-tier variances) re-affirms the register block. See
+// endpoint approves an already-computed variance and (for escalation-tier
+// variances) re-affirms the register block. See
 // docs/domains/pos.md "Variance discipline" and src/lib/tillVariance.ts.
 
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -28,8 +28,9 @@ import {
  * ("Adjust till counts", pos.till.adjust: by default the Owner,
  * Administrators, General Managers and Managers), not reinvented here.
  * That gate already applies to EVERY reconcile regardless of variance size,
- * which is a superset of the Phase 0.6 ">$20 requires manager" rule -- see
- * the PR notes for why this wasn't narrowed to "only >$20 needs a manager."
+ * which is a superset of the ">$20 requires manager" rule, left as-is
+ * rather than narrowed to "only >$20 needs a manager" (docs/domains/pos.md
+ * "Variance discipline").
  */
 export async function handleReconcile(
   req: NextApiRequest,

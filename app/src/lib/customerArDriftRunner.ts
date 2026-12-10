@@ -1,6 +1,6 @@
 // /app/src/lib/customerArDriftRunner.ts
 //
-// Phase 0.5.5 — orchestration runner for the customer AR-drift check.
+// Orchestration runner for the customer AR-drift check.
 //
 // Hydrates customers with recent activity, recomputes their source-of-
 // truth balance, and compares against the stored running total. Pure of
@@ -20,16 +20,16 @@ import {
 import type { OrderForLedgerSource } from "@/lib/customerLedger";
 import { computeStandaloneInvoiceSource } from "@/lib/billing/invoiceAuthoring";
 
-export const DEFAULT_LOOKBACK_HOURS = 26; // 1am cron covers the prior day
+export const DEFAULT_LOOKBACK_HOURS = 26; // a day, plus slack for a late daily run
 
 export interface RunDriftCheckInput {
   /** Hours back from now to scan for recent payment / ledger activity.
    *  Ignored when `customerIds` is provided. */
   lookbackHours?: number;
-  /** Phase 0.5.7 (2026-05-13) — hand-pick mode. When provided, the
-   *  runner skips the activity-window query entirely and checks ONLY
-   *  these ids. Used by the cutover-readiness validation pass: the
-   *  admin picks 20 representative customers (long-time regulars,
+  /** Hand-pick mode. When provided, the runner skips the
+   *  activity-window query entirely and checks ONLY these ids. Used by
+   *  the cutover-readiness validation pass: the admin picks
+   *  representative customers (long-time regulars,
    *  customers with deposits, customers with refund chains, etc.) and
    *  cross-checks each one against the POS's reported balance. Empty
    *  array short-circuits to an empty report (rather than falling
@@ -56,7 +56,7 @@ export interface RunDriftCheckResult extends ArDriftReport {
  * Two modes:
  *   lookback     — find customers with payment OR ledger activity in
  *                  the last `lookbackHours` (daily cron default)
- *   hand-picked  — use the explicit `customerIds` list (Phase 0.5.7
+ *   hand-picked  — use the explicit `customerIds` list (the
  *                  cutover-validation pass)
  *
  * In both modes:

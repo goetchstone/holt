@@ -429,7 +429,7 @@ function QuoteCard({
                   // bubbling to any other handlers). Without
                   // preventDefault, the modal flashes open for a frame
                   // and the browser then navigates to the quote
-                  // detail page — user-reported bug 2026-05-05.
+                  // detail page.
                   e.preventDefault();
                   e.stopPropagation();
                   onRestore?.(quote);

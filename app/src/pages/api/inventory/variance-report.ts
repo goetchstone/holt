@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { logError } from "@/lib/logger";
 import { countedByProduct, countVariance } from "@/lib/inventory/storeCount";
+import { toQty } from "@/lib/inventory/quantity";
 import { resolveStoreLocationId } from "@/lib/storeLocationResolver";
 
 const APPAREL_DEPARTMENTS = ["Accessories", "Mens Apparel", "Womens Apparel"];
@@ -51,7 +52,9 @@ export async function handler(req: NextApiRequest, res: NextApiResponse) {
       select: { productId: true, quantity: true },
     });
 
-    const expectedMap = new Map(snapshotCounts.map((item) => [item.productId, item.quantity]));
+    const expectedMap = new Map(
+      snapshotCounts.map((item) => [item.productId, toQty(item.quantity)]),
+    );
     const countedMap = countedByProduct(physicalCounts);
 
     // Step 3: Get all unique product IDs from both datasets, BUT EXCLUDE the ones that have been reconciled.

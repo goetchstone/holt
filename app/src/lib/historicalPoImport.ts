@@ -1,19 +1,20 @@
 // /app/src/lib/historicalPoImport.ts
 //
-// Slice 6.13 (2026-05-22) — Pure helper for importing an existing
-// real `PurchaseOrder` into a `BuyerDraftBuy` as a `BuyerDraftPurchaseOrder`
-// + N `BuyerDraftItem` rows, so Slice 6 performance reports (sell-through,
-// dead stock, future-buy budgeting) can run against historical buys
-// without the buyer having to recreate them by hand.
+// Pure helper for importing an existing real `PurchaseOrder` into a
+// `BuyerDraftBuy` as a `BuyerDraftPurchaseOrder` + N `BuyerDraftItem`
+// rows, so the Buy performance reports (sell-through, dead stock,
+// future-buy budgeting) can run against historical buys without the
+// buyer having to recreate them by hand (docs/domains/buyer-drafts.md,
+// "Historical PO import").
 //
 // Why this exists: the buyer-drafts workbench was designed forward-flow
-// (draft items pre-the POS → CSV export → the POS imports → Slice 5
-// auto-link → reports). To test the report against historical buys, we
+// (draft items pre-the POS → CSV export → the POS imports → Stock-by-Item
+// auto-link → reports). To run the reports against historical buys, we
 // need a backward-flow path: take a real PO + its line items and
-// synthesize the draft graph that would have produced it. The Slice 6.7
-// linked-real-POs panel + the Slice 6.8.1 per-frame sales window then
-// just work, because they key off `BuyerDraftItem.fulfilledProductId` —
-// which we set at import time from `PurchaseOrderItem.productId`.
+// synthesize the draft graph that would have produced it. The Linked
+// Real POs panel + the per-frame sales window then just work, because
+// they key off `BuyerDraftItem.fulfilledProductId` — which we set at
+// import time from `PurchaseOrderItem.productId`.
 //
 // Pure — no I/O. The API handler does the DB read of the real PO + the
 // transactional write of the draft graph.
@@ -54,7 +55,8 @@ export interface PurchaseOrderItemForImport {
 /** Create-shape for `BuyerDraftPurchaseOrder` row. The handler creates
  *  the row from this shape AND separately writes a row into
  *  `BuyerDraftPoRealPoLink` (using `realPoIdForLink` from the helper's
- *  return value) — the linkage is M:N as of Slice 6.14 (2026-05-22). */
+ *  return value) — the linkage is M:N (docs/domains/buyer-drafts.md,
+ *  "Forward-flow auto-link"). */
 export interface DraftPoCreateShape {
   vendorId: number;
   vendorName: string;
@@ -91,7 +93,7 @@ export interface BuildImportResult {
   draftItems: DraftItemCreateShape[];
   /** The real PO id that should be written to BuyerDraftPoRealPoLink
    *  as `linkSource = HISTORICAL_IMPORT` alongside the draft PO insert.
-   *  See Slice 6.14 for the M:N rationale. */
+   *  M:N rationale: docs/domains/buyer-drafts.md, "Forward-flow auto-link". */
   realPoIdForLink: number;
   skipped: Array<{
     purchaseOrderItemId: number;
@@ -113,28 +115,27 @@ export interface BuildImportResult {
  *    return value.
  *  - One draft item per real PurchaseOrderItem WHERE `productId IS NOT NULL`.
  *    Items without a productId are skipped + reported (the buyer can fix
- *    those via Categorize Products and re-import — though re-import is
- *    blocked by the @unique FK once a real PO has been imported once;
- *    practically, skipped items remain a known gap, never blocking).
+ *    those via Categorize Products, but re-import is blocked by the
+ *    unique `realPoId` on BuyerDraftPoRealPoLink once a real PO has been
+ *    imported, so skipped items remain a known gap, never blocking).
  *  - Item fields:
  *      * partNumber = PurchaseOrderItem.partNo, fallback to product.productNumber
  *      * productName = PurchaseOrderItem.productName, fallback to product.name
  *      * cost = PurchaseOrderItem.unitCost (line-level cost the buyer paid)
  *      * retail = product.baseRetail, fallback to cost (so the report's
- *                 margin math doesn't divide by zero; the Slice 6.1
+ *                 margin math doesn't divide by zero; the linked-Product
  *                 display fallback will surface the catalog value if the
  *                 buyer's draft is blank — but Decimal columns aren't
  *                 nullable on items so we must seed SOMETHING)
  *      * qty = orderedQuantity to the stock precision. A real PO for
  *              fabric orders yards, and the draft keeps them: 12.5 yards
- *              drafts as 12.5 (until 2026-10-17 it was truncated to 12,
- *              when the draft column was Int). Lines
+ *              drafts as 12.5, never truncated to 12. Lines
  *              with qty <= 0 are SKIPPED + logged in `skipped` per
- *              CLAUDE.md rule 31 (zero-quantity the POS rows are
- *              cancelled lines — see partial-receive workflow note in
- *              docs/domains/POS-import.md).
- *      * fulfilledProductId = product.id (the linkage that makes Slice 6
- *                                          / 6.7 / 6.8.1 reports work)
+ *              CLAUDE.md rule 31 (zero-quantity POS rows are cancelled
+ *              lines — see the partial-receive notes in
+ *              docs/domains/buyer-drafts.md).
+ *      * fulfilledProductId = product.id (the linkage the Buy performance
+ *                             and Linked Real POs reports key off)
  *      * fulfilledAt = the real PO's orderDate (best-available proxy for
  *                      "when did the buyer commit to this product?")
  *      * status = FULFILLED — the real PO/products already exist
@@ -168,15 +169,15 @@ export function buildImportFromPurchaseOrder(po: PurchaseOrderForImport): BuildI
       });
       continue;
     }
-    // CLAUDE.md rule 31: zero-quantity the POS rows are CANCELLED lines.
-    // Importing them as qty=1 would inflate "qty ordered" in the Slice 6
-    // report — phantom items the customer never bought. Same applies to
-    // negative quantities (returns from another order chain). Skip + log.
-    // Worked example: the 2026-05-22 partial-receive workflow the owner
-    // described — when a PO partial-receives, the remainder gets cancelled
-    // on the original PO (qty=0) and a NEW PO is created for the missing
-    // items. Without this skip, the cancelled remainders would clutter
-    // every historical-import as ghost qty=1 lines.
+    // CLAUDE.md rule 31: zero-quantity POS rows are CANCELLED lines.
+    // Importing them as qty=1 would inflate "qty ordered" in the Buy
+    // performance report — phantom items the customer never bought. Same
+    // applies to negative quantities (returns from another order chain).
+    // Skip + log. Worked example: when a PO partial-receives, the
+    // remainder gets cancelled on the original PO (qty=0) and a NEW PO is
+    // created for the missing items. Without this skip, the cancelled
+    // remainders would clutter every historical-import as ghost qty=1
+    // lines.
     const qty = parseQty(li.orderedQuantity.toString());
     if (qty === null) {
       skipped.push({
@@ -208,32 +209,27 @@ export function buildImportFromPurchaseOrder(po: PurchaseOrderForImport): BuildI
 }
 
 /** Floor a Date to the first-of-month UTC. Used for `expectedShipMonth`
- *  which is `DateTime?` first-of-month per the 2026-05-13 promotion. */
+ *  which is a `DateTime?` column holding first-of-month UTC. */
 function firstOfMonthUtc(d: Date | null): Date | null {
   if (!d) return null;
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 }
 
 // ─────────────────────────────────────────────────────────────────────
-// Slice 6.13.2 (2026-07-24) — forward-flow double-count guard.
+// Forward-flow double-count guard (docs/domains/buyer-drafts.md,
+// "Linked-PO scoping").
 //
-// docs/domains/buyer-drafts.md ("Linked-PO scoping — tightening after
-// the Spring 2026 audit") flagged this as a followup, not yet shipped:
-//
-//   "a Buy that already has forward-flow drafts AND gets explicit
-//    Slice 6.13 imports will see the budget rollup count BOTH sets of
-//    draft items. To avoid double-counting, either delete the
-//    forward-flow drafts (status=CANCELLED or hard-delete) OR don't
-//    mix the paths on the same Buy. A future safeguard could refuse
-//    Slice 6.13 imports when the buy already has overlapping
-//    `fulfilledProductId` drafts — tracked as a followup, not yet
-//    shipped."
+// A Buy that already has forward-flow drafts AND gets explicit
+// historical imports would have its budget rollup count BOTH sets of
+// draft items. This guard refuses such an import when the buy already
+// has overlapping `fulfilledProductId` drafts; the operator's fix is to
+// cancel the forward-flow drafts, or not mix the paths on one Buy.
 //
 // Mechanism: `GET /buys/[id]` (and the client `buyRollup` memo) sum
 // `qty × cost` across every BuyerDraftItem under the buy with no
 // status filter. If a product is already represented by a
 // forward-flow item (the buyer drafted it, and it got linked to a
-// catalog Product via barcode-lookup / catalog-picker / Slice 5
+// catalog Product via barcode-lookup / catalog-picker / Stock-by-Item
 // auto-link) AND a historical import ALSO creates a brand-new
 // BuyerDraftItem row for that same product (because the historical
 // import target PO was never itself auto-linked/imported), the buy

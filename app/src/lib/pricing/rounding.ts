@@ -59,9 +59,10 @@ export function roundRetail(value: number, rule: RetailRounding): number {
 }
 
 /**
- * Charm pricing as stores use it (owner, 2026-11-14: "100 should be 99.99 not
- * 100.99"): round to the nearest whole dollar, then take `under` cents off, so
- * the left digit drops. 100.00 -> 99.99, 101.40 -> 100.99, 101.60 -> 101.99.
+ * Charm pricing as stores use it (owner decision, docs/DECISIONS.md #58: "100
+ * should be 99.99 not 100.99"): round to the nearest whole dollar, then take
+ * `under` cents off, so the left digit drops. 100.00 -> 99.99, 101.40 ->
+ * 100.99, 101.60 -> 101.99.
  * A price that rounds to $0 stays $0 (no price), never a negative one; the
  * mass change then skips it as "would round to no price".
  */

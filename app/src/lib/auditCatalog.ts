@@ -80,6 +80,8 @@ export const AUDIT_EVENTS = {
 
   CUSTOMERS_MERGED: { label: "Customers merged", group: "customers" },
   TRADE_TIER_ASSIGNED: { label: "Customer's trade tier changed", group: "customers" },
+  CUSTOMER_WEALTH_REMOVED: { label: "Customer's wealth data removed", group: "customers" },
+  CUSTOMER_WEALTH_ALLOWED: { label: "Customer's wealth data allowed again", group: "customers" },
   VENDORS_MERGED: { label: "Vendors merged", group: "customers" },
 
   COMMISSION_PLAN_CHANGED: { label: "Commission plan changed", group: "books" },

@@ -1,18 +1,17 @@
 // /app/__tests__/imports/legacyPosPaymentMode.test.ts
 //
-// Stage 1's proof for the motivating case in
-// docs/domains/imports-configurable.md: the POS's resolvePaymentMode()
+// The proof for the motivating case in docs/domains/imports-configurable.md
+// ("Proof on the motivating case"): the POS's resolvePaymentMode()
 // (lib/adapters/legacyPos/shared.ts) decodes payment-mode codes into display
 // strings that land verbatim in Payment.paymentType, a free-text column
 // outside holt's bounded PaymentMethod vocabulary. This runs the exact
 // seeded value-mapping DATA (lib/imports/data/legacyPosPaymentMode.ts --
 // the same module prisma/seed/legacyPosPaymentMode.ts persists) through the
-// pure engine and asserts every one of the eight modes named in the Stage 1
-// brief lands on holt's bounded vocabulary.
+// pure engine and asserts every one of the eight modes that runbook names
+// lands on holt's bounded vocabulary.
 //
-// This does NOT exercise the live POS sales/payments runner --
-// resolvePaymentMode() and lib/adapters/legacyPos/runners.ts are untouched.
-// It proves the mechanism only.
+// This does NOT exercise the live POS sales/payments runner
+// (lib/adapters/legacyPos/runners.ts). It proves the mechanism only.
 
 import { runImportEngine } from "@/lib/imports/engine";
 import {

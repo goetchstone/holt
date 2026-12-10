@@ -69,13 +69,10 @@ function attemptSend(ipAddress: string, port: number, zpl: string): Promise<void
 //
 // NOT EXPORTED: server-side SSRF protection. Every caller must look up
 // a Printer row by id and pass the DB-stored ipAddress, never a value
-// from req.body. The only legitimate caller is `printLabel()` below,
-// which loads a printer from the DB before connecting. CodeQL
-// js/request-forgery on `client.connect(port, ipAddress)` was real
-// because the deleted legacy endpoints `pages/api/print.ts` and
-// `pages/api/print-template.ts` passed `req.body.printerIp` straight
-// through. See post-failure log entry 2026-04-30 (B-class SSRF
-// closure).
+// from req.body. Its callers (`printZpl()`, `printLabel()`) load the
+// printer from the DB before connecting. CodeQL js/request-forgery on
+// `client.connect(port, ipAddress)` was a real SSRF when endpoints passed
+// `req.body.printerIp` straight through.
 async function sendToPrinter(ipAddress: string, port: number, zpl: string): Promise<void> {
   try {
     await attemptSend(ipAddress, port, zpl);

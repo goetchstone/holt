@@ -1,13 +1,12 @@
 // /app/prisma/seed/legacyPosPaymentMode.ts
 //
-// Persists the Stage 1 "POS Payment Mode" demonstration
-// ImportDefinition -- see src/lib/imports/data/legacyPosPaymentMode.ts for
-// what it proves and docs/domains/imports-configurable.md for the full
-// writeup. Created inactive (isActive: false): targetEntity "payment" has
-// no live entry in genericImport.ts's IMPORT_ENTITIES yet and no runner, so
-// this row is data proving the value-mapping mechanism, not a definition
-// anything can run today. NOT referenced by any runtime import path -- the
-// live POS payments runner still calls resolvePaymentMode() unchanged.
+// Persists the "POS Payment Mode" demonstration ImportDefinition -- see
+// src/lib/imports/data/legacyPosPaymentMode.ts for what it proves and
+// docs/domains/imports-configurable.md for the full writeup. Created inactive
+// (isActive: false): the row is data proving the value-mapping mechanism, not
+// a definition anything can run -- targetEntity "payment" would need an entry
+// in genericImport.ts's IMPORT_ENTITIES and a runner first. The live POS
+// payments runner does not read it; it decodes modes with resolvePaymentMode().
 //
 // Idempotent (upsert by name). Run with:
 //   npx ts-node prisma/seed/legacyPosPaymentMode.ts

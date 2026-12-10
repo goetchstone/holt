@@ -12,8 +12,8 @@ import { SiteFooter } from "@/components/cms/SiteFooter";
 
 // CMS content is per-request (editable without a rebuild), so the public site
 // must render dynamically. This also keeps the build from touching the DB while
-// prerendering -- the cause of a failed container build on 2026-06-03. Applies
-// to all (site) routes via the layout.
+// prerendering, which fails the container build. Applies to all (site) routes
+// via the layout.
 export const dynamic = "force-dynamic";
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {

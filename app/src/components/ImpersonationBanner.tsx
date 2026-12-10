@@ -1,12 +1,12 @@
 // /app/src/components/ImpersonationBanner.tsx
 //
-// Global impersonation banner. Renders at the top of every page (wired
-// into _app.tsx) so an ADMIN who started impersonating can always click
-// Stop, no matter which layout they're on.
+// Global impersonation banner. Renders at the top of every Pages Router page
+// (wired into _app.tsx, which App Router pages don't load) so an ADMIN who
+// started impersonating can always click Stop, no matter which layout they're
+// on.
 //
-// Origin: 2026-04-30 — user impersonated REGISTER, navigated to a
-// ScannerLayout page (no TopNav), and was locked in because the only
-// "Stop Impersonating" button lived inside TopNav.
+// Stop must not live inside one layout's nav: a page on a layout without that
+// nav (ScannerLayout) leaves the impersonator locked in with no way out.
 
 import { useEffectiveRole } from "@/lib/hooks/useEffectiveRole";
 

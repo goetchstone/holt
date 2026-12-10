@@ -25,7 +25,7 @@ export interface DraftItem {
   draftPoId: number | null;
   stockLocationId: number | null;
   barcode: string | null;
-  // Configurator-style fields (slice 4a + 4-lite-v2)
+  // Configurator-style fields
   itemType: "UPHOLSTERY" | "CASE_GOODS" | "OTHER";
   grade: string | null;
   fabric: string | null;
@@ -45,8 +45,8 @@ export interface DraftItem {
   type?: { id: number; name: string } | null;
   stockLocation?: { id: number; code: string; name: string } | null;
   draftPo?: { id: number; referenceNumber: string | null } | null;
-  // Slice 6.1: when fulfilledProductId is set, the items API returns
-  // the linked Product so the card can render catalog fallbacks.
+  // When fulfilledProductId is set, the items API returns the linked
+  // Product so the card can render catalog fallbacks.
   fulfilledProductId?: number | null;
   fulfilledProduct?: {
     id: number;

@@ -10,9 +10,8 @@
 // assigning their role takes (signInChangeRefusal, lib/auth/roleAssignment.ts):
 // admins only, and the owner tier only by an owner. Switching someone OFF is
 // narrower (deactivationRefusalFor): any staff.manage holder may switch off an
-// ordinary member. Until 2026-11-21 nothing here judged the member's tier, so a
-// General Manager could put their own address on the Owner's row, ask for a
-// password reset and sign in as the Owner.
+// ordinary member. Without the tier check, a General Manager could put their own
+// address on the Owner's row, ask for a password reset and sign in as the Owner.
 //
 // Every PATCH and DELETE reads, checks and writes in ONE transaction, with the
 // member's row locked (and, when the request can remove someone's admin

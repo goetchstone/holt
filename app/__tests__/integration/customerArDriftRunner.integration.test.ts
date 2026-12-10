@@ -1,6 +1,6 @@
 // /app/__tests__/integration/customerArDriftRunner.integration.test.ts
 //
-// Phase 0.5.5 — B-grade integration tests for the AR-drift runner.
+// B-grade integration tests for the AR-drift runner.
 //
 // What this verifies (and a mocked-Prisma test CANNOT):
 //
@@ -332,7 +332,7 @@ describe("runCustomerArDriftCheck (real DB)", () => {
     expect(result.drifted).toHaveLength(0);
   });
 
-  // ── Phase 0.5.7 — hand-picked customerIds mode ──────────────────────
+  // ── Hand-picked customerIds mode ────────────────────────────────────
 
   it("hand-picked mode: checks the EXACT customerIds provided, ignoring activity window", async () => {
     // Customer A: has activity → would be picked up by lookback mode

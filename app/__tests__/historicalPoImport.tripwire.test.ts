@@ -1,9 +1,9 @@
 // /app/__tests__/historicalPoImport.tripwire.test.ts
 //
-// Slice 6.13 (2026-05-22) — Source-text tripwires for the historical
-// PurchaseOrder → BuyerDraftBuy import path. The handler is thin and
-// the pure helper is A-graded; this file enforces the wiring
-// conventions that future refactors might accidentally drop.
+// Source-text tripwires for the historical PurchaseOrder → BuyerDraftBuy
+// import path (docs/domains/buyer-drafts.md, "Historical PO import"). The
+// handler is thin and the pure helper is A-graded; this file enforces the
+// wiring conventions that future refactors might accidentally drop.
 
 import fs from "fs";
 import { permissionsForBuiltInRole } from "@/lib/auth/permissionCatalog";
@@ -97,7 +97,7 @@ describe("historicalPoImport handlers — source-text tripwires", () => {
   });
 
   it("import handler pre-checks idempotency via the @unique realPoId on the M:N join", () => {
-    // Slice 6.14: the handler looks up an existing BuyerDraftPoRealPoLink
+    // The handler looks up an existing BuyerDraftPoRealPoLink
     // by realPoId (@unique) BEFORE inserting. If the pre-check is
     // dropped, the @unique constraint still rejects the insert, but the
     // UX is worse (Prisma error vs friendly 409 with alreadyImported
@@ -135,7 +135,7 @@ describe("historicalPoImport handlers — source-text tripwires", () => {
   });
 
   it("imported draft items carry the HISTORICAL_PO_IMPORT source stamp", () => {
-    // The Slice 6.1 display fallback + the workbench filtering rely on
+    // The linked-Product display fallback + the workbench filtering rely on
     // this source tag to distinguish auto-imported drafts from buyer-
     // typed ones.
     expect(HELPER_SRC).toMatch(/source:\s*"HISTORICAL_PO_IMPORT"/);
@@ -153,7 +153,9 @@ describe("historicalPoImport handlers — source-text tripwires", () => {
     expect(HELPER_SRC).toMatch(/parseQty\(li\.orderedQuantity\.toString\(\)\)/);
   });
 
-  // Slice 6.13.2 (2026-07-24) — forward-flow double-count guard.
+  // Forward-flow double-count guard: a buy with forward-flow drafts that also
+  // imports a PO for the same products would count them twice
+  // (docs/domains/buyer-drafts.md, "Linked-PO scoping").
   it("import handler calls findForwardFlowOverlap before creating the draft graph", () => {
     expect(HANDLER_SRC).toMatch(/findForwardFlowOverlap/);
     expect(HELPER_SRC).toMatch(/export function findForwardFlowOverlap/);

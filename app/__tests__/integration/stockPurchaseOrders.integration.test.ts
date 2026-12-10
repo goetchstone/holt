@@ -724,10 +724,14 @@ describe("emailing the PO to the vendor", () => {
         toAddress: "orders@fernbrook.test",
         createdBy: "bea@example.com",
       });
-      // The bytes on the wire are the bytes kept for a retry, and they are the PO.
-      const kept = Buffer.from(queued.attachments[0].content);
-      expect(message.replace(/\r\n/g, "")).toContain(kept.toString("base64"));
-      expect(await extractPdfText(kept)).toContain(poNumber);
+      // The PDF on the wire is the PO, and once sent the queue keeps no copy.
+      const part = new RegExp(
+        `^Content-Disposition: attachment; filename=${poNumber}\\.pdf\\r?\\n(?:[^\\r\\n]+\\r?\\n)*\\r?\\n([A-Za-z0-9+/=\\r\\n]+)`,
+        "m",
+      ).exec(message);
+      const sent = Buffer.from((part?.[1] ?? "").replace(/\s/g, ""), "base64");
+      expect(await extractPdfText(sent)).toContain(poNumber);
+      expect(queued.attachments).toHaveLength(0);
 
       expect((await prisma.purchaseOrder.findUniqueOrThrow({ where: { id } })).status).toBe(
         "SUBMITTED",

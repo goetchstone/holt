@@ -135,10 +135,9 @@ export function journalFileDate(entry: JournalEntryFileInput, timeZone: string):
 /**
  * One journal entry as the per-entry export writes it
  * (pages/api/accounting/journal-entries/[id]/export.ts): the header, then a row
- * per line, each dated by journalFileDate. Until 2026-11-21 the route read the
- * date's local parts, so on a server west of UTC a sales journal's lines and
- * file name came out a day early, and an AR journal was dated by the server's
- * day rather than the store's.
+ * per line, each dated by journalFileDate. Never read the date's local parts:
+ * on a server west of UTC a sales journal's lines and file name come out a day
+ * early, and an AR journal is dated by the server's day rather than the store's.
  */
 export function journalEntryFileRows(entry: JournalEntryFileInput, timeZone: string): string[][] {
   const date = journalFileDate(entry, timeZone);

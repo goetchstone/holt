@@ -199,9 +199,8 @@ export async function seedStaff(
 ): Promise<StaffSetup> {
   // The roles staff are linked to, before any staff. `npm run seed:all` resets
   // the database (which empties Role) and only then runs seed:roles, so every
-  // member it seeded had a role name and no role: 30 staff, none on any role in
-  // Admin > Roles (found 2026-11-25). Synced here, the order the scripts run in
-  // can't unlink anyone.
+  // member it seeds would have a role name and no role: none on any role in
+  // Admin > Roles. Synced here, the order the scripts run in can't unlink anyone.
   await syncBuiltInRoles({ prisma });
   const passwordHash = hashPassword(seededStaffPassword());
   const pinHash = hashPin(DEMO_STAFF_PIN);

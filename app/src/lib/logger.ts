@@ -68,10 +68,10 @@ export const logger = {
 //
 // It ALSO records the error durably (ErrorEvent, grouped by fingerprint) and
 // alerts on new or escalating ones. That is deliberately hung off this
-// function rather than introduced as a new API: there are ~491 logError call
-// sites already, so the instrumentation was never the missing piece — the
+// function rather than introduced as a new API: logError is already called
+// everywhere, so the instrumentation was never the missing piece — the
 // missing piece was that it wrote to stdout and died with the container on
-// every redeploy. Changing the one function makes all 491 durable at once.
+// every redeploy. Changing the one function makes every call durable at once.
 //
 // `logger.error` stays a plain log with no persistence. Two reasons: the
 // recorder itself must be able to complain without re-entering (see

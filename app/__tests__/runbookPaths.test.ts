@@ -6,8 +6,10 @@
 // runbooks cited 47 such paths (the reports REST routes moved to tRPC, pages
 // moved to the App Router, `lib/importRunners.ts` was split).
 //
-// Every backticked file path in docs/domains/*.md must be a tracked file, by
-// its exact name, read from the repo root, from app/, or from app/src/. A path kept on purpose (history: the
+// Every backticked file path in docs/domains/*.md, and in the guides in docs/
+// (keyed `docs/<name>.md`), must be a tracked file, by its exact name, read
+// from the repo root, from app/, or from app/src/. The guides joined after an
+// outside review found ARCHITECTURE.md citing files long gone. A path kept on purpose (history: the
 // file was removed, and the sentence says so) is listed in
 // fixtures/runbook-dead-paths.txt with a reason. The check fails in both
 // directions: a dead path not listed, and a listed path that now resolves or
@@ -19,6 +21,7 @@ import { join } from "node:path";
 
 const ROOT = join(__dirname, "..", "..");
 const DOMAINS = join(ROOT, "docs", "domains");
+const GUIDES = join(ROOT, "docs");
 const ALLOW = join(__dirname, "fixtures", "runbook-dead-paths.txt");
 
 /** Tracked files, by exact name. `existsSync` is no test on macOS, whose
@@ -35,8 +38,16 @@ const PATH =
 /** `runbook|path` for every cited path, once per runbook. */
 function citedPaths(): Map<string, boolean> {
   const cited = new Map<string, boolean>();
-  for (const name of readdirSync(DOMAINS).filter((n) => n.endsWith(".md"))) {
-    const text = readFileSync(join(DOMAINS, name), "utf8");
+  const docs = [
+    ...readdirSync(DOMAINS)
+      .filter((n) => n.endsWith(".md"))
+      .map((n) => ({ name: n, file: join(DOMAINS, n) })),
+    ...readdirSync(GUIDES)
+      .filter((n) => n.endsWith(".md"))
+      .map((n) => ({ name: `docs/${n}`, file: join(GUIDES, n) })),
+  ];
+  for (const { name, file } of docs) {
+    const text = readFileSync(file, "utf8");
     for (const [, span] of text.matchAll(SPAN)) {
       const path = span.split(":")[0].replace(/[.,]+$/, "");
       if (path.includes("*") || !PATH.test(path)) continue;

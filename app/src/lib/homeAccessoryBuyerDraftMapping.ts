@@ -1,7 +1,7 @@
 // /app/src/lib/homeAccessoryBuyerDraftMapping.ts
 //
-// THE key adaptation for the Home Accessory Order Import tool: FC's version
-// of this tool built the POS import CSVs (files-only — the POS is FC's
+// THE key adaptation for the Home Accessory Order Import tool: the version
+// it was ported from built POS import CSVs (files only, the POS being its
 // system of record). Holt IS its own system of record, so this file maps
 // the composed `EffectiveRow[]` (from homeAccessoryRows.ts) into holt's
 // native Buyer Drafts create payloads instead:
@@ -186,7 +186,7 @@ export function buildHomeAccessoryItemCreateBody(
 
 /**
  * Reconciliation total: qty x cost across every row NOT excluded from a
- * draft PO. Mirrors FC's "PO total ... matches the order documents"
+ * draft PO. Mirrors the ported tool's "PO total ... matches the order documents"
  * banner — excluded rows are a deliberate buyer choice, not part of what
  * any draft PO is supposed to total.
  */
@@ -205,8 +205,8 @@ export function composedTotal(rows: readonly EffectiveRow[]): number {
 }
 
 /** Rows still missing a department or category — surfaced by the UI as a
- *  reason the "Create drafts" action is disabled, same guard FC used for
- *  its "New items" download. */
+ *  reason the "Create drafts" action is disabled, the same guard the ported
+ *  tool used for its "New items" download. */
 export function unclassifiedRowCount(rows: readonly EffectiveRow[]): number {
   return rows.filter((r) => !r.departmentId || !r.categoryId).length;
 }

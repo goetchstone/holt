@@ -11,7 +11,7 @@ Stock positions, physical counts, reconciliation, transfers, warehouse dashboard
 | `Upc` | UPC/barcode → Product link (one product can have many barcodes) |
 | `StockLocation` | Physical floor location (Main Showroom front, West Showroom warehouse, etc.) — has `name` + `code` + `locationAliases` array, plus `holdsCommittedStock` (stock here is on hand but already sold — see "Two signals" below) |
 | `InventoryPosition` | On-hand quantity per place: (product, store, stock location, owning order or free). Written **only** by `lib/inventory/ledger.ts` — see "One writer" below. The Stock-by-Item import still sets imported places' totals daily. |
-| `InventorySnapshot` | The expected on-hand baseline a physical count is measured against. Transient working table — regenerated per count, and cleared by `clear-snapshot` (scoped by `source`). Identity is holt's own `productId` + `storeLocationId`, not a POS id — see "Inventory snapshot generation" below. |
+| `InventorySnapshot` | The expected on-hand baseline a physical count is measured against. Transient working table — regenerated per count, and cleared by `clear-snapshot` (scoped by `source`). Identity is holt's own `productId` + `storeLocationId`, not a POS id — see "Inventory snapshot generation" below. `quantity` is `Decimal(12,3)` like the `InventoryPosition` it is copied from; readers go through `toQty`/`roundQty` (`lib/inventory/quantity.ts`). |
 | `PhysicalInventoryCount` | Per-scan log during a physical count event |
 | `Reconciliation` | Variance reconciliation record (resolved discrepancy after a physical count) |
 | `UnidentifiedScan` | Photo of an item that scanned to nothing during a count |

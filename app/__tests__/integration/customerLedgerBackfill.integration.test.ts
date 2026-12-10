@@ -1,6 +1,6 @@
 // /app/__tests__/integration/customerLedgerBackfill.integration.test.ts
 //
-// Phase 0.5.3 — backfill job tests against real DB.
+// Backfill job tests against real DB.
 //
 // What this file pins:
 //
@@ -248,8 +248,8 @@ describe("customerLedgerBackfill (real DB)", () => {
     expect(rows[3].type).toBe("REFUND_ISSUED");
     // REFUND_ISSUED must be POSITIVE (reverses the prior payment, so
     // balance climbs back to whatever the underlying sale still
-    // requires). Bug fixed 2026-05-07 in signForType — the initial
-    // commit had this returning -1.
+    // requires). Easy to get backwards in signForType: -1 reads as
+    // "money out the door" and is wrong.
     expect(Number(rows[3].amount)).toBe(531.75);
     expect(Number(rows[3].balanceAfter)).toBe(0);
   });

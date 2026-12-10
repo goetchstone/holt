@@ -1,7 +1,7 @@
 // /app/src/lib/customers/referrals.ts
 //
-// GAP-08: how a customer heard of the store, and who sent them (owner,
-// 2026-11-01: both).
+// GAP-08: how a customer heard of the store, and who sent them (both, by the
+// owner's decision).
 //
 //   ReferralSource        the store's own list, set up in Setup > Referral
 //                         sources -- no fixed set ships (a store's sources are

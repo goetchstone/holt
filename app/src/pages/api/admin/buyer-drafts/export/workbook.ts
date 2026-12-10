@@ -58,7 +58,7 @@ export default requirePermission(
               },
             },
             // include the PO's Buy so we can attribute item spend to a Buy
-            // for the workbook's Buys summary sheet (slice 4-buys).
+            // for the workbook's Buys summary sheet.
             draftPo: {
               select: {
                 referenceNumber: true,
@@ -66,10 +66,10 @@ export default requirePermission(
                 buy: { select: { name: true } },
               },
             },
-            // 2026-05-13 — for items created via barcode lookup the
-            // catalog Product is linked at create time (Slice 4.5 + 6.1).
-            // Surface its productNumber as the SKU# column and its
-            // description as a fallback when the draft itself has none.
+            // For items created via barcode lookup the catalog Product is
+            // linked at create time. Surface its productNumber as the SKU#
+            // column and its description as a fallback when the draft
+            // itself has none.
             fulfilledProduct: {
               select: { productNumber: true, description: true },
             },
@@ -86,8 +86,9 @@ export default requirePermission(
         partNumber: r.partNumber,
         productName: r.productName,
         // Fallback chain: draft's own description → linked Product's
-        // description → empty. Matches the Slice 6.1 display fallback so
-        // the workbook reflects what the buyer sees on the card.
+        // description → empty. Matches the card's display fallback
+        // (`lib/buyerDraftDisplay.ts`) so the workbook reflects what the
+        // buyer sees on the card.
         description: r.description ?? r.fulfilledProduct?.description ?? null,
         barcode: r.barcode ?? null,
         qty: toQty(r.qty),

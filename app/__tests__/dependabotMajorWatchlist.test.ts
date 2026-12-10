@@ -3,11 +3,11 @@
 // Tripwire: keeps `.github/dependabot.yml`'s held-back-majors list in
 // sync with ROADMAP.md's "Major Upgrade Watchlist."
 //
-// Why this exists: 2026-04-29 -- the original dependabot.yml shipped
-// without `node` (Docker base image) or `@types/node` in the held-back
-// majors list. Dependabot then opened PR #147 bumping Node 24 (LTS) to
-// Node 25 (Current, NOT LTS) which auto-merged via the patch+minor
-// group cleanup batch. CI gates didn't catch it because the violation
+// Why this exists: with `node` (Docker base image) and `@types/node`
+// missing from the held-back majors list, Dependabot opened PR #147
+// bumping Node 24 (LTS) to Node 25 (Current, NOT LTS), and it
+// auto-merged via the patch+minor group cleanup batch. CI gates didn't
+// catch it because the violation
 // is a CONVENTION (rule 5 = LTS-only), not a test failure -- node:25
 // builds fine and tests pass; the rule about LTS lives in CLAUDE.md
 // and ROADMAP, not in any code path.
@@ -18,8 +18,8 @@
 //   - A package in dependabot.yml ignore but not in ROADMAP -> stale
 //     hold without a documented reason.
 //
-// Pure source-text test (B-grade per the test grading rubric in the
-// SOR plan Phase 0.6). No DB / no network. Cheap to run.
+// Pure source-text test (B-grade per the test-grade rubric,
+// docs/FRAMEWORK.md "Mocked-only tests"). No DB / no network. Cheap to run.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";

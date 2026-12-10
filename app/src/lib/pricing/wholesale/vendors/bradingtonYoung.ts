@@ -12,9 +12,9 @@
 // single-style columns carry their whole SKU in the item cell, and the renderer
 // may glue a style name onto the same line ("WEST HAVEN\t-CO\t-OT"). So the
 // suffixes are the line's `-XX` cells in order, one per family column in order.
-// Until 2026-09-23 this read the line positionally after dropping its first
-// cell as a label, which gave 487 of 598 family SKUs a neighbour's suffix or
-// none. When the count does not match, or the family's number list wraps onto
+// Never read the line positionally after dropping its first cell as a label:
+// that gave most family SKUs a neighbour's suffix or none. When the count does
+// not match, or the family's number list wraps onto
 // the next line, the column's SKUs cannot be known and nothing is imported for
 // it (see expandSkus in profile.ts) — a wrong SKU orders the wrong product.
 //
@@ -22,8 +22,8 @@
 // the rendered rows. The book prints no STYLE NAME row: a column's name is
 // unlabelled text under its item number, and a family's names wrap over lines
 // ("Alder/Birch/" + "Cedar"), one name per SKU in family order. The renderer
-// merges the last of those lines into the DESCRIPTION row, so every style on
-// such a page imported a name fragment as its description until 2026-09-23.
+// merges the last of those lines into the DESCRIPTION row, so reading that
+// row as rendered imports a name fragment as every style's description.
 
 import type { PdfTextItem } from "../../pdfUtils";
 import type { LayoutText, WholesaleVendorProfile } from "../profile";

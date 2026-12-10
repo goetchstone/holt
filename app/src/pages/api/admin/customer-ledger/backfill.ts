@@ -1,6 +1,7 @@
 // /app/src/pages/api/admin/customer-ledger/backfill.ts
 //
-// Phase 0.5.3 — admin endpoint to trigger the customer-ledger backfill.
+// Admin endpoint to trigger the customer-ledger backfill
+// (docs/domains/accounting.md, "`CustomerLedgerEntry` + `Customer.openArBalance`").
 // One-time job (per the SOR plan); subsequent runs are no-ops thanks to
 // the per-customer idempotency check in `backfillCustomerLedger`.
 //

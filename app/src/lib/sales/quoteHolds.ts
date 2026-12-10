@@ -44,9 +44,10 @@ export async function quoteHoldContext(
 
 /**
  * A quote becomes an order: every line commits stock, and the order is owed on
- * its customer's account from here (owner, 2026-11-13). Returns false (and
- * does nothing) when the order was not a quote. The status moves only from
- * QUOTE, in one statement, so two payments arriving together promote it once.
+ * its customer's account from here (owner decision, DECISIONS 63). Returns
+ * false (and does nothing) when the order was not a quote. The status moves
+ * only from QUOTE, in one statement, so two payments arriving together promote
+ * it once.
  */
 export async function promoteQuoteToOrder(
   tx: Tx,

@@ -1,6 +1,6 @@
 // /app/__tests__/integration/paymentServiceLedger.integration.test.ts
 //
-// Phase 0.5.4 — paymentService ↔ customerLedger wiring (real DB).
+// paymentService ↔ customerLedger wiring (real DB).
 //
 // What this verifies (and a mocked-Prisma test CANNOT):
 //

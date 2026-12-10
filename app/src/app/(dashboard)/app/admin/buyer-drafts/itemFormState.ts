@@ -56,7 +56,7 @@ export function itemToFormState(item: DraftItem) {
     vignette: item.vignette ?? "",
     notes: item.notes ?? "",
     status: item.status === "DRAFT" || item.status === "READY" ? item.status : "DRAFT",
-    // Slice 4-lite — preserve catalog linkage + source on edit
+    // Preserve catalog linkage + source on edit
     vendorStyleId: null, // not in the listing payload; staying null on edit is safe
     source: item.source,
   };

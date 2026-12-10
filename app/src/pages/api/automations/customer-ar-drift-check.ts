@@ -1,10 +1,12 @@
 // /app/src/pages/api/automations/customer-ar-drift-check.ts
 //
-// Phase 0.5.5 (2026-05-12) — daily AR-drift cron endpoint.
+// Daily AR-drift cron endpoint (docs/domains/accounting.md,
+// "`CustomerLedgerEntry` + `Customer.openArBalance`").
 //
-// Thin wrapper over `runCustomerArDriftCheck` in lib. Authorized via
-// NextAuth session OR the `AUTO_IMPORT_API_KEY` Bearer token (same
-// pattern as lead-housekeeping + mailchimp-sync).
+// Thin wrapper over `runCustomerArDriftCheck` in lib. Authorized through
+// `guardAutomation`: the scheduler's `AUTO_IMPORT_API_KEY` Bearer token, or a
+// session holding `admin.automations` (same as lead-housekeeping +
+// mailchimp-sync).
 //
 // POST only. Idempotent — running it twice produces the same report
 // (assuming no underlying writes between runs).
@@ -21,7 +23,7 @@ async function run(req: NextApiRequest, res: NextApiResponse, session: Session |
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // Phase 0.5.7 — accept either ?lookbackHours=N (default) OR
+  // Accept either ?lookbackHours=N (default) OR
   // ?customerIds=1,2,3 (hand-pick mode for the cutover validation).
   // The runner enforces "customerIds wins when both are present"; here
   // we just coerce both surfaces from the query.

@@ -5,10 +5,9 @@
 // (`daysSinceLastAction`, `leadTemperature`, the threshold constants)
 // are pure functions taking literal input. No SQL exercised.
 //
-// HISTORY: this file used to also contain mocked-Prisma orchestration
-// tests for `autoArchiveStaleLeads` and `computeNeedsAttention`.
-// Those moved to __tests__/integration/leadHousekeeping.integration.test.ts
-// (Phase 0.6.3, 2026-05-01) where they exercise real Postgres queries.
+// The orchestration (`autoArchiveStaleLeads` and `computeNeedsAttention`)
+// is tested in __tests__/integration/leadHousekeeping.integration.test.ts,
+// against real Postgres queries rather than a mock.
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 

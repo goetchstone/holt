@@ -1115,7 +1115,7 @@ On a fresh deployment with no assigned plan, no `isDefault` plan and an empty `C
 | `app/src/pages/api/consignment/return-items.ts:49` | NEW — `name: { contains: "<consignor>" }` (plus the sibling PO-management, vendor-return-import and POS-backfill routes) |
 | `app/src/pages/api/consignment/import/manifest.ts:21` | KNOWN — `CONSIGNOR_NAME_VARIANTS`, falls back to a hardcoded vendor code, else **creates** a vendor |
 | `lib/consignment.ts` (the consignor-specific rug check, its number-prefix regex and its vendor-name list) | KNOWN — backlog |
-| `lib/reports/buyPerformance.ts` | KNOWN — backlog |
+| `lib/buyPerformance.ts` | KNOWN — backlog |
 
 The `orderLineItemLinker` guard is the dangerous one: it protects intentional duplicate `Product` rows (one physical rug re-consigned repeatedly) from the UPC re-link. For a tenant whose consignor isn't named after that one vendor the guard never fires and `fixWrongLinks` **collapses legitimate duplicate consignment products onto one product id, destroying the per-consignment sale/return history the payout run depends on.** `runners.ts:1500` fails the other way: the consignor is never paid out and `ConsignmentItem`s are never marked PAID, silently, with no log line.
 

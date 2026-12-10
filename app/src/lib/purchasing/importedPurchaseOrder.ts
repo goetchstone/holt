@@ -3,15 +3,13 @@
 // Writing a purchase order read from a vendor's own document (an order
 // confirmation or an invoice PDF), for the upload routes that do it.
 //
-// A document can be imported again when the vendor revises it. Until 2026-11-27
-// each route then deleted the PO holding that number and wrote a new one:
-// whichever vendor it belonged to and whatever its status, taking its freight
-// charges and buyer-draft link with it, unlinking service cases and the sale
-// lines it was ordered for, and bringing a cancelled PO back as confirmed. Only
-// a PO with receipts was safe, because the database refused the delete, and
-// the screen then said "Import failed".
+// A document can be imported again when the vendor revises it. Never delete
+// the PO holding that number and write a new one: that hits whichever vendor
+// it belongs to and whatever its status, takes its freight charges and
+// buyer-draft link with it, unlinks service cases and the sale lines it was
+// ordered for, and brings a cancelled PO back as confirmed.
 //
-// Now a re-import changes only a PO it could have written and nothing has been
+// A re-import changes only a PO it could have written and nothing has been
 // built on (poReplaceProblem), and changes it in place. The row stays, so its
 // id, charges and links stay; its lines become the document's.
 

@@ -258,7 +258,7 @@ export interface PermissionDecision {
  * role does: viewing as another role only ever narrows. resolveEffectiveRole
  * stops an upward cookie by rank, but grants are edited per role, so a lower
  * role can hold a key the real role was denied; deciding on the viewed role
- * alone handed it back (F12a, 2026-10-02). holdsFor reads this answer per key.
+ * alone handed it back (F12a). holdsFor reads this answer per key.
  * The menu also intersects with the real role's keys (resolveViewerPermissions),
  * but reads the viewed role's built-in grants, not the edited ones (F14a).
  *

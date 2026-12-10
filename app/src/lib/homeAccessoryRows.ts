@@ -5,9 +5,9 @@
 // `BuyerDraftItem`s (a plain line becomes one row; a split set becomes one
 // row per piece) and resolves every value's precedence.
 //
-// Ported from furniture-configurator's src/lib/homeAccessoryRows.ts. The
+// Ported from the earlier tool's equivalent module. The
 // split-set math, precedence rules, and render-grouping are unchanged.
-// Dropped relative to FC's version, because they have no holt analog:
+// Dropped relative to the earlier version, because they have no holt analog:
 //   - the POS catalog match (`CatalogMatch` / `ChildMatch` / adopting an
 //     existing split) — holt's buyer drafts are pre-catalog negotiation
 //     records, not reconciled against `Product` rows at import time. A
@@ -57,7 +57,7 @@ export interface EffectiveRow extends HomeAccessoryExportRow {
   isSplitChild: boolean;
   /** Buyer took this row off the draft PO — it still becomes a
    *  `BuyerDraftItem` (unassigned, `draftPoId` null), it just doesn't land
-   *  on any PO. Mirrors FC's "off PO but still in item files" concept —
+   *  on any PO. Mirrors the earlier tool's "off PO but still in item files" concept —
    *  the item data is still worth correcting even when it's already on a
    *  PO elsewhere (a Wendover side-marked piece, for instance). */
   poExcluded: boolean;
@@ -114,7 +114,7 @@ export interface ComposeInput {
   supplier: string;
   prefix: string;
   /** Run-level Stock Family, written to every row's `stockFamily`
-   *  (overridable per row is not exposed — matches FC's run-level-only
+   *  (overridable per row is not exposed — matches the earlier tool's run-level-only
    *  field). */
   stockFamily: string;
   /**
@@ -132,8 +132,8 @@ export interface ComposeInput {
 
 /**
  * A split piece's barcode: the set's own UPC with a -1 / -2 / -3 suffix
- * (mirrors FC's 2026-07-17 direction: "when we split we need to use and
- * append the barcode with a -1 -2 etc (to keep them unique)").
+ * (the direction: "when we split we need to use and append the barcode with
+ * a -1 -2 etc (to keep them unique)").
  *
  * The set arrives as one box with one manufacturer UPC and becomes N
  * sellable items. They cannot share the code downstream once the draft
@@ -160,8 +160,8 @@ interface ComposeRowInput {
   splitSuffix?: string;
   /**
    * The parent line's department/category, for a split piece to inherit
-   * (mirrors FC's 2026-07-17 direction: "splits should inherit the primary
-   * department and category").
+   * (the direction: "splits should inherit the primary department and
+   * category").
    *
    * Without this each piece resolves independently — since every piece has
    * its OWN part number, an edit on one piece could otherwise leave its

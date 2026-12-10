@@ -1,7 +1,8 @@
 // /app/__tests__/integration/commissionRuleEngine.integration.test.ts
 //
-// Real-DB integration tests for the Stage 1 commission rule engine, wired
-// through the actual orchestrator (previewPayoutsForPeriod / commitPayoutsForPeriod).
+// Real-DB integration tests for the commission rule engine
+// (docs/domains/commission.md, "Rule model"), wired through the actual
+// orchestrator (previewPayoutsForPeriod / commitPayoutsForPeriod).
 // Follows the seed pattern in runCommissionPayouts.integration.test.ts. Covers
 // what the pure-engine unit tests (__tests__/commissionRuleEngine.test.ts)
 // can't: real CommissionPlanRule/CommissionRuleTier rows resolved through

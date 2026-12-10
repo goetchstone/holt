@@ -19,8 +19,8 @@
 //     exists; the import still persists the row with FK=null so the
 //     operator can add the mapping + re-run.
 //
-// Origin: owner direction 2026-05-28 — "Persist daily + keep today
-// live ... Auto-backfill from Axper."
+// Owner decision: persist each day, keep today live, and backfill missed
+// days from Axper automatically.
 
 import { prisma } from "@/lib/prisma";
 import { fetchAxperTraffic, type AxperTrafficRow } from "@/lib/axperClient";

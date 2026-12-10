@@ -5,10 +5,9 @@
 // Look something up without leaving the register: a sale already written (to
 // take a payment on it, or open it), and a gift card (what is left on it).
 //
-// Owner, 2026-11-28, on the first card reader test: "I should also be able to
-// look up sales from the pos", and gift cards with them. Until then a sale was
-// found in the orders list, and a card's balance showed only while paying with
-// it. Both read routes the cashier already has: the orders list ("View
+// Owner decision: "I should also be able to look up sales from the pos", and
+// gift cards with them, without going to the orders list or starting a
+// payment. Both read routes the cashier already has: the orders list ("View
 // orders") and the gift card lookup ("Operate register"). Someone without
 // "View orders" is offered the gift card check alone.
 //

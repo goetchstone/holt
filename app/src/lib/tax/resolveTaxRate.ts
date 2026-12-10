@@ -84,18 +84,18 @@
 //     district and the rule ids, so the gap is visible instead of silently
 //     wrong.
 //
-// PER-LINE TAX GROUP (GAP-04b, 2026-10-29) -- rateForLineAmount's third
-// argument, from lineTaxGroupOf(product):
+// PER-LINE TAX GROUP (GAP-04b) -- rateForLineAmount's third argument, from
+// lineTaxGroupOf(product):
 //
 //   A line sells under its product's TaxGroup, else its category's, else none.
 //   - A group marked `exempt` ("not taxed") is 0%, in every district.
 //   - A group with its own active rules in the district uses only those, so
 //     its bands still apply ("clothing under $175" is a group's rule).
 //   - Anything else -- no group, or a taxed group the district has no rule
-//     for -- evaluates every rule in the district regardless of group, which
-//     is exactly the behaviour before groups were wired. An unassigned or
-//     half-configured group therefore never quietly drops a line to 0%, and
-//     a deployment that assigns no groups computes byte-identical tax.
+//     for -- evaluates every rule in the district regardless of group. An
+//     unassigned or half-configured group therefore never quietly drops a
+//     line to 0%, and a deployment that assigns no groups taxes exactly as
+//     if groups did not exist.
 
 import type { PrismaTx } from "@/lib/inventory/allocation";
 import { logger } from "@/lib/logger";

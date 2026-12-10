@@ -90,9 +90,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
       // for why `case.updated` is excluded.
       // Also include `lastActionText` — a truncated one-line preview
       // of the most recent comment (or null when the case has no notes
-      // and the only "action" was the case opening itself). Origin:
-      // owner direction 2026-05-28 — "maybe we see the last comment
-      // on the cases page too?"
+      // and the only "action" was the case opening itself), shown on the
+      // cases page (owner decision).
       const casesWithLastAction = cases.map((c) => {
         const latestNote = c.notes[0];
         const lastActionAt = computeLastActionAt({

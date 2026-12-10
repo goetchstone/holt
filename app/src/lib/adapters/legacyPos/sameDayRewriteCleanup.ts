@@ -61,52 +61,21 @@
 // surfaced by daily reconciliation. A future config-driven NEVER_CANCEL
 // list could close this; for now, the under-count is small and visible.
 //
-// FAILURE LOG (return-lookup bug + 50% guard):
-// Initial diagnosis (PR #320) was: heuristic can't distinguish price-
-// tweak rewrites from drop rewrites because their CSV shapes are
-// "structurally indistinguishable." A deeper audit proved that wrong.
-// What was actually broken:
+// RETURN LOOKUP (why gate 2 can be blind):
+// Returns are found by `(customerId, orderDate, OA-prefix)` in
+// `cleanupOneRewriteChain` (runners.ts), never by swapping the orderno
+// prefix. The POS's accounting-return ordernos use an INDEPENDENT numeric
+// sequence: the return for base XXOM1001 is e.g. XXOA000045, so a swapped
+// "XXOA1001" finds nothing. With `returnLines` empty, gate 2 is trivially
+// satisfied and the heuristic runs blind to the actual returns.
 //
-//   1. The return-orderno lookup was wrong. `swapToReturnPrefix` mapped
-//      "XXOM1001" → "XXOA1001", but the POS's accounting-return
-//      ordernos use an INDEPENDENT numeric sequence: the return for
-//      base XXOM1001 is e.g. XXOA000045. The base's number
-//      doesn't appear in the return at all.
-//   2. Audit query: nearly every same-day rewrite has a same-day
-//      `<store>OA` return for the same customer. The broken swap
-//      found almost none.
-//   3. Consequence: `returnLines` was [] in nearly every same-day rewrite.
-//      Gate 2 of this helper was perpetually trivially satisfied. The
-//      heuristic was running blind to the actual returns.
-//
-// Two structural fixes (2026-05-22b):
-//
-//   A. In `cleanupOneRewriteChain` (runners.ts) — look
-//      up the return by `(customerId, orderDate, OA-prefix-pattern)`,
-//      not by exact orderno swap. With the real return data:
-//        - the drop-shaped order: gate 2 correctly claims base lines
-//          1,2,3 via returns. Lines 4,5 fail all three gates → still
-//          cancelled (correct).
-//        - the price-tweak-shaped order: gate 2 claims base line 3 via
-//          return. Lines 1,2,4 STILL fail all gates → would be cancelled
-//          (still wrong).
-//   B. 50% safety guard in `cleanupOneRewriteChain` — if dropped /
-//      activeBase >= 0.5, skip and log. The drop-shaped order (2/5 =
-//      40%) passes through; the price-tweak-shaped one (2/4 = 50%) gets
-//      skipped. The price-tweak shape has a structural tell: the rewrite
-//      covers a small fraction of the base, so the heuristic would
-//      over-cancel a majority of lines. The guard catches that without
-//      requiring operator input.
-//
-// Backfill: migration `20260522b_restore_over_cancelled_price_tweak_
-// rewrites` re-runs the new heuristic over historical data and restores
-// the over-cancelled price-tweak lines. True drop-shape cancellations
-// are NOT touched.
-//
-// Operator override (`SalesOrder.skipSameDayRewriteCleanup`, PR #320)
-// is preserved as a final-safety escape hatch for cases the 50% guard
-// somehow doesn't catch. The migration `20260522_skip_same_day_rewrite
-// _cleanup_flag` still ships in place.
+// Even with the right returns, a price-tweak rewrite (the customer kept
+// everything; only prices changed) can leave base lines that fail all three
+// gates, so they would be over-cancelled. There is deliberately no
+// percentage safety guard for that shape: a `>= 50%` dropped/activeBase
+// guard also skipped real drops (1 of 2 lines). The escape hatch is the
+// operator override, the adapter order flag `skipSameDayRewriteCleanup`
+// (orderFlags.ts), set once daily reconciliation surfaces the order.
 
 export interface LineItemForCleanup {
   id: number;
@@ -220,7 +189,7 @@ export function findDroppedBaseLineIds(triple: SameDayRewriteTriple): number[] {
 }
 
 /**
- * Back-compat alias for the old `SameDayRewritePair` shape — used by
- * any callers that imported the type before the 2026-05-15 rewrite.
+ * Back-compat alias for the older `SameDayRewritePair` name; new code
+ * uses `SameDayRewriteTriple`.
  */
 export type SameDayRewritePair = SameDayRewriteTriple;

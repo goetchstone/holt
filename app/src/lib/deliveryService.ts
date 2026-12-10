@@ -28,8 +28,8 @@ const VALID_RUN_TRANSITIONS: Record<DeliveryRunStatus, DeliveryRunStatus[]> = {
 //
 // PENDING -> ARRIVED directly: nothing sets EN_ROUTE (the driver screen has no
 // such step), so with only PENDING -> EN_ROUTE allowed, the driver's "Mark
-// Arrived" was refused and no stop could be completed (found 2026-10-16).
-// Arriving is what COMPLETED needs; en route is optional.
+// Arrived" is refused and no stop can be completed. Arriving is what COMPLETED
+// needs; en route is optional.
 const VALID_STOP_TRANSITIONS: Record<DeliveryStopStatus, DeliveryStopStatus[]> = {
   PENDING: ["EN_ROUTE", "ARRIVED"],
   EN_ROUTE: ["ARRIVED", "PENDING"],

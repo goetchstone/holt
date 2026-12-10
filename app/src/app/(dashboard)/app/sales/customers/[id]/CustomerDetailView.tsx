@@ -147,10 +147,48 @@ interface CustomerWithRelations {
   preferredChannel: string | null;
   textableNumber: string | null;
   smsOptedOutAt: string | null;
+  /** Their wealth data was removed at their request (lib/customers/wealthOptOut.ts). */
+  wealthOptOutAt: string | null;
+  wealthOptOutBy: string | null;
   /** Whether the GET sent wealth data (See wealth data, customer.wealth). */
   wealthVisible: boolean;
   /** Whether the viewer may see the exact lead score (View marketing, marketing.read). */
   scoreVisible: boolean;
+}
+
+/** The Wealth tab with no wealth data: removed at their request, or never imported. */
+function NoWealthData({
+  optOutAt,
+  optOutBy,
+  onChange,
+}: Readonly<{
+  optOutAt: string | null;
+  optOutBy: string | null;
+  onChange: (remove: boolean) => void;
+}>) {
+  if (optOutAt) {
+    return (
+      <div className="space-y-3">
+        <p className="text-brand-gray text-sm">
+          Wealth data removed at the customer&apos;s request on {format(new Date(optOutAt), "PPP")}
+          {optOutBy ? ` by ${optOutBy}` : ""}. The import skips them.
+        </p>
+        <Button size="sm" variant="outline" onClick={() => onChange(false)}>
+          Allow wealth data again
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-3">
+      <p className="text-brand-gray text-sm">
+        No Windfall enrichment data available for this customer.
+      </p>
+      <Button size="sm" variant="outline" onClick={() => onChange(true)}>
+        Keep wealth data off for this customer
+      </Button>
+    </div>
+  );
 }
 
 /** Whether Holt can text them, or why not (lib/sms/consent.ts decides; this says it). */
@@ -214,8 +252,8 @@ const LEVEL_CONFIG: Record<number, { label: string; className: string; descripti
   },
 };
 
-// Current groups (as of the 2026-04-25 regroup) plus transitional labels for
-// the legacy values the migration leaves behind until a Recalculate Levels run.
+// Current groups plus labels for legacy values, which stay on a customer until
+// a Recalculate Levels run regroups them.
 const GROUP_LABELS: Record<string, string> = {
   FURNITURE: "Furniture",
   HOME_ACC: "Home Accessories",
@@ -681,6 +719,24 @@ export function CustomerDetailView({
     }
   };
 
+  const changeWealthData = async (remove: boolean) => {
+    if (
+      remove &&
+      !globalThis.confirm(
+        "Remove this customer's wealth data and keep it off? The wealth-data import skips them until someone allows it again.",
+      )
+    )
+      return;
+    try {
+      const url = `/api/customers/${encodeURIComponent(id)}/wealth`;
+      await (remove ? axios.delete(url) : axios.post(url));
+      toast.success(remove ? "Wealth data removed" : "Wealth data allowed from the next import");
+      fetchCustomer();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, "Couldn't change the customer's wealth data."));
+    }
+  };
+
   const handleSort = (key: string) => {
     let direction: "asc" | "desc" = "asc";
     if (sortConfig && sortConfig.key === key && sortConfig.direction === "asc") {
@@ -700,15 +756,15 @@ export function CustomerDetailView({
 
   // Filter out CANCELLED orders from customer-level aggregates. Rewritten base
   // orders and their accounting-return counterparts are cancelled during import
-  // (or via the 2026-04-21 backfill migration) so they don't double-count.
+  // so they don't double-count.
   const activeOrders = useMemo(() => {
     if (!customer?.salesOrders) return [];
     return customer.salesOrders.filter((o) => o.status !== "CANCELLED");
   }, [customer?.salesOrders]);
 
   // For balance / total-value math, also exclude QUOTE orders -- quotes aren't
-  // confirmed/paid so they shouldn't show as Balance Due (user report
-  // 2026-05-06). CANCELLED is already excluded from activeOrders above.
+  // confirmed/paid so they shouldn't show as Balance Due. CANCELLED is already
+  // excluded from activeOrders above.
   const balanceableOrders = useMemo(
     () => activeOrders.filter((o) => o.status !== "QUOTE"),
     [activeOrders],
@@ -1158,11 +1214,16 @@ export function CustomerDetailView({
                 <p className="text-xs text-brand-gray">
                   Windfall ID: {customer.windfallEnrichment.windfallId || "—"}
                 </p>
+                <Button size="sm" variant="outline" onClick={() => changeWealthData(true)}>
+                  Remove wealth data
+                </Button>
               </div>
             ) : (
-              <p className="text-brand-gray text-sm">
-                No Windfall enrichment data available for this customer.
-              </p>
+              <NoWealthData
+                optOutAt={customer.wealthOptOutAt}
+                optOutBy={customer.wealthOptOutBy}
+                onChange={changeWealthData}
+              />
             )}
           </TabsContent>
         )}

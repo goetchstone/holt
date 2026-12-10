@@ -17,7 +17,7 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 /// A name a vendor went by before it was merged into another (GAP-22,
-/// lib/vendors/mergeVendor.ts). Every lookup of a vendor by name
+/// DECISIONS 32, lib/vendors/mergeVendor.ts). Every lookup of a vendor by name
 /// (lib/vendors/vendorByName.ts) finds the vendor through these, so the next
 /// import that spells the old name doesn't bring the duplicate back.
 ///
@@ -54,11 +54,10 @@ model VendorAlias {
 /// lookup that consults it returns "not a vendor number". Nothing is inferred
 /// from a vendor's name or code.
 ///
-/// This replaced a hardcoded scheme in lib/consignment.ts -- a set of
-/// vendor-specific helpers -- which encoded ONE consignment vendor's numbering
-/// ("ABC-1234-56A" on the POS, "A1234-56A" on the physical tag). A second
-/// consignment vendor matched nothing, and did so silently: no error, just rugs
-/// that never linked to their consignment items.
+/// A numbering scheme written into code fits one vendor ("ABC-1234-56A" on the
+/// POS, "A1234-56A" on the physical tag): a second vendor's numbers match
+/// nothing, silently -- no error, just items that never link to their
+/// consignment records. Hence rows, not code (rule 61).
 ///
 /// `prefix` is globally unique on purpose. If two vendors could both claim
 /// "ABC-", a number carrying it would resolve to whichever row was read first,
@@ -94,12 +93,10 @@ model Vendor {
   ///
   /// Consignment changes real behaviour: the stock is not ours to value, a sale
   /// creates money owed to the vendor rather than margin, and returning an item
-  /// is a vendor return rather than a write-off. Routes need to find "the
-  /// consignment vendor" to do any of that.
-  ///
-  /// They used to find it by NAME -- `where: { name: { contains: "<vendor name>" } }`,
-  /// with one route carrying six spellings of it. That worked for exactly one
-  /// deployment, and broke quietly for a second consignor or a rename.
+  /// is a vendor return rather than a write-off. Code that needs "the
+  /// consignment vendor" reads this flag, never the vendor's name: a name match
+  /// (`name: { contains: ... }`) works for one deployment and breaks quietly for
+  /// a second consignor or a rename (rule 61).
   isConsignment Boolean @default(false)
 
   id              Int                @id @default(autoincrement())
@@ -115,7 +112,7 @@ model Vendor {
   paymentTerms    String? // e.g., "Net 30"
   freightTerms    String? // e.g., "FOB Factory"
   /// The vendor's standard lead time: days from placing an order to the goods
-  /// arriving. Set on the vendor screen. A native special-order PO takes its
+  /// arriving (DECISIONS 24). Set on the vendor screen. A native special-order PO takes its
   /// expected date from it (lib/vendorLeadTime.ts); an imported PO keeps the
   /// date the vendor's file gave. Null means not known, and then no date is
   /// invented -- the PO shows "No ESD" until the vendor confirms one.
@@ -168,8 +165,7 @@ model Vendor {
   buyerDraftItems          BuyerDraftItem[]
   buyerDraftPurchaseOrders BuyerDraftPurchaseOrder[]
 
-  // Rule-engine scope target (Stage 1 commission rules) — a rule may
-  // narrow to this vendor. See CommissionPlanRule.
+  // Commission rule scope: a CommissionPlanRule may narrow to this vendor.
   commissionPlanRules CommissionPlanRule[]
 
   // Import definitions scoped to this vendor. See ImportDefinition.
@@ -183,16 +179,16 @@ model Vendor {
   @@index([isConsignment])
 }
 
-// Categorizes how a vendor prices their products so the pricing engine
-// knows which calculation path to follow.
+// How a vendor prices its products, so the pricing engine knows which
+// calculation path to follow (docs/domains/pricing-catalog.md).
 enum VendorPricingModel {
-  FLAT // Hooker, Currey, INET, Jellycat, Matouk, SMEG, etc.
-  GRADE_BASED // Wesley Hall, HF Custom, Lee, MT Company, CR Laine
-  FRAME_PLUS_CUSHION // Jensen, Kingsley Bate
-  SPECIES_MATRIX // Simply Amish
-  MULTI_AXIS // Zimmerman Chair (species x finish x upholstery)
-  AREA_BASED // Fibreworks (per sq ft / sq yd)
-  SIZE_BASED // Downright, Pom Pom, Redford House
+  FLAT // One price per item or variant
+  GRADE_BASED // A style's price per fabric or leather grade
+  FRAME_PLUS_CUSHION // A frame price plus a separately priced cushion
+  SPECIES_MATRIX // A style's price per wood species
+  MULTI_AXIS // 2-3 pricing dimensions combine (species x finish x upholstery)
+  AREA_BASED // Per sq ft / sq yd
+  SIZE_BASED // Size class drives price (sofa < loveseat < sectional)
 }
 
 model VendorContact {
@@ -216,17 +212,15 @@ model VendorContact {
 //
 // Represents a vendor's catalog entry for a configurable item. A VendorStyle
 // is NOT a physical product — it's a template from the vendor's price list.
-// It becomes a Product when configured and ordered (e.g., "Wesley Hall 1060"
-// is a style; "WH-1060-G20" is the product materialized from that style in
-// Grade 20).
+// It becomes a Product when configured and ordered (style "1060" is a style;
+// "WH-1060-G20" is the product materialized from that style in Grade 20).
 //
-// Flat-priced vendors (Hooker, etc.) use Product directly — no VendorStyle.
+// Flat-priced vendors use Product directly — no VendorStyle.
 //
-// The import pipeline creates VendorStyles from vendor price lists. For 2D
-// vendors (style × grade), the import can optionally auto-materialize
-// Products for each style+grade combination. Existing Products (e.g., from
-// the POS) can be linked to VendorStyles via vendorStyleId for automatic
-// pricing updates when a new price list is imported.
+// The price-list imports create and reprice VendorStyles; they never touch a
+// Product. A Product linked by vendorStyleId follows its style only when the
+// style is edited on the style screen (api/pricing/styles/[id]).
+// → docs/domains/pricing-catalog.md, "VendorStyle vs Product"
 // ---------------------------------------------------------------------------
 
 model VendorStyle {
@@ -290,9 +284,10 @@ model VendorStyle {
   // Which book created this style -- "wholesale", "signature-elements",
   // "casegoods", "promo", ... -- so a Delete & Renew of one book retires only
   // that book's styles. Without it, importing a vendor's upholstery book
-  // discontinued every casegoods style under the same vendor, and a
-  // wrong-edition book that parsed to three styles retired all the others.
-  // Nullable for the backfill; every import path writes it.
+  // discontinues every casegoods style under the same vendor, and a
+  // wrong-edition book that parsed to three styles retires all the others.
+  // The book imports write it; the other price-list imports leave it null,
+  // and a null style belongs to no book, so no book's renew retires it.
   sourceBook String?
 
   // Pricing relations
@@ -323,10 +318,11 @@ model VendorStyle {
 // ---------------------------------------------------------------------------
 // PRODUCT — Physical items in inventory
 //
-// Products come from the POS imports (flat items) or are created when
-// a VendorStyle is configured and ordered. Products are NOT unique by
-// (productNumber, vendorId) — the same part number from the same vendor
-// can appear multiple times. The POS records deduplicate by externalId.
+// Anything sold or stocked: made on the product screens, by an import, or
+// when a configured VendorStyle or custom cart line is ordered. Products are
+// NOT unique by (productNumber, vendorId) — the same part number from the
+// same vendor can appear more than once, and an importer updates the first it
+// finds. The only unique key is externalId, the POS record's id.
 // ---------------------------------------------------------------------------
 
 model Product {
@@ -371,7 +367,7 @@ model Product {
   /// What a law tag says about this product, such as what it's made of. The rest
   /// of the tag's wording is the store's template.
   lawTagText  String?
-  /// What a unit has cost to land, on average (GAP-02): the running average of
+  /// What a unit has cost to land, on average (GAP-02, DECISIONS 26): the running average of
   /// its native receipts, each at its PO line's unit cost plus its share of the
   /// PO's landed charges (lib/purchasing/landedCost.ts). It values stock and is
   /// the cost a new sale takes. Null until the first such receipt; until then
@@ -379,7 +375,9 @@ model Product {
   /// figured from.
   landedCost  Decimal?
 
-  // Physical attributes
+  // Physical attributes; dimensions in inches. Float on purpose: measurements.
+  // Where one feeds money (landed cost by volume) it only weights a split that
+  // landedCostShared.ts makes in whole cents.
   length     Float?
   width      Float?
   depth      Float?
@@ -408,7 +406,7 @@ model Product {
   season         String?
   /// Made for one sale: the one-off product a configured or custom cart line
   /// mints (create-from-cart). A record of where it came from only: in stock it
-  /// is an item like any other (owner, 2026-11-02), on order until its PO
+  /// is an item like any other (owner decision, DECISIONS 34), on order until its PO
   /// arrives committed to the order, and free stock if that order is gone.
   madeToOrder    Boolean @default(false)
 
@@ -471,7 +469,7 @@ model Product {
   stockCountLines StockCountLine[]
 }
 
-// Vendor collections group styles/products (e.g., "CORAL" for Jensen, "Curata" for Hooker)
+// A vendor's named collection, grouping its styles and products.
 model Collection {
   id           Int           @id @default(autoincrement())
   vendorId     Int
@@ -555,7 +553,7 @@ enum PriceType {
 }
 
 // ---------------------------------------------------------------------------
-// GRADE-BASED PRICING (Wesley Hall, HF Custom, Lee, MT Company, CR Laine, etc.)
+// GRADE-BASED PRICING
 //
 // Each vendor defines their own set of price dimensions (grades). A dimension
 // is a named pricing axis like "Fabric Grade" or "Leather Grade". Each
@@ -628,7 +626,7 @@ model PriceDimensionTier {
 // FABRIC & MATERIAL CATALOG
 //
 // Maps individual fabric names/codes to a vendor's grade tier. This lets the
-// configurator answer "I want Crypton Tweed in color Indigo" → Grade 20 →
+// configurator answer "I want Tweed in color Indigo" → Grade 20 →
 // the price for the selected product in Grade 20.
 // ---------------------------------------------------------------------------
 
@@ -639,7 +637,7 @@ model FabricCatalog {
   tierId   Int
   tier     PriceDimensionTier @relation(fields: [tierId], references: [id])
 
-  fabricName    String // Collection/pattern name: "Crypton Tweed", "Artisan Weave"
+  fabricName    String // Collection/pattern name: "Tweed", "Artisan Weave"
   fabricCode    String? // Vendor's fabric SKU/code: "0858-53", "AW-IND"
   colorName     String  @default("") // Color / colorway: "Indigo", "Pewter", "Natural"
   colorCode     String? // Vendor's color code: "53", "IND"
@@ -652,7 +650,7 @@ model FabricCatalog {
   isActive       Boolean @default(true)
   isDiscontinued Boolean @default(false)
   notes          String?
-  imageUrl       String? // Swatch image URL (future use)
+  imageUrl       String? // Swatch image URL
 
   created   DateTime  @default(now())
   updated   DateTime? @updatedAt
@@ -674,7 +672,6 @@ model FabricCatalog {
 // ---------------------------------------------------------------------------
 
 // The core grade-based pricing row: what does product X cost at grade Y?
-// Used for: Wesley Hall, HF Custom, Lee, MT Company, CR Laine, Foundations
 // One row per product per grade tier.
 model ProductGradePrice {
   id        Int                @id @default(autoincrement())
@@ -696,8 +693,8 @@ model ProductGradePrice {
 }
 
 // Wood species-based pricing: what does product X cost in species Y?
-// Used for: Simply Amish (separate from grade because products can have
-// both a species price AND an upholstery grade on top)
+// Separate from grade because a product can have both a species price AND an
+// upholstery grade on top.
 model ProductSpeciesPrice {
   id        Int                @id @default(autoincrement())
   productId Int
@@ -717,8 +714,9 @@ model ProductSpeciesPrice {
 }
 
 // Multi-axis pricing: product X at the intersection of dimension tiers Y + Z + ...
-// Used for: Zimmerman Chair (species x finish x upholstery level)
-// Stores up to 3 tier references per price point.
+// (e.g., species x finish x upholstery level), up to 3 tiers per price point.
+// tier2Id/tier3Id are nullable, so the unique key does not stop duplicates of
+// a 1- or 2-tier price: upsert through it only with all three set (rule 64).
 model ProductAxisPrice {
   id        Int     @id @default(autoincrement())
   productId Int
@@ -749,7 +747,6 @@ model ProductAxisPrice {
 // ---------------------------------------------------------------------------
 
 // Grade-based pricing: what does style X cost at grade Y?
-// Used for: Wesley Hall, HF Custom, Lee, MT Company, CR Laine, Foundations
 // One row per style per grade tier.
 model StyleGradePrice {
   id            Int                @id @default(autoincrement())
@@ -771,7 +768,6 @@ model StyleGradePrice {
 }
 
 // Wood species-based pricing: what does style X cost in species Y?
-// Used for: Simply Amish, Gat Creek line items
 model StyleSpeciesPrice {
   id            Int                @id @default(autoincrement())
   vendorStyleId Int
@@ -791,8 +787,9 @@ model StyleSpeciesPrice {
 }
 
 // Multi-axis pricing: style X at the intersection of dimension tiers Y + Z + ...
-// Used for: Gat Creek Custom Shop (species x width x length), Zimmerman Chair
-// Stores up to 3 tier references per price point.
+// (e.g., species x width x length), up to 3 tiers per price point.
+// tier2Id/tier3Id are nullable, so the unique key does not stop duplicates of
+// a 1- or 2-tier price: upsert through it only with all three set (rule 64).
 model StyleAxisPrice {
   id            Int         @id @default(autoincrement())
   vendorStyleId Int
@@ -916,15 +913,15 @@ model StyleOptionOverride {
 // ---------------------------------------------------------------------------
 // VENDOR PROGRAMS
 //
-// Some vendors offer named programs with different pricing rules:
-// CR Laine Simplicity, Pom Pom Elite tiers, etc.
+// Some vendors offer named programs with different pricing rules: a
+// preferred-dealer program, tiered discount levels.
 // ---------------------------------------------------------------------------
 
 model VendorProgram {
   id             Int            @id @default(autoincrement())
   vendorId       Int
   vendor         Vendor         @relation(fields: [vendorId], references: [id])
-  name           String // e.g., "Simplicity", "Preferred Program", "Elite Gold"
+  name           String // e.g., "Preferred Program", "Elite Gold"
   description    String?
   discountType   SurchargeType? // How the program modifies pricing
   discountValue  Decimal? // e.g., 0.05 for 5% discount
@@ -949,9 +946,9 @@ model Department {
   name       String     @unique
   categories Category[]
 
-  // Reporting roles. These replace hardcoded department NAMES that used to sit
-  // in report code -- one retailer's taxonomy that produced empty or wrong
-  // buckets for everyone else (CLAUDE.md rule 61: deployment facts are config).
+  // Reporting roles: what reports need to know about a department, so no
+  // report names one. A department name in report code is one store's taxonomy,
+  // and gives every other store empty or wrong buckets (rule 61).
   //
   // reportGroup    -- which column this department rolls up into on the
   //                   designer dashboard. NULL means "not merchandise the
@@ -960,9 +957,6 @@ model Department {
   //                   customers who have not bought from it.
   // crossSellAnchor -- the department whose spend qualifies a customer for the
   //                   cross-sell report at all.
-  //
-  // Migration 20260821120000_department_report_roles backfilled all three from the
-  // literals the reports previously carried, so existing numbers are unchanged.
   reportGroup     String?
   crossSellTarget Boolean          @default(false)
   crossSellAnchor Boolean          @default(false)
@@ -973,7 +967,7 @@ model Department {
   productPairingsFrom ProductPairing[] @relation("ProductPairingFrom")
   productPairingsTo   ProductPairing[] @relation("ProductPairingTo")
 
-  // Rule-engine scope target (Stage 1 commission rules).
+  // Commission rule scope: a CommissionPlanRule may narrow to this department.
   commissionPlanRules CommissionPlanRule[]
 
   created   DateTime  @default(now())
@@ -992,7 +986,7 @@ model Category {
   labelTemplate       LabelTemplate?       @relation(fields: [labelTemplateId], references: [id])
   trackInventory      Boolean              @default(true)
   // The tax group its products sell under unless a product sets its own; null
-  // taxes them by the district's rules as before.
+  // taxes them by the district's rules.
   taxGroupId          Int?
   taxGroup            TaxGroup?            @relation(fields: [taxGroupId], references: [id])
   accountGroupId      Int?
@@ -1003,7 +997,7 @@ model Category {
   defaultMarkup       Decimal?             @db.Decimal(8, 4)
   products            Product[]
   vendorStyles        VendorStyle[]
-  // Rule-engine scope target (Stage 1 commission rules).
+  // Commission rule scope: a CommissionPlanRule may narrow to this category.
   commissionPlanRules CommissionPlanRule[]
   buyerDraftItems     BuyerDraftItem[]
 
@@ -1027,8 +1021,8 @@ model Type {
   vendorStyles    VendorStyle[]
   buyerDraftItems BuyerDraftItem[]
 
-  // Rule-engine scope target (Stage 1 commission rules) — the "productType"
-  // scope dimension on CommissionPlanRule targets this model.
+  // Commission rule scope: CommissionPlanRule's "productType" scope targets
+  // this model.
   commissionPlanRules CommissionPlanRule[]
 
   created   DateTime  @default(now())
@@ -1194,13 +1188,11 @@ model Customer {
   defaultTaxDistrict   TaxDistrict?     @relation(fields: [defaultTaxDistrictId], references: [id])
 
   creditBalance      Decimal    @default(0)
-  // Stored running AR balance, atomically maintained by `lib/customerLedger.ts`.
-  // Phase 0.5 introduces this column populated by a one-time backfill (0.5.3)
-  // from the Payment + SalesOrder + OrderLineItem chain. Going forward every
-  // SALE / PAYMENT / REFUND atomically appends a CustomerLedgerEntry AND
-  // bumps this running total inside the same `prisma.$transaction()`. Daily
-  // reconciliation cron (0.5.5) re-derives the balance from source-of-truth
-  // and alerts on drift > $0.01. NULL during backfill, then non-null forever.
+  // Stored running AR balance. Only `appendEntry` (`lib/customerLedger.ts`)
+  // moves it: every sale, payment and refund appends a CustomerLedgerEntry AND
+  // updates this total in the same transaction, so never write it directly.
+  // A daily check (lib/customerArDrift.ts) re-derives it from the orders and
+  // payments and flags any customer whose stored balance has drifted.
   openArBalance      Decimal?   @default(0)
   isTradeAccount     Boolean    @default(false)
   tradeCompanyName   String?
@@ -1217,10 +1209,9 @@ model Customer {
   departmentCount    Int?       @default(0)
 
   // Set by lib/mailchimpAudienceSync.ts after a successful upsert into the
-  // configured Mailchimp audience. Cron at scripts/auto-mailchimp-customer-sync.sh
-  // ignores customers where this is non-null. Backfill cutoff lives in the
-  // runner (AUDIENCE_BACKFILL_CUTOFF) so old customers are not retroactively
-  // emailed a confirmation.
+  // configured Mailchimp audience; the sync skips customers where it is set.
+  // The runner's AUDIENCE_BACKFILL_CUTOFF keeps older customers out, so they
+  // are not retroactively emailed a confirmation.
   mailchimpSyncedAt DateTime?
 
   /// How they heard of the store (GAP-08): one of the store's own referral
@@ -1238,11 +1229,15 @@ model Customer {
   autoMessagesOptOut Boolean           @default(false)
   customerMessages   CustomerMessage[]
 
-  /// When the customer agreed to get texts, and who recorded it (GAP-12). Null
-  /// means no consent: Holt texts nobody without it (lib/sms/consent.ts). A
-  /// STOP reply is on the number, not here (SmsOptOut).
+  /// When the customer agreed to get texts, and who recorded it (GAP-12,
+  /// DECISIONS 40). Null means no consent: Holt texts nobody without it
+  /// (lib/sms/consent.ts). A STOP reply is on the number, not here (SmsOptOut).
   smsConsentAt     DateTime?
   smsConsentBy     String?
+  /// When their wealth data was removed at their request, and by whom. Set
+  /// means the wealth-data import skips them (lib/customers/wealthOptOut.ts).
+  wealthOptOutAt   DateTime?
+  wealthOptOutBy   String?
   /// How they'd rather hear from the store: EMAIL, TEXT or BOTH. Read only by a
   /// message the store set to go by the customer's choice; null is email.
   preferredChannel String?
@@ -1279,11 +1274,8 @@ model Customer {
   @@index([referredByCustomerId])
 }
 
-/// How a customer heard of the store (GAP-08). The store sets up its own list in
-/// Settings > Referral sources: no fixed set ships. A source customers use is
-/// deactivated, never deleted, so their record keeps it.
 /// GAP-07: a flag the store puts on orders -- "Call before delivery",
-/// "Fragile", "VIP". The store's own list, set up in Settings > Order flags
+/// "Fragile", "VIP". The store's own list, set up in Admin > Setup > Order Flags
 /// (lib/sales/orderFlags.ts); no fixed set ships. A flag orders carry is
 /// switched off, never deleted, so they keep it.
 model OrderFlag {
@@ -1318,7 +1310,7 @@ model SalesOrderFlag {
 
 /// GAP-07: a disclaimer the store prints on an order -- "Sold as-is",
 /// "Special order: no cancellations". The store's own list, set up in
-/// Settings > Disclaimers (lib/sales/orderDisclaimers.ts). Adding one to an
+/// Admin > Setup > Disclaimers (lib/sales/orderDisclaimers.ts). Adding one to an
 /// order copies its text (SalesOrderDisclaimer), so editing or deleting it here
 /// changes no order that already has it.
 model OrderDisclaimer {
@@ -1356,7 +1348,7 @@ model SalesOrderDisclaimer {
   @@index([orderDisclaimerId])
 }
 
-/// GAP-29: who did something sensitive that has no history of its own
+/// GAP-29, DECISIONS 50: who did something sensitive that has no history of its own
 /// (lib/auditCatalog.ts). Written by lib/audit.ts only, and never edited. It holds no
 /// foreign keys, so an entry outlives what it describes, like a deleted order.
 model AuditEntry {
@@ -1376,8 +1368,8 @@ model AuditEntry {
   @@index([event, created])
 }
 
-/// GAP-37: one of the things Holt does by itself (lib/automations/catalog.ts), as the
-/// store has set it up in Admin > Automations: whether it runs and when. The key decides
+/// GAP-37, DECISIONS 48: one of the things Holt does by itself (lib/automations/catalog.ts),
+/// as the store has set it up in Admin > Automations: whether it runs and when. The key decides
 /// what runs; this row only configures it (rule 62). What it last did is here too, so the
 /// screen can say so.
 model AutomationSetting {
@@ -1404,8 +1396,9 @@ model AutomationSetting {
   updatedBy String?
 }
 
-/// GAP-37: a store's own wording for one of the emails in lib/email/wordingCatalog.ts, set
-/// at Admin > Setup > Email look and wording. A null field is the suggested wording.
+/// GAP-37, DECISIONS 49: a store's own wording for one of the emails in
+/// lib/email/wordingCatalog.ts, set at Admin > Setup > Email look and wording.
+/// A null field is the suggested wording.
 model EmailWording {
   key     String  @id
   subject String?
@@ -1417,8 +1410,8 @@ model EmailWording {
   updatedBy String?
 }
 
-/// GAP-13: one of the automatic customer messages (lib/messages/catalog.ts),
-/// as the store has set it up in Settings > Customer messages. Every choice is
+/// GAP-13, DECISIONS 39: one of the automatic customer messages (lib/messages/catalog.ts),
+/// as the store has set it up in Admin > Setup > Customer messages. Every choice is
 /// the store's: whether it goes at all (off until switched on), what it says,
 /// whether it carries a link to the customer's order, and when it goes.
 model CustomerMessageSetting {
@@ -1443,10 +1436,10 @@ model CustomerMessageSetting {
   /// The page the review invitation sends the customer to.
   linkUrl              String?
   /// How it goes (GAP-12): EMAIL, TEXT, BOTH or CUSTOMER (each customer's own
-  /// preferredChannel). EMAIL to start, and what every message was before.
+  /// preferredChannel).
   channel              String    @default("EMAIL")
   /// The text's wording, placeholders as in body. Null is the suggested wording
-  /// (lib/messages/catalog.ts): a row saved before texts has none.
+  /// (lib/messages/catalog.ts).
   textBody             String?
   /// Whether the text carries the order link, which makes it longer and so
   /// dearer, separately from the email's includeOrderLink.
@@ -1456,8 +1449,8 @@ model CustomerMessageSetting {
   updatedBy String?
 }
 
-/// GAP-13: an automatic message about an order -- sent (queued as an email) or
-/// deliberately not sent, with why. One per event (dedupeKey), so the scan
+/// GAP-13: an automatic message about an order -- sent (queued as an email, a
+/// text or both) or deliberately not sent, with why. One per event (dedupeKey), so the scan
 /// that finds what is due (lib/messages/due.ts) never sends anything twice.
 model CustomerMessage {
   id                 Int        @id @default(autoincrement())
@@ -1467,7 +1460,7 @@ model CustomerMessage {
   salesOrder         SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
   customerId         Int?
   customer           Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  /// QUEUED (handed to the email queue) or SKIPPED (see skipReason).
+  /// QUEUED (handed to the email or text queue) or SKIPPED (see skipReason).
   status             String
   skipReason         String?
   toAddress          String?
@@ -1485,6 +1478,9 @@ model CustomerMessage {
   @@index([kind, created])
 }
 
+/// How a customer heard of the store (GAP-08). The store sets up its own list in
+/// Admin > Setup > Referral Sources: no fixed set ships. A source customers use is
+/// deactivated, never deleted, so their record keeps it.
 model ReferralSource {
   id        Int        @id @default(autoincrement())
   name      String     @unique
@@ -1531,8 +1527,11 @@ model CustomerExternalId {
   createdBy String?
 }
 
-// Windfall wealth enrichment data, refreshed weekly via CSV import.
-// 1:1 with Customer, keyed on customerId. Upserted on each import.
+// Wealth enrichment from the weekly Windfall CSV, 1:1 with Customer. Sensitive:
+// read only behind See wealth data (customer.wealth). Holds only the columns
+// Holt reads; the importer drops the rest of the file. A customer who asked for
+// removal has no row and Customer.wealthOptOutAt set.
+// → docs/domains/customer-intelligence.md "Wealth Enrichment"
 model WindfallEnrichment {
   id         Int      @id @default(autoincrement())
   customerId Int      @unique
@@ -1562,27 +1561,10 @@ model WindfallEnrichment {
   multiPropertyOwner  Boolean @default(false)
   rentalPropertyOwner Boolean @default(false)
   smallBusinessOwner  Boolean @default(false)
-  cryptoInterest      Boolean @default(false)
+  trustAssociation    Boolean @default(false)
 
-  // Philanthropy signals
-  philanthropicGiver    Boolean @default(false)
-  topPhilanthropicDonor Boolean @default(false)
-  nonprofitBoardMember  Boolean @default(false)
-  donorAdvisedFunds     Boolean @default(false)
-  nteeCodes             String?
-  regionalFocus         String?
-  foundationAssociation Boolean @default(false)
-  foundationOfficer     Boolean @default(false)
-
-  // Political signals
-  politicalDonor    Boolean @default(false)
-  topPoliticalDonor Boolean @default(false)
-  politicalParty    String?
-
-  // Financial signals
-  hasHouseholdDebt   Boolean  @default(false)
-  primaryPropertyLtv Decimal?
-  trustAssociation   Boolean  @default(false)
+  philanthropicGiver Boolean @default(false)
+  politicalDonor     Boolean @default(false)
 
   created   DateTime  @default(now())
   updated   DateTime? @updatedAt
@@ -1622,8 +1604,8 @@ model MailchimpCampaign {
   // (opens/clicks). The incremental activity backfill reads this to skip
   // campaigns it has already tried, even if Mailchimp returned zero
   // activity rows. Without this the backfill loops forever on empty
-  // campaigns (a bug seen in production -- stuck at the same remaining count because
-  // every chunk re-processed the same empty campaigns).
+  // campaigns: every chunk re-processes the same ones and the remaining count
+  // never falls.
   activityLastSyncedAt DateTime?
   activities           MailchimpActivity[]
   stats                MailchimpCampaignStats?
@@ -1648,7 +1630,6 @@ model MailchimpCampaignStats {
 //   1. Show "last sent N days ago" on each tile
 //   2. Dedup the drill list -- customers sent this tile within the last
 //      30 days are hidden by default so managers don't re-email them
-// No historical backfill: we start logging the day Ship 2 deploys.
 model CampaignTarget {
   id         Int      @id @default(autoincrement())
   tileId     String
@@ -1663,7 +1644,7 @@ model CampaignTarget {
 }
 
 // Configurable "bought X, should buy Y" rules that power the Missing
-// Pieces tile on the Opportunities hub (Ship 3). Each row defines one
+// Pieces tile on the Opportunities hub. Each row defines one
 // pairing: a customer who bought a product in `from` but never one in
 // `to` within the window is flagged as a cross-sell opportunity.
 // Hardcoding pairings would rot with the merchandise mix, so an admin
@@ -1760,12 +1741,9 @@ model PhysicalInventoryCount {
 /// regenerated per count. Treat it as scratch, not history -- InventoryFreeze
 /// is the durable point-in-time record.
 ///
-/// Previously keyed on `externalId` (the POS's product id) and a free-text POS
-/// location string, which made holt's own inventory count depend on another
-/// system's identifiers. `Product.externalId` is nullable, so every product
-/// created natively in holt was silently absent from its own count. Identity
-/// is now holt's own FKs; the external fields survive as provenance for rows
-/// that came in from a POS export.
+/// Keyed on Holt's own FKs, never the POS's ids: `Product.externalId` is
+/// nullable, so a product made in Holt would be missing from its own count. The
+/// external fields are provenance for IMPORT rows only.
 model InventorySnapshot {
   id Int @id @default(autoincrement())
 
@@ -1782,7 +1760,8 @@ model InventorySnapshot {
   stockLocationId Int?
   stockLocation   StockLocation? @relation(fields: [stockLocationId], references: [id])
 
-  quantity     Float
+  /// Copied from InventoryPosition, so the same type (lib/inventory/quantity.ts).
+  quantity     Decimal  @db.Decimal(12, 3)
   snapshotDate DateTime @default(now())
 
   /// LOCAL -- generated from InventoryPosition, the normal path.
@@ -1883,24 +1862,20 @@ model StoreLocation {
 
   // Second tier of resolveTaxRate.ts's resolution order (customer override,
   // then this, then AppSettings.defaultTaxDistrictId): the tax jurisdiction
-  // this store's sales fall under. Nullable and unbackfilled on purpose --
-  // a store with no district set falls through to the deployment default
-  // rather than failing the sale. A chain with stores in two states is the
-  // ordinary case this FK exists for; it did not exist before this field
-  // was added, which is how a deployment in any other state charged zero
-  // tax (create-from-cart.ts / import-hd-proposal.ts hardcoded one state's
-  // district shortName instead of asking the store).
+  // this store's sales fall under. Nullable on purpose -- a store with no
+  // district set falls through to the deployment default rather than failing
+  // the sale. A chain with stores in two states is the ordinary case: a sale
+  // path that names one state's district instead of asking the store charges
+  // every other state zero tax.
   taxDistrictId Int?
   taxDistrict   TaxDistrict? @relation(fields: [taxDistrictId], references: [id])
 
-  // Traffic-counter (Axper and friends) labels for this store's doors. A
-  // counter names each door in its own scheme, which rarely matches the POS
-  // or this record's `name`; one store may own several (e.g. a main entrance
-  // and an annex counted separately still roll up here). Replaces the hardcoded
-  // AXPER_TO_STORE_LOCATION / STORE_DISPLAY_NAMES literals that used to live
-  // in lib/storeColors.ts. Populated by a `traffic-store-mapping` config
-  // preset, or in the GUI at Admin > Settings > Configuration -- see
-  // docs/domains/config-presets.md.
+  // Traffic-counter labels for this store's doors. A counter names each door
+  // in its own scheme, which rarely matches the POS or this record's `name`;
+  // one store may own several (e.g. a main entrance and an annex counted
+  // separately still roll up here). Data, never a literal in code (rule 61):
+  // set by a `traffic-store-mapping` config preset, or in the GUI at Admin >
+  // Settings > Configuration -- see docs/domains/config-presets.md.
   trafficSourceNames String[] @default([])
 
   defaultReceivingStockLocationId Int?
@@ -1962,7 +1937,7 @@ model StoreLocation {
   buyerDraftPurchaseOrders BuyerDraftPurchaseOrder[]
   trafficSnapshots         TrafficSnapshot[]
 
-  // Rule-engine scope target (Stage 1 commission rules).
+  // Commission rule scope: a CommissionPlanRule may narrow to this store.
   commissionPlanRules CommissionPlanRule[]
 
   created   DateTime  @default(now())
@@ -1981,14 +1956,13 @@ model StockLocation {
   // Places contain places: North Barn > Floor 2 > Stock Sofas > Shelf 3 are
   // all StockLocations, nested as deep as a store wants (a small store stays
   // flat). A parent is in the same store and a place is never inside itself
-  // (lib/inventory/placeTree.ts). This replaced free-text building/floor/area
-  // columns, converted into parent places by 20261018120000_places_contain_places.
+  // (lib/inventory/placeTree.ts).
   parentId        Int?
   parent          StockLocation?  @relation("PlaceTree", fields: [parentId], references: [id], onDelete: Restrict)
   children        StockLocation[] @relation("PlaceTree")
   locationType    String          @default("STOCK") // STOCK_LOCATION_TYPES in lib/inventory/locationTypes.ts
   squareFootage   Int?
-  locationAliases String[] // the POS location names that map to this USL
+  locationAliases String[] // the POS location names that map to this place
   isActive        Boolean         @default(true)
   sortOrder       Int             @default(0)
 
@@ -2078,9 +2052,8 @@ model InventoryPosition {
   stockLocation   StockLocation @relation(fields: [stockLocationId], references: [id])
   /**
    * Fractional, because a roll of fabric or wallpaper is a length, not a count.
-   * This was Int, which meant the SELLING side could handle 12.5 yards
-   * (OrderLineItem.orderedQuantity has always been Decimal) and the STOCK side
-   * could not. The split is invisible until you receive a part roll, and then
+   * It must match the selling side (OrderLineItem.orderedQuantity is Decimal):
+   * an integer stock side is invisible until a part roll is received, and then
    * every count, transfer and allocation silently rounds.
    * 3dp because fabric is sold to the eighth of a yard (0.125), which is exact.
    */
@@ -2094,12 +2067,12 @@ model InventoryPosition {
   createdBy String?
   updatedBy String?
 
-  // No unique key. The one this replaced, on [productId, storeLocationId,
-  // stockLocationId, salesOrderId], held two nullable columns and Postgres
-  // treats NULLs as distinct in a unique index, so it never prevented duplicate
-  // free rows -- its only effect was letting upserts through it compile, and
-  // those upserts never matched (CLAUDE.md rule 64). One row per place is now
-  // kept by the single writer, lib/inventory/ledger.ts, which merges on write.
+  // No unique key on purpose. One on [productId, storeLocationId,
+  // stockLocationId, salesOrderId] holds a nullable column, and Postgres treats
+  // NULLs as distinct in a unique index, so it would not prevent duplicate free
+  // rows -- it would only let upserts through it compile, and those upserts
+  // never match (rule 64). One row per place is kept by the single writer,
+  // lib/inventory/ledger.ts, which merges on write.
   @@index([productId, storeLocationId, stockLocationId])
   @@index([salesOrderId])
 }
@@ -2256,7 +2229,7 @@ model BoxNote {
   @@index([stockLocationId, clearedAt])
 }
 
-/// A count of one place (ledger plan phase 17): what was physically there,
+/// A count of one place (DECISIONS 21): what was physically there,
 /// product by product. Posting compares it with the books -- everything at the
 /// place, free and committed -- and moves the difference (lib/inventory/
 /// count.ts). A PLACE count says what is NOT there too: a product on the
@@ -2296,13 +2269,10 @@ model StockCountLine {
   @@index([productId])
 }
 
-/// One handheld action, done once however many times it is sent
-/// (lib/inventory/withAction.ts). A scanner on bad Wi-Fi retries; the key is
-/// the device's, chosen per action, and a retry gets the first answer back
-/// instead of moving the stock again.
 /// GAP-07: one handover -- the goods reaching the customer
 /// (lib/fulfilment/handover.ts markHandedOver) -- as it was recorded, so that
-/// one recorded by mistake can be undone exactly (lib/fulfilment/undoHandover.ts).
+/// one recorded by mistake can be undone exactly (lib/fulfilment/undoHandover.ts,
+/// DECISIONS 38).
 /// It keeps what the handover changed: the order's statuses and each line's
 /// fulfilled quantity before it, and the stop it came from. Its stock movements
 /// point back at it (StockMovement.orderHandoverId).
@@ -2333,6 +2303,10 @@ model OrderHandover {
   @@index([salesOrderId])
 }
 
+/// One handheld action, done once however many times it is sent
+/// (lib/inventory/withAction.ts). A scanner on bad Wi-Fi retries; the key is
+/// the device's, chosen per action, and a retry gets the first answer back
+/// instead of moving the stock again.
 model StockAction {
   key     String   @id
   kind    String
@@ -2343,13 +2317,12 @@ model StockAction {
 
 /// A shortfall recorded by `allocate()` (src/lib/inventory/allocation.ts): a
 /// sale went through with less free stock than requested. Overselling is
-/// allowed on purpose -- see that file's header -- the sale is never blocked
-/// or warned at the register. This is where the gap lands instead, per the
-/// owner's rule: "get the sale first, but also know that there is an issue
-/// for someone (back office perhaps) to address." One row per (order,
-/// product, store) shortfall at the moment it happened; it is a log of what
-/// occurred, not a live-recomputed view, so a later resync (line edit,
-/// cancel) never rewrites or deletes a past row.
+/// allowed on purpose -- the sale is never blocked or warned at the register
+/// -- and this is where the gap lands instead, as back-office work (owner
+/// decision, DECISIONS 14). One row per (order, product, store) shortfall at
+/// the moment it happened; it is a log of what occurred, not a live-recomputed
+/// view, so a later resync (line edit, cancel) never rewrites or deletes a
+/// past row.
 model InventoryException {
   id Int @id @default(autoincrement())
 
@@ -2362,8 +2335,8 @@ model InventoryException {
   storeLocationId Int
   storeLocation   StoreLocation @relation(fields: [storeLocationId], references: [id])
 
-  // Decimal, like the InventoryPosition.quantity they are measured against: a
-  // sale of 4.5 yards short by 0.3 was recorded as 4 asked and 0 short.
+  // Decimal, like the InventoryPosition.quantity they are measured against:
+  // an Int records a sale of 4.5 yards short by 0.3 as 4 asked and 0 short.
   requested Decimal @db.Decimal(12, 3)
   allocated Decimal @db.Decimal(12, 3)
   shortfall Decimal @db.Decimal(12, 3)
@@ -2577,10 +2550,8 @@ model PurchaseOrder {
   // via ServiceTask.linkedPurchaseOrderId.
   serviceCases            ServiceCase[]            @relation("ServiceCasePO")
   consignmentPaymentBatch ConsignmentPaymentBatch?
-  // Buyer-draft link back-relation (Slice 6.14, 2026-05-22). At most one
-  // BuyerDraftPoRealPoLink per real PO (enforced by `@unique` on
-  // `realPoId` of the join table). Replaces the prior 1:1 shape from
-  // Slice 6.13 — see `BuyerDraftPoRealPoLink` for the M:N rationale.
+  // The buyer-draft PO this real PO backs, if any: at most one (`@unique` on
+  // `realPoId` of the join table). See `BuyerDraftPoRealPoLink` for the shape.
   buyerDraftLink          BuyerDraftPoRealPoLink?
   // The EDI files written for it and read about it (docs/domains/edi.md).
   ediDocuments            EdiDocument[]
@@ -2692,29 +2663,20 @@ model ReceivingRecord {
 // BUYER DRAFTS — pre-Product / pre-PurchaseOrder workbench
 // ---------------------------------------------------------------------------
 //
-// The buyer's existing workflow uses an Excel open-to-buy workbook (e.g.
-// "<Season> OTB.xlsx") with one sheet per vendor. Items live there in a
-// half-finished state — fabric/grade/dimensions still being negotiated, part
-// numbers proposed, costs penciled in. They don't belong in the live Product
-// catalog because they may change before the actual order is placed with the vendor.
+// A buyer plans in an open-to-buy workbook with one sheet per vendor. Items
+// live there in a half-finished state — fabric/grade/dimensions still being
+// negotiated, part numbers proposed, costs penciled in. They don't belong in
+// the live Product catalog because they may change before the actual order is
+// placed with the vendor.
 //
-// `BuyerDraftItem` + `BuyerDraftPurchaseOrder` give that workbook a real home
-// in the system. The lifecycle has two terminuses, depending on whether
-// the POS is still the system of record:
+// `BuyerDraftItem` + `BuyerDraftPurchaseOrder` give that workbook a home. A
+// draft goes out as an Items CSV; the POS creates the products and POs; they
+// come back through Holt's imports as real `Product` + `PurchaseOrder` rows,
+// and the draft is marked FULFILLED by part-number match.
 //
-//   Pre-SOR (today):   Draft → Items CSV export → the POS imports the items
-//                      and creates products → next Stock-by-Item / Inbound
-//                      report flows back through OUR import pipeline →
-//                      real `Product` + `PurchaseOrder` created → draft
-//                      marked FULFILLED by part-number match.
-//
-//   Post-SOR (later):  Draft → "Promote to live" → directly creates real
-//                      `Product` + `PurchaseOrder` rows → draft FULFILLED.
-//                      No export round-trip needed.
-//
-// Same draft model serves both. Inputs vary: manual entry (furniture),
-// HD proposal PDF parser (window treatments), barcode scanning (apparel).
-// All three converge on the same draft tables and the same export shape.
+// Inputs vary: manual entry (furniture), HD proposal PDF parser (window
+// treatments), barcode scanning (apparel). All converge on the same draft
+// tables and the same export shape. → docs/domains/buyer-drafts.md
 
 enum BuyerDraftItemStatus {
   DRAFT // editable, not yet ready for export
@@ -2734,18 +2696,18 @@ enum BuyerDraftPoStatus {
 
 enum BuyerDraftSource {
   MANUAL // typed by buyer
-  HD_PROPOSAL // imported from Hunter Douglas Direct Connect proposal
+  HD_PROPOSAL // imported from an HD proposal PDF
   APPAREL_SCAN // barcode-scanned apparel item
   CONFIGURATOR // built via vendor style configurator
-  HISTORICAL_PO_IMPORT // bulk-imported from an existing real PurchaseOrder (Slice 6.13, 2026-05-22) — used so historical buys can be reconstructed in BuyerDraftBuy form and the Slice 6 performance report can run against them
-  HOME_ACCESSORY_ORDER_IMPORT // parsed from a home-accessory vendor order file (K&K, Wendover, MarketTime, BrandWise/Zodax, Aesthetic Movement, SuperCat, Simblist, Beatriz Ball) via the Home Accessory Order Import tool (2026-07-22)
+  HISTORICAL_PO_IMPORT // copied from a real PurchaseOrder, so a past buy can be rebuilt and reported on
+  HOME_ACCESSORY_ORDER_IMPORT // parsed from a home-accessory vendor's order file by the Home Accessory Order Import tool
 }
 
 // Description-template selector for `BuyerDraftItem`. Drives which fields
 // the wizard exposes and which labels the assembled description string
-// uses. Added 2026-05-09 per buyer feedback after seeing the slice 4-lite
-// description preview — the buyer's mental model splits cleanly between
-// upholstered furniture and case goods (tables / dressers / beds).
+// uses: a buyer describes upholstered furniture and case goods (tables /
+// dressers / beds) differently. → docs/domains/buyer-drafts.md, "The Item
+// type templates"
 enum BuyerDraftItemType {
   UPHOLSTERY // sofa / chair / ottoman — has Fabric / Cushions / Cleaning Code
   CASE_GOODS // table / dresser / bed / cabinet — has Wood Species / Hardware
@@ -2760,17 +2722,14 @@ model BuyerDraftPurchaseOrder {
   vendorName String // free-text fallback when vendorId is null (new vendors mid-negotiation)
 
   // Buyer-assigned PO reference (becomes Reference Number in PO export).
-  // Empty until the buyer assigns a PON — then unique per vendor.
+  // Empty until the buyer assigns a PON. Nothing enforces it unique.
   referenceNumber String?
 
-  // Stored as DateTime since 2026-05-13 (first-of-month). Was a String
-  // column (YYYY-MM / MM-YYYY) — promoted to DateTime so the format-
-  // confusion bug class can't recur. Migration
-  // `20260513b_expected_ship_month_to_datetime` converted existing
-  // canonical-YYYY-MM strings via `TO_TIMESTAMP(value||'-01','YYYY-MM-DD')`.
-  // API body coercion (`coerceShipMonthInput` in buyerDraftRequestBody.ts)
-  // accepts ISO strings, YYYY-MM, MM-YYYY, Date — all coerce to
-  // first-of-month UTC. Display formats to "Month YYYY".
+  // The first of the month, UTC. A DateTime, never a "YYYY-MM" string, so the
+  // YYYY-MM vs MM-YYYY format-confusion bug class can't recur. API body
+  // coercion (`coerceShipMonthInput` in buyerDraftRequestBody.ts) accepts ISO
+  // strings, YYYY-MM, MM-YYYY, Date — all coerce to first-of-month UTC.
+  // Display formats to "Month YYYY".
   expectedShipMonth    DateTime?
   expectedDeliveryDate DateTime?
 
@@ -2779,7 +2738,7 @@ model BuyerDraftPurchaseOrder {
   storeLocationId Int?
   storeLocation   StoreLocation? @relation(fields: [storeLocationId], references: [id])
 
-  // Buy parent (added 2026-05-09). Multiple POs roll up into one Buy
+  // Buy parent. Multiple POs roll up into one Buy
   // ("Spring 2026", "Holiday 2025", etc.) so the buyer can plan and track
   // a cohesive multi-vendor purchase against a budget. Optional — POs
   // can also live unassigned.
@@ -2794,13 +2753,10 @@ model BuyerDraftPurchaseOrder {
 
   items BuyerDraftItem[]
 
-  // Real-PO links (Slice 6.14, 2026-05-22). Many-to-one to
-  // `BuyerDraftPoRealPoLink`: one draft PO can be backed by N real
-  // PurchaseOrders. Replaces the earlier single-FK shape from Slice 6.13
-  // (`importedFromPurchaseOrderId`) — that was 1:1 and couldn't model
-  // partial-receive splits where the POS creates a NEW PON for the
-  // remainder. The `@unique` constraint moved to `realPoId` on the join
-  // table so a given real PO still attaches to at most one buy.
+  // Real-PO links: one draft PO can be backed by N real PurchaseOrders,
+  // through `BuyerDraftPoRealPoLink`. A single FK can't model a partial
+  // receipt, where the POS creates a NEW PON for the remainder. `realPoId
+  // @unique` on the join table keeps a real PO on at most one draft PO.
   realPoLinks BuyerDraftPoRealPoLink[]
 
   created   DateTime  @default(now())
@@ -2813,25 +2769,23 @@ model BuyerDraftPurchaseOrder {
   @@index([buyId])
 }
 
-// Slice 6.14 (2026-05-22) — Many-to-one join from real PurchaseOrder
-// to BuyerDraftPurchaseOrder.
+// Many-to-one join from real PurchaseOrder to BuyerDraftPurchaseOrder.
 //
 // Why a join table instead of two FKs:
 //   * One real PO attaches to at most ONE draft PO (enforced by
-//     `realPoId @unique`). Each real PO belongs to exactly one buy.
+//     `realPoId @unique`), so it counts toward at most one buy.
 //   * One draft PO can be linked to N real POs (no unique constraint
 //     on `draftPoId`). Covers:
-//       - Forward-flow: draft PO matches a single real PON delivered
-//         by the POS's import (Slice 6.14 auto-link, the common case).
-//       - Historical-import: operator picks specific real PONs from the
-//         catalog and attaches them to a draft PO (Slice 6.13, also 1:1
-//         in practice but reuses the same join mechanism).
-//       - Partial-receive: original PON + remainder PON both attach to
-//         the same draft PO so the buyer sees the full picture (future
-//         work — Slice 6.15).
+//       - Forward flow: a draft PO matches a single real PON delivered
+//         by the POS's import (auto-link, the common case).
+//       - Historical import: an operator picks specific real PONs from
+//         the catalog and attaches them to a draft PO.
+//       - Partial receipt: the original PON and its remainder PON both
+//         attach to the same draft PO, so the buyer sees the full picture.
 //
 // `linkSource` distinguishes how the link was made so audits can tell
 // auto-linked vs manually-attached vs historical-bulk-imported.
+// → docs/domains/buyer-drafts.md, "Historical PO import"
 model BuyerDraftPoRealPoLink {
   id Int @id @default(autoincrement())
 
@@ -2851,12 +2805,11 @@ model BuyerDraftPoRealPoLink {
   @@index([draftPoId])
 }
 
-// How a draft-PO-to-real-PO link was created. Drives audit + future
-// "auto-linked - please confirm" UI affordances.
+// How a draft-PO-to-real-PO link was created, for audit.
 enum BuyerDraftPoLinkSource {
-  AUTO // matched + linked by runPurchaseOrdersImport's auto-link sweep (Slice 6.14)
+  AUTO // matched + linked by runPurchaseOrdersImport's auto-link sweep
   MANUAL // operator clicked "Link to existing draft PO" or used the API endpoint
-  HISTORICAL_IMPORT // bulk-imported from a real PO via the Slice 6.13 modal
+  HISTORICAL_IMPORT // bulk-imported from a real PO via the historical PO import modal
 }
 
 // Buy parent — groups POs for a buying season / event so the buyer can
@@ -2865,9 +2818,6 @@ enum BuyerDraftPoLinkSource {
 // Lifecycle: PLANNING (drafting items + POs) → OPEN (buy is live, may
 // still add items) → EXPORTED (CSV's gone to the POS) → CLOSED (Buy is
 // historical / archived for record-keeping).
-//
-// Origin: buyer request for a parent grouping so buys can be planned and
-// reviewed historically.
 model BuyerDraftBuy {
   id Int @id @default(autoincrement())
 
@@ -2933,7 +2883,7 @@ model BuyerDraftItem {
   configuration Json?
 
   // ── Configurator-style structured fields ─────────────────────────────
-  // Two distinct templates (per buyer feedback 2026-05-09):
+  // Two distinct templates:
   //   UPHOLSTERY: Fabric / Grade / Finish / Cushions / Cleaning Code +
   //               Dimensions + Toss Pillows + Options
   //   CASE_GOODS: Wood Species / Finish / Hardware / Hardware Finish +
@@ -3213,9 +3163,9 @@ model TaxDistrict {
   // in resolveTaxRate.ts's resolution order, behind a customer override.
   storeLocations        StoreLocation[]
   // AppSettings.defaultTaxDistrictId: the deployment-wide fallback, used
-  // when neither the customer nor the store resolves a district. At most
-  // one row today (single-org-per-deployment, docs/TENANCY.md), so this is
-  // realistically 0-or-1 long, but it's a real relation, not a hardcoded id.
+  // when neither the customer nor the store resolves a district. AppSettings
+  // is one row per deployment (docs/TENANCY.md), so this holds 0 or 1; it's a
+  // real relation, not a hardcoded id.
   defaultForAppSettings AppSettings[]
 
   created   DateTime  @default(now())
@@ -3324,10 +3274,7 @@ enum DispatchStatus {
 ///
 /// Keyed by (salesOrderId, adapter, flag) so a second adapter needs no schema
 /// change to remember its own thing. Rows are written by adapters and by the
-/// operator UI that surfaces them; nothing in shared code reads this table.
-///
-/// Replaced SalesOrder.skipSameDayRewriteCleanup (migration
-/// 20260822_adapter_order_flags), which was set on almost no orders.
+/// operator UI that surfaces them; shared code never reads this table.
 model AdapterOrderFlag {
   id           Int        @id @default(autoincrement())
   salesOrderId Int
@@ -3366,11 +3313,10 @@ model SalesOrder {
   splitWithId     Int?
   splitWith       StaffMember?   @relation("SplitSales", fields: [splitWithId], references: [id])
   /// A split sale's share credited to its salesperson, in whole percent (1-99);
-  /// the split partner is credited the rest (lib/commissionSplit.ts, GAP-07).
-  /// Read only while splitWithId is set. Written with the split, from the
-  /// store's AppSettings.defaultSplitPercent unless staff choose another, so a
-  /// change to that default moves no sale already split. Split orders before
-  /// this column were all 50/50, which is what the default gave them.
+  /// the split partner is credited the rest (lib/commissionSplit.ts, GAP-07,
+  /// DECISIONS 37). Read only while splitWithId is set. Written with the split,
+  /// from the store's AppSettings.defaultSplitPercent unless staff choose
+  /// another, so a change to that default moves no sale already split.
   splitPercent    Int            @default(50)
   storeLocation   String?
   storeLocationId Int?
@@ -3397,15 +3343,13 @@ model SalesOrder {
   scheduledDeliveryDate DateTime?
   /**
    * When the goods actually reached the customer -- delivered, collected, or
-   * carried out of the shop. The single canonical handover fact.
-   * Before this there was no such fact anywhere. Three methods each recorded
-   * handover somewhere different -- DELIVERY on DeliveryStop.completedAt,
-   * PICKUP on dispatchStatus, TAKEN nowhere at all -- while SalesOrder.status
-   * moved independently of all of them from a dropdown. "Delivered" could not
-   * be asked as a question, which is why revenue recognition had nothing to
-   * key on and CommissionPlan.countsWhen = DELIVERED was an inert no-op.
-   * Written only by markHandedOver() in lib/fulfilment/handover.ts. Null means
-   * the order is still a promise.
+   * carried out of the shop. The single canonical handover fact: revenue
+   * recognition and CommissionPlan.countsWhen = DELIVERED key on it, so never
+   * read handover from DeliveryStop.completedAt, dispatchStatus or status,
+   * which each tell only part of it (DECISIONS 23, 63).
+   * Written only by markHandedOver() in lib/fulfilment/handover.ts, and
+   * cleared only by undoing that handover. Null means the order is still a
+   * promise.
    */
   deliveredAt           DateTime?
   deliveryNotes         String?
@@ -3485,7 +3429,7 @@ model OrderLineItem {
   /// retail, or the price a custom line was written at. netPrice below
   /// listPrice x orderedQuantity is the discount the customer was given
   /// (lib/sales/discountPolicyShared.ts). Null on lines written before it was
-  /// recorded (2026-10-30).
+  /// recorded.
   listPrice       Decimal?
   /// Whether listPrice was a scheduled sale price when the line was written
   /// (lib/pricing/salePrice.ts, DECISIONS 60). The list and its sale flag
@@ -3539,7 +3483,7 @@ model OrderLineItem {
   // Line item lifecycle
   lineItemStatus LineItemStatus @default(ACTIVE)
 
-  // A gift card sold or reloaded on this sale (owner, 2026-11-11: "a line on a sale"). The number
+  // A gift card sold or reloaded on this sale (owner decision, DECISIONS 57). The number
   // marks the line as a card: it's owed like any line but it isn't sales revenue, tax, stock or a
   // PO. The card is issued, or reloaded if the number is a card already, through
   // lib/giftCardLedger.ts with the payment that pays the sale off; giftCardId is set then, so a
@@ -3588,9 +3532,9 @@ model Invoice {
   lineItems     InvoiceLineItem[]
   ledgerEntries CustomerLedgerEntry[]
 
-  // Product-grade AR fields (open-item). customerId/total are nullable for
-  // legacy SalesOrder-coupled invoices; the new invoicing flow sets them. AR is
-  // recognized when status = ISSUED. See docs/domains/accounts-receivable.md.
+  // Open-item AR fields. customerId/total are null on legacy SalesOrder-coupled
+  // invoices; an authored invoice sets them. AR is recognized when status =
+  // ISSUED. See docs/domains/accounts-receivable.md.
   customerId   Int?
   customer     Customer?            @relation("CustomerInvoices", fields: [customerId], references: [id])
   total        Decimal?
@@ -3598,7 +3542,7 @@ model Invoice {
   status       InvoiceStatus        @default(DRAFT)
   applications PaymentApplication[]
 
-  // Authoring fields (invoice composer, 2026-06-10). organizationId is set on
+  // Authoring fields (invoice composer). organizationId is set on
   // every authored invoice; legacy imported invoices leave it NULL. issuedAt is
   // the moment AR was recognized (status -> ISSUED + SALE ledger entry + JE).
   organizationId Int?
@@ -3644,15 +3588,16 @@ model PaymentApplication {
 // are freeform (orderLineItemId NULL, description/quantity/unitPrice/amount
 // set). `amount` is the LINE TOTAL (quantity x unitPrice), mirroring the
 // OrderLineItem.netPrice convention. Postgres allows many NULL
-// orderLineItemId rows under the unique constraint, so freeform lines coexist.
+// orderLineItemId rows under the unique constraint, so freeform lines coexist
+// -- and an upsert through it never matches a freeform line (rule 64).
 model InvoiceLineItem {
   id                Int            @id @default(autoincrement())
   invoiceId         Int
   invoice           Invoice        @relation(fields: [invoiceId], references: [id])
   orderLineItemId   Int?
-  // Restrict, as the database has had since 0_init: an issued invoice's legacy
-  // delivery line carries no text of its own, so detaching its order line
-  // would leave a blank line on the invoice. (Unstated, Prisma reads SetNull.)
+  // Restrict, matching the database's own foreign key: an issued invoice's
+  // legacy delivery line carries no text of its own, so detaching its order
+  // line would leave a blank line on the invoice. (Unstated, Prisma reads SetNull.)
   orderLineItem     OrderLineItem? @relation(fields: [orderLineItemId], references: [id], onDelete: Restrict)
   deliveredQuantity Decimal        @default(0)
 
@@ -3737,7 +3682,7 @@ model Payment {
   /// number, a wire or ACH reference. A check's number stays in checkNumber.
   reference String?
 
-  // Authored-invoice link (invoice authoring, 2026-06-10). Structural binding
+  // Authored-invoice link. Structural binding
   // for invoice payments — the Stripe webhook routes on THIS, never on
   // session metadata alone. Mirrors salesOrderId for order payments.
   invoiceId Int?
@@ -3802,10 +3747,6 @@ model Tender {
 }
 
 // ---------------------------------------------------------------------------
-// NAV PERMISSIONS
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
 // ROLES & PERMISSIONS
 // ---------------------------------------------------------------------------
 //
@@ -3816,20 +3757,21 @@ model Tender {
 // MODULES/AppSettings.features (docs/DECISIONS.md #13: policy is data,
 // mechanism is code).
 //
-// NOT YET ENFORCED EVERYWHERE. As of this model's introduction exactly one API
-// route consults a permission; the other 334 still gate on the StaffRole enum
-// via requireAuthWithRole. StaffMember carries BOTH `role` (enum) and `roleId`
-// (FK) for that reason -- see docs/DECISIONS.md.
+// Routes and pages gate on these grants (requirePermission, permissionProcedure).
+// The few still on a StaffRole list are named in
+// __tests__/fixtures/role-array-api-routes.txt, a list that may only shrink, and
+// in lib/auth/pagePermissions.ts. They are why StaffMember keeps `role` beside
+// `roleId` (docs/DECISIONS.md #17).
 
 model Role {
   id Int @id @default(autoincrement())
 
   /// Stable identifier. For the eight built-in roles this is EXACTLY the
   /// StaffRole enum value (SUPER_ADMIN, ADMIN, DESIGNER, ...). That equality is
-  /// load-bearing twice over: the roleId backfill in this model's migration
-  /// joins on it, and requirePermission's enum fallback resolves an unlinked
-  /// staff member through it. __tests__/rolePermissionSchema.test.ts is the
-  /// tripwire that keeps the two sets identical in both directions.
+  /// load-bearing: requirePermission's enum fallback resolves an unlinked staff
+  /// member through it, and the roleId backfill in this model's migration joins
+  /// on it. __tests__/rolePermissionSchema.test.ts is the tripwire that keeps
+  /// the two sets identical in both directions.
   key String @unique
 
   /// Operator-facing name ("Owner", "Floor Lead"). Reconciled from code for
@@ -3839,7 +3781,7 @@ model Role {
 
   /// Grants EVERY permission -- the ones that exist now AND the ones a future
   /// release adds. This is the "*" in BUILT_IN_ROLES, and it is a boolean
-  /// rather than 45 RolePermission rows on purpose: materialising the wildcard
+  /// rather than a RolePermission row per permission on purpose: materialising the wildcard
   /// would freeze the Owner's grants at the moment of seeding, so the next
   /// release that adds a permission would leave the Owner silently without it
   /// and nobody would find out until someone hit a 403. The permission check
@@ -3895,7 +3837,7 @@ model RolePermission {
   /// it -- a key left behind by a rename is a grant of nothing, or an orphan
   /// nobody notices. findOrphanPermissionKeys() in lib/auth/builtInRoles.ts is
   /// the check for that; the seeder runs it on every deploy and logs, and
-  /// __tests__/integration/builtInRoleSeed.integration.test.ts asserts it.
+  /// __tests__/integration/rbacFoundation.integration.test.ts asserts it.
   permission String
 
   created DateTime @default(now())
@@ -3917,10 +3859,9 @@ enum StaffRole {
   WAREHOUSE
   INSTALLER
   MARKETING
-  // The operating roles. Added 2026-08-21: the original eight described how one
-  // retailer happened to be staffed, so a Buyer, a Department Head or anyone in
-  // People Operations had to be shoehorned into MANAGER -- which meant handing
-  // them the whole store to let them do one job. These name the jobs instead.
+  // The operating roles. They name jobs, so a Buyer, a Department Head or
+  // anyone in People Operations is not shoehorned into MANAGER -- which would
+  // hand them the whole store to let them do one job.
   //
   // BUILT_IN_ROLES in lib/auth/permissionCatalog.ts must stay identical to this
   // list in both directions; rolePermissionSchema.test.ts enforces it.
@@ -3977,8 +3918,6 @@ model StaffMember {
   // Alternate names this person is known by in the POS's `salesperson`
   // field. Reports OR-match on (displayName + every alias) so "Sam" can
   // be linked to "Samantha Example" without renaming the up-board record.
-  // Populated via admin UI or one-off SQL when a mismatch is discovered.
-  // Origin: Issue #274, ROADMAP Short-Term #12.
   aliases               String[]             @default([])
   email                 String?              @unique // For matching to User on first login
   // Local-account password (scrypt hash, see lib/auth/password.ts). Null for
@@ -3997,16 +3936,10 @@ model StaffMember {
   pinLockedUntil        DateTime?
   passwordResetTokens   PasswordResetToken[]
   role                  StaffRole            @default(DESIGNER)
-  // The permission-layer role. NULLABLE and coexisting with `role` above on
-  // purpose, for one release: 334 of 335 API routes still gate on the enum, so
-  // dropping it now would break every one of them at once. The migration that
-  // added this column backfilled it for every existing staff member
-  // (roleId -> the Role whose key equals their StaffRole), so nothing changed
-  // on day one. NULL means "not linked yet" -- a staff member created by a code
-  // path that predates this column -- and requirePermission falls back to
-  // permissionsForBuiltInRole(role) for exactly that case, which is what makes
-  // the route sweep adoptable one route at a time instead of a flag day.
-  // → docs/DECISIONS.md, docs/domains/staff-auth.md
+  // The permission-layer role. `role` above stays while any gate still reads a
+  // role list (see the ROLES & PERMISSIONS header). NULL means not linked yet:
+  // requirePermission then resolves the enum value as a role key.
+  // → docs/DECISIONS.md #17, docs/domains/staff-auth.md "Enum fallback"
   roleId                Int?
   roleRef               Role?                @relation(fields: [roleId], references: [id])
   defaultStore          String? // Legacy: the POS store name
@@ -4014,9 +3947,8 @@ model StaffMember {
   activeStoreLocation   StoreLocation?       @relation("ActiveStaff", fields: [activeStoreLocationId], references: [id])
   isActive              Boolean              @default(true)
   // Appears on designer-based sales + commission reports. Independent
-  // of `role` so a selling MANAGER can be included and an ex-designer
-  // excluded. Backfilled true for existing role=DESIGNER staff.
-  // Origin: owner direction 2026-05-29.
+  // of `role` (owner decision) so a selling MANAGER can be included and an
+  // ex-designer excluded.
   isDesigner            Boolean              @default(false)
 
   // Per-salesperson commission structure. NULL = the default plan (or the
@@ -4131,7 +4063,7 @@ model UpBoardEntry {
 }
 
 // ─── Signature Elements ──────────────────────────────────────────
-// Component catalog for Wesley Hall's build-your-own furniture system.
+// Component catalog for a vendor's build-your-own upholstery program.
 // Each record represents one selectable option (a base style, arm type,
 // back type, depth variant, etc.) used by the SE configurator.
 
@@ -4165,8 +4097,8 @@ model SEComponent {
 enum GiftCardStatus {
   ACTIVE
   REDEEMED
-  // Kept for cards voided before Void was removed (owner, 2026-11-11: money must never
-  // vanish). Nothing writes it now; a card is retired by moving its balance (REPLACED).
+  // Only on cards voided before Void was removed. Nothing writes it: a void makes money
+  // vanish (owner decision, DECISIONS 57). A card is retired by moving its balance (REPLACED).
   VOIDED
   // Its balance moved to a new card (replacedById), which is the only way to retire one.
   REPLACED
@@ -4271,11 +4203,11 @@ model Register {
   isActive        Boolean       @default(true)
   sortOrder       Int           @default(0)
 
-  // Till variance discipline (Phase 0.6, docs/domains/pos.md). Set when a
-  // till closes with |variance| > $100 (see lib/tillVariance.ts). Non-null
-  // blockedAt blocks new till opens at this register (see
-  // pages/api/registers/[id]/tills/open.ts) until a MANAGER/ADMIN clears it
-  // via POST /api/registers/[id]/unblock.
+  // Till variance discipline (docs/domains/pos.md). Set when a till closes
+  // over the escalation threshold (lib/tillVariance.ts). Non-null blockedAt
+  // blocks new till opens at this register (see
+  // pages/api/registers/[id]/tills/open.ts) until a holder of pos.till.adjust
+  // clears it via POST /api/registers/[id]/unblock.
   blockedAt   DateTime?
   blockReason String?
 
@@ -4396,15 +4328,15 @@ model CustomerCreditTransaction {
   @@index([created])
 }
 
-// AR ledger (Phase 0.5). One row per money-affecting event per customer.
+// AR ledger. One row per money-affecting event per customer.
 //
 // Mirrors CustomerCreditTransaction's shape — same balanceBefore /
 // balanceAfter snapshot pattern, same atomic-write contract: every
 // `appendEntry()` writes the entry AND bumps `Customer.openArBalance` in
 // the same `prisma.$transaction()`. Reconstructible from source data, but
 // once written it's the system-of-record for AR (faster than re-reducing
-// all payments + line items per page-load, and survives the POS import
-// timing gaps that historically caused customer-page balance jitter).
+// all payments + line items per page-load, and steady across the POS import
+// timing gaps that make a re-derived balance jitter).
 //
 // Sign convention (matches CustomerCreditTransaction):
 //   amount > 0 increases balance owed (SALE, REFUND_ISSUED, ADJUSTMENT_DEBIT)
@@ -4550,12 +4482,12 @@ model ServiceCase {
   resolutionNotes  String?
 
   // Sync provenance for cases imported from an external system (e.g.
-  // the Customer Service Sheet xlsx, eventually a Google Form intake).
+  // the Customer Service Sheet xlsx).
   // externalSourceId is the idempotency key — re-imports of the same
   // row update the existing case in place rather than creating duplicates.
   // externalSourceLastSeen is bumped on every successful re-sync so
   // operators can spot cases that disappear from the source.
-  externalSource         String? // "cs-sheet" | "google-form" | etc.
+  externalSource         String? // e.g. "cs-sheet"
   externalSourceId       String?   @unique
   externalSourceLastSeen DateTime?
 
@@ -4638,9 +4570,9 @@ model ServiceTask {
   @@index([checklistId])
 }
 
-// GAP-11 (owner, 2026-11-01: task checklists). The steps a kind of service job
+// GAP-11, DECISIONS 30: the steps a kind of service job
 // takes -- "order the part, book the tech, confirm with the customer" -- set up
-// by the store in Settings > Service. None ship. Applying one to a case copies
+// by the store in Admin > Setup > Service Settings. None ship. Applying one to a case copies
 // its steps into the case's tasks (lib/service/checklists.ts).
 model ServiceChecklist {
   id        Int     @id @default(autoincrement())
@@ -4705,15 +4637,9 @@ model ServiceEmail {
 }
 
 // ---------------------------------------------------------------------------
-// CUSTOMER INTERACTIONS (CRM)
-// ---------------------------------------------------------------------------
-// Every customer touchpoint: walk-in, phone call, appointment. Created
-// automatically when a designer takes a customer from the up-board, or
-// manually for phone/email interactions. Can grow into a quote or order.
-
-// ---------------------------------------------------------------------------
 // CLIENT PROFILE (what a salesperson keeps on file about a client: GAP-36,
-// lib/clientProfile.ts). One per customer, so a client with two projects shares it.
+// DECISIONS 45, lib/clientProfile.ts). One per customer, so a client with two
+// projects shares it.
 // ---------------------------------------------------------------------------
 
 model ClientProfile {
@@ -4744,6 +4670,13 @@ model ClientProfile {
   createdBy String?
   updatedBy String?
 }
+
+// ---------------------------------------------------------------------------
+// CUSTOMER INTERACTIONS (CRM)
+// ---------------------------------------------------------------------------
+// Every customer touchpoint: walk-in, phone call, appointment. Created
+// automatically when a designer takes a customer from the up-board, or
+// manually for phone/email interactions. Can grow into a quote or order.
 
 model CustomerInteraction {
   id              Int                 @id @default(autoincrement())
@@ -4849,7 +4782,7 @@ model Return {
   productName String?
   partNo      String?
   // Fractional, like the stock it comes back into: a part roll returns as a
-  // length. Was Int, read with parseInt, so 2.5 yards came back as 2.
+  // length. Never read it with parseInt: 2.5 yards would come back as 2.
   quantity    Decimal  @default(1) @db.Decimal(12, 3)
 
   // Pickup scheduling
@@ -4891,7 +4824,7 @@ model Return {
   // back or writes it off.
   writtenOffAt             DateTime?
 
-  // Money (ledger plan PR 2b, lib/returns/). The first time money moves the
+  // Money (DECISIONS 20, lib/returns/). The first time money moves the
   // return books as its own RETURNED order: negative lines for what came back,
   // and the restocking fee as a positive line on it. The original order is
   // never rewritten. Refunds are Payment rows carrying returnId.
@@ -5027,15 +4960,8 @@ enum DeliveryRunStatus {
   COMPLETED
 }
 
-enum DeliveryStopStatus {
-  PENDING
-  EN_ROUTE
-  ARRIVED
-  COMPLETED
-}
-
-// FAILED was removed 2026-08-25. It conflated two different things, both of
-// which are handled properly elsewhere, and served neither:
+// No FAILED stop status, on purpose. It would conflate two different things,
+// both handled properly elsewhere, and serve neither:
 //
 //   - The truck went and could not deliver. The delivery HAS NOT HAPPENED; the
 //     stop goes back to PENDING and is rescheduled. Nothing was recognised, so
@@ -5044,11 +4970,15 @@ enum DeliveryStopStatus {
 //     pickup: INITIATED -> PICKUP_SCHEDULED -> PICKUP_COMPLETED -> RECEIVED ->
 //     INSPECTED (see lib/returnService.ts).
 //
-// As a terminal state it was also actively harmful: DriverView picks the next
-// stop with `find(s => s.status !== "COMPLETED" && s.status !== "FAILED")`, so
-// a FAILED stop was skipped forever -- never delivered, never invoiced, nobody
-// told. Nothing ever wrote it (0 rows in every database) and the transition
-// table naming it had no callers.
+// As a terminal state it is also harmful: a stop parked in it drops out of the
+// driver's next-stop pick (DriverView), so it is never delivered, never
+// invoiced, and nobody is told.
+enum DeliveryStopStatus {
+  PENDING
+  EN_ROUTE
+  ARRIVED
+  COMPLETED
+}
 
 enum PickListStatus {
   CREATED
@@ -5338,8 +5268,8 @@ enum ConsignmentVendorReturnStatus {
   CONFIRMED
 }
 
-// A pending shipment of rugs back to the consignment vendor.
-// Built by scanning rugs on the return scanner; confirmed after vendor verifies.
+// A pending shipment of consignment items back to their vendor.
+// Built by scanning items on the return scanner; confirmed after the vendor verifies.
 model ConsignmentVendorReturn {
   id            Int                           @id @default(autoincrement())
   vendorId      Int
@@ -5392,7 +5322,7 @@ model Lead {
 
   // Lifecycle / housekeeping. lastActionAt bumps on any meaningful change
   // (status change, note, assignment, new Mailchimp engagement) so the
-  // nightly aging job can decide when to auto-archive or flag as stale.
+  // lead-housekeeping job can decide when to auto-archive or flag as stale.
   lastActionAt DateTime? @default(now())
   pinned       Boolean   @default(false)
   archivedBy   String? // "auto" | email of the manager who archived it
@@ -5449,12 +5379,12 @@ model TradeTier {
   updatedBy String?
 }
 
-// Designer commission tier rates. Marginal structure: each tier's
-// rate applies to the slice of YTD sales that falls within
-// [minYtdSales, maxYtdSalesExclusive). When `maxYtdSalesExclusive`
-// is NULL the tier is the top bracket. SUPER_ADMIN-editable via the
-// commission-tiers report page. Owner-confidential; not shown to
-// staff. Origin: owner direction 2026-05-19.
+// Designer commission tier rates: the legacy single global set, the
+// fallback and restore landing target behind CommissionPlan (see there).
+// Marginal structure: each tier's rate applies to the slice of YTD sales
+// that falls within [minYtdSales, maxYtdSalesExclusive). When
+// `maxYtdSalesExclusive` is NULL the tier is the top bracket.
+// Owner-confidential; not shown to staff.
 model CommissionTier {
   id                   Int      @id @default(autoincrement())
   label                String   @unique
@@ -5474,23 +5404,18 @@ model CommissionTier {
 // converts to one plan and calculateMarginalCommission works unchanged.
 // Resolution chain (lib/commissionPlans.ts): staff member's assigned plan ->
 // the isDefault plan -> the legacy CommissionTier table -> the built-in
-// defaults. The legacy table stays as the restore landing target (a prior
+// defaults. The legacy table is the restore landing target (a prior
 // system's tier rows land there and keep computing identically until plans
-// are created); no code writes it anymore.
+// are created); only a restore writes it.
 //
-// Stage 1 (commission rule engine, see docs/domains/commission.md "Rule
-// model"): `rules` is the generalized replacement for `tiers`. `tiers`
-// (CommissionPlanTier) is kept, untouched, as the flat single-axis YTD-band
-// shape the existing plan CRUD + tier editor still read/write. Every
-// existing CommissionPlanTier set was converted 1:1 into an equivalent
-// CommissionPlanRule (scope = all, basis = REVENUE, accumulator = YTD,
-// tierMode = MARGINAL) by the data migration in
-// 20260801_commission_rule_engine — the payout engine (lib/commissionRules.ts
-// resolvePlanRulesForStaff -> lib/commissionRuleEngine.ts) reads ONLY rules.
-// A plan created/edited via the old flat-tier API without ever getting real
-// CommissionPlanRule rows still works: resolvePlanRulesForStaff derives an
-// equivalent rule on the fly from `tiers` when no persisted rule exists, so
-// the two editors can never price a designer differently.
+// Rule engine (docs/domains/commission.md "Rule model"): `rules` is the
+// generalized replacement for `tiers`. `tiers` (CommissionPlanTier) is kept
+// as the flat single-axis YTD-band shape the plan CRUD + tier editor read and
+// write. The payout engine (lib/commissionRules.ts resolvePlanRulesForStaff
+// -> lib/commissionRuleEngine.ts) reads ONLY rules: a plan with tiers and no
+// CommissionPlanRule rows gets an equivalent rule (scope = all, basis =
+// REVENUE, accumulator = YTD, tierMode = MARGINAL) derived on the fly from
+// `tiers`, so the two editors can never price a designer differently.
 model CommissionPlan {
   id          Int     @id @default(autoincrement())
   name        String  @unique
@@ -5498,14 +5423,9 @@ model CommissionPlan {
   isDefault   Boolean @default(false)
   isActive    Boolean @default(true)
 
-  // WRITTEN | DELIVERED | COLLECTED — which sales-order event a period's
-  // sales are counted against. Default WRITTEN is today's (only
-  // implemented) behavior: orderDate + SALES_REVENUE_STATUSES, exactly what
-  // sumDesignerSales / commissionSales.ts already do. DELIVERED/COLLECTED
-  // are stored so a plan can declare the intent, but the Stage 1 engine has
-  // no delivered-date or paid-date commission basis wired up yet — seleting
-  // either on a plan is a documented, honest no-op boundary (see
-  // docs/domains/commission.md "countsWhen — what's actually implemented").
+  // Which date puts a sale in a commission period: WRITTEN (orderDate) or
+  // DELIVERED (deliveredAt). COLLECTED has no engine yet and saleWindowWhere
+  // refuses it rather than count it as WRITTEN (lib/commissionSales.ts).
   countsWhen CommissionCountsWhen @default(WRITTEN)
 
   // MAIN plans price a salesperson's sales. A PROTECTION_PLAN plan prices only the items in
@@ -5542,20 +5462,20 @@ model CommissionPlanTier {
 }
 
 // ---------------------------------------------------------------------------
-// COMMISSION RULE ENGINE (Stage 1) — declarative replacement for the
+// COMMISSION RULE ENGINE — declarative replacement for the
 // single-axis CommissionPlanTier band. See docs/domains/commission.md
 // "Rule model" for the full design writeup (precedence, basis options, tier
 // modes, migration, and the honest boundaries of what a rule can express).
 // ---------------------------------------------------------------------------
 
 enum CommissionRuleBasis {
-  REVENUE // OrderLineItem.netPrice (line total), matches today's behavior
+  REVENUE // OrderLineItem.netPrice (line total), what flat tiers pay on
   MARGIN // netPrice - resolved line cost (shared cascade, lib/marginMath.ts)
   UNITS // OrderLineItem.orderedQuantity
 }
 
 enum CommissionAccumulator {
-  YTD // resets Jan 1; carries forward via chain continuity across locked periods (generalizes today's only behavior)
+  YTD // resets Jan 1; carries forward via chain continuity across locked periods
   PERIOD // resets every pay period; no cross-period carry
   PER_TRANSACTION // resets per SalesOrder; no cross-transaction or cross-period carry
 }
@@ -5564,23 +5484,21 @@ enum CommissionAccumulator {
 // See docs/domains/commission.md "Tier modes — precedence and math" for the
 // full worked examples and the deferred-vs-catch-up distinction.
 enum CommissionTierMode {
-  MARGINAL // each band pays its own rate on the dollars/units within that band (today's only behavior)
+  MARGINAL // each band pays its own rate on the dollars/units within that band (what flat tiers do)
   RETROACTIVE // crossing into a new band re-rates the WHOLE accumulated amount at the new band's rate
   THRESHOLD // no commission below the lowest tier's minAmount ("the goal"); once reached, pays marginally on amounts from the goal forward only
 }
 
-// Which SalesOrder event a plan's periods are counted against. See
-// CommissionPlan.countsWhen doc comment for the Stage 1 implementation
-// boundary (only WRITTEN is wired into the engine).
 enum CommissionPlanKind {
   MAIN
   PROTECTION_PLAN
 }
 
+// Which date puts a sale in a commission period (CommissionPlan.countsWhen).
 enum CommissionCountsWhen {
-  WRITTEN // orderDate — today's (only implemented) behavior
-  DELIVERED // NOT YET IMPLEMENTED in the Stage 1 engine — stored for forward-compat only
-  COLLECTED // NOT YET IMPLEMENTED in the Stage 1 engine — stored for forward-compat only
+  WRITTEN // SalesOrder.orderDate
+  DELIVERED // SalesOrder.deliveredAt
+  COLLECTED // no engine yet: saleWindowWhere refuses it
 }
 
 // One declarative commission rule within a plan. Rules are evaluated in
@@ -5600,7 +5518,7 @@ model CommissionPlanRule {
 
   // SCOPE — every field nullable; NULL matches every value for that
   // dimension. A rule with every scope field NULL matches every sale (the
-  // "catch-all" shape every migrated legacy plan uses).
+  // "catch-all" shape a rule derived from flat tiers has).
   departmentId    Int?
   department      Department?    @relation(fields: [departmentId], references: [id])
   categoryId      Int?
@@ -5610,7 +5528,7 @@ model CommissionPlanRule {
   // Store the sale was written at (SalesOrder.storeLocationId).
   storeLocationId Int?
   storeLocation   StoreLocation? @relation(fields: [storeLocationId], references: [id])
-  // Product.typeId ("productType" in the Stage 1 brief).
+  // Product.typeId (the "productType" scope).
   productTypeId   Int?
   productType     Type?          @relation(fields: [productTypeId], references: [id])
 
@@ -5657,15 +5575,15 @@ model CommissionRuleTier {
 // cycle, frozen so retroactive changes to SalesOrder data don't rewrite
 // history. `tierBreakdown` + `tierDefinitionSnapshot` are JSON so the math
 // stays inspectable years later even if CommissionTier rows are edited.
-// SUPER_ADMIN-only at the API + UI layer. Origin: owner direction 2026-05-27.
+// The API is gated by the staff.commission-pay permission.
 //
-// Stage 1 rule engine: `ruleEngineVersion` discriminates the JSON shape of
-// `tierBreakdown` / `tierDefinitionSnapshot` so old and new rows can BOTH
-// render correctly (docs/domains/commission.md "Snapshot — old and new
-// shapes"). version 1 (default, all pre-existing rows) = the flat
-// PayoutBreakdownEntry[] / TierDefinitionSnapshot[] arrays. version 2 (rows
-// generated by the rule engine) = `{schemaVersion: 2, ...}` envelopes
-// (lib/commissionPayout.ts RuleBreakdownEnvelope / RuleSnapshotEnvelope).
+// `ruleEngineVersion` discriminates the JSON shape of `tierBreakdown` /
+// `tierDefinitionSnapshot` so old and new rows can BOTH render correctly
+// (docs/domains/commission.md "Snapshot — old and new shapes"). version 1
+// (the default) = the flat PayoutBreakdownEntry[] / TierDefinitionSnapshot[]
+// arrays from before the rule engine. version 2 (rows generated by the rule
+// engine) = `{schemaVersion: 2, ...}` envelopes (lib/commissionPayout.ts
+// RuleBreakdownEnvelope / RuleSnapshotEnvelope).
 
 model CommissionPayout {
   id            Int         @id @default(autoincrement())
@@ -5699,9 +5617,9 @@ model CommissionPayout {
   tierDefinitionSnapshot Json
 
   // Discriminates the JSON shape of tierBreakdown/tierDefinitionSnapshot.
-  // 1 = legacy flat-array shape (every row before the rule engine shipped;
-  // this is the column default so existing rows need no backfill). 2 = the
-  // rule-engine envelope shape. See lib/commissionPayout.ts.
+  // 1 = legacy flat-array shape (the column default, so rows from before the
+  // rule engine need no backfill). 2 = the rule-engine envelope shape. See
+  // lib/commissionPayout.ts.
   ruleEngineVersion Int @default(1)
 
   // Which plan produced this payout, frozen at generation time. The name is
@@ -5715,9 +5633,8 @@ model CommissionPayout {
   protectionPlanName String?
 
   // Lock state. lockedAt=null means Draft; non-null means committed.
-  // During rollout SUPER_ADMIN can clear lockedAt → null again
-  // (recorded as a CommissionPayoutEdit audit row); eventually we'll
-  // remove that path.
+  // Clearing lockedAt back to null unlocks it, recorded as a
+  // CommissionPayoutEdit audit row with a reason.
   lockedAt DateTime?
   lockedBy String?
 
@@ -5741,7 +5658,7 @@ model CommissionPayout {
 
 // Field-level audit log for CommissionPayout. Every EDIT to a locked
 // payout (whether a number change, a notes update, or an Unlock action)
-// writes a row here. SUPER_ADMIN must supply a reason to commit the
+// writes a row here. The editor must supply a reason to commit the
 // edit; that reason lives in `reason`.
 
 model CommissionPayoutEdit {
@@ -5756,8 +5673,8 @@ model CommissionPayoutEdit {
   oldValue     Json
   newValue     Json
 
-  // SUPER_ADMIN-supplied audit comment — required for every edit on a
-  // locked payout. Free text.
+  // The editor's audit comment — required for every edit on a locked
+  // payout. Free text.
   reason String
 
   editedAt DateTime @default(now())
@@ -5770,11 +5687,11 @@ model CommissionPayoutEdit {
 // Designer sign-off on a bi-weekly pay period. An ACTIVE confirmation
 // (reopenedAt IS NULL) freezes that designer's salesperson attribution
 // for orders dated inside [periodStart, periodEnd] — the daily import
-// and the in-ERP reassignment endpoints all refuse to change it. A
-// manager / SUPER_ADMIN can reopen with an audit reason to allow a
-// correction; re-confirming clears the reopen fields. See
-// docs/domains/commission.md "Pay-period confirmation + attribution
-// lock". Origin: owner direction 2026-05-29.
+// and the in-app reassignment endpoints all refuse to change it. A holder
+// of staff.commission-pay can reopen with an audit reason to allow a
+// correction; re-confirming clears the reopen fields. Owner decisions, not
+// to be relitigated: docs/domains/commission.md "Pay-period confirmation +
+// attribution lock".
 model PayPeriodConfirmation {
   id            Int         @id @default(autoincrement())
   staffMemberId Int
@@ -5787,7 +5704,7 @@ model PayPeriodConfirmation {
   confirmedAt DateTime @default(now())
   confirmedBy String
 
-  // Set when a manager reopens. reopenedAt IS NULL ⇒ the confirmation
+  // Set when it is reopened. reopenedAt IS NULL ⇒ the confirmation
   // is ACTIVE (locking). Re-confirm clears these back to null.
   reopenedAt   DateTime?
   reopenedBy   String?
@@ -5981,14 +5898,14 @@ model ProposalItemImage {
 }
 
 // ---------------------------------------------------------------------------
-// TRAFFIC — persisted door-counter rows from Axper
+// TRAFFIC — persisted door-counter rows
 // ---------------------------------------------------------------------------
-// One row per 15-minute interval per store per day. Axper exposes
+// One row per 15-minute interval per store per day. A door counter reports
 // `entries` / `exits` per interval; we store both (entries == visitors,
-// exits == people leaving). Reports roll up via SQL aggregates. A daily
-// cron pulls yesterday's data and backfills any gaps in the last 30
-// days. Today's data is still pulled live from Axper because the cron
-// only runs after midnight local time. Origin: owner direction 2026-05-28.
+// exits == people leaving). Reports roll up via SQL aggregates. The traffic
+// automation pulls finished days and backfills any day missing from the
+// last 30 (lib/runTrafficImport.ts); today's data is pulled live from the
+// counter (owner decision).
 
 model TrafficSnapshot {
   id Int @id @default(autoincrement())
@@ -6005,29 +5922,25 @@ model TrafficSnapshot {
   // door appears before anyone maps it. Mapping to StoreLocation lives in
   // `StoreLocation.trafficSourceNames`, resolved via `lib/trafficStoreMap.ts`.
   //
-  // Was `axperStoreName` until 2026-08-22. Axper is one door-counter vendor
-  // with its own integration, and that integration is entitled to its own name
-  // -- but TrafficSnapshot is the PRODUCT's traffic model: reports/traffic,
-  // trafficSummary and the CSV export all read it directly, and it is written
-  // by lib/runTrafficImport.ts, not by the adapter. A deployment counting doors
-  // with anything else had to write its labels into a column named after a
-  // vendor it does not use. The mapping side was already generic
-  // (`trafficSourceNames`); this side was not.
+  // Source-neutral on purpose, never named after one counter vendor:
+  // TrafficSnapshot is the PRODUCT's traffic model -- reports/traffic,
+  // trafficSummary and the CSV export read it directly, and
+  // lib/runTrafficImport.ts writes it, not an adapter -- so a deployment with
+  // any door counter writes its labels here.
   sourceStoreName String
 
   // Optional FK — resolved at import time via the mapping above.
-  // Null when a new Axper store appears before its StoreLocation
-  // exists. Surfaced on the admin page so the operator can add the
-  // mapping + re-run the import.
+  // Null when the counter reports a store no StoreLocation maps yet.
+  // Surfaced on the admin page so the operator can add the mapping +
+  // re-run the import.
   storeLocationId Int?
   storeLocation   StoreLocation? @relation(fields: [storeLocationId], references: [id])
 
-  // Per Axper's `entries` field — how many people CAME IN during this
+  // The counter's `entries` — how many people CAME IN during this
   // interval. The primary signal for conversion math.
   visitors Int
 
-  // Per Axper's `exits` field. Most installations track both; some
-  // only track entries. Nullable for resilience.
+  // The counter's `exits`. Null when a counter tracks entries only.
   exits Int?
 
   created DateTime @default(now())
@@ -6042,7 +5955,7 @@ model TrafficSnapshot {
 // ---------------------------------------------------------------------------
 // TRAFFIC IMPORT LOG — one row per cron / manual import invocation
 // ---------------------------------------------------------------------------
-// Used by the admin "Last sync" header on the Axper-traffic import page
+// Used by the admin "Last sync" header on the traffic import page
 // the same way `MailchimpSyncLog` powers the Mailchimp sync admin page.
 // Keeps a permanent audit of how many intervals landed each run.
 
@@ -6068,10 +5981,11 @@ model TrafficSyncLog {
 // ---------------------------------------------------------------------------
 // ORGANIZATION, SETTINGS & INTEGRATION CREDENTIALS
 // ---------------------------------------------------------------------------
-// Productization foundation. Organization is the tenant boundary: self-hosted
-// deployments run a single seeded org (slug "default"); the multi-tenant SaaS
-// build issues one row per customer. Tenant-scoped models gain an
-// organizationId FK as they are migrated to full isolation.
+// One deployment is one business with its own database, so there is one
+// Organization row (DEFAULT_ORG_ID). The newer modules carry organizationId;
+// the retail core deliberately does not, because no database holds a second
+// tenant's rows. Shared-database multi-tenancy is a rejected design, not
+// unfinished work (docs/DECISIONS.md #1, docs/TENANCY.md).
 
 model Organization {
   id   Int    @id @default(autoincrement())
@@ -6107,7 +6021,7 @@ model Organization {
 // Per-organization branding, locale, and feature configuration (1:1 with
 // Organization). `theme` holds brand color tokens (keys mirror the tailwind
 // palette) so the UI can be re-skinned from settings without code changes.
-// `features` gates premium modules for tiered plans.
+// `features` switches optional modules on; they ship off (DECISIONS 8).
 model AppSettings {
   id             Int          @id @default(autoincrement())
   organizationId Int          @unique
@@ -6156,24 +6070,21 @@ model AppSettings {
 
   // Lifetime, in hours, of an order-portal link (lib/portalToken.ts). Those links
   // are non-revocable capability tokens, so they expire quickly. NULLABLE: unset
-  // resolves to 48 hours (appSettings.ts); the settings API accepts 1-168 (it was
-  // a fixed 7 days before SEC-08).
+  // resolves to 48 hours (appSettings.ts); the settings API accepts 1-168.
   portalTokenTtlHours Int?
 
   // Prefixes this business stamps on its own sales-order numbers
   // (`<prefix>-YYMMDD-NNN`) and generated barcodes (`<prefix>-<vendor>-<product>-…`).
   // NULLABLE: unset resolves to the initials of the business's own name
-  // (appSettings.ts). Both were hardcoded to one business's initials before USE-12.
+  // (appSettings.ts), never one business's initials in code (USE-12, rule 61).
   // Existing orders keep the numbers they were issued.
   orderNumberPrefix String?
   barcodePrefix     String?
 
   // Last-resort tax jurisdiction: resolveTaxRate.ts's fallback when a sale's
   // customer has no district override and the selling store has no
-  // taxDistrictId of its own. Replaces a hardcoded single-state district
-  // literal that used to live in create-from-cart.ts /
-  // import-hd-proposal.ts (CLAUDE.md rule 61 -- a deployment fact does not
-  // belong in source). Nullable: a
+  // taxDistrictId of its own. A setting, never a district literal in a sale
+  // path (rule 61: a deployment fact does not belong in source). Nullable: a
   // deployment that sets neither this nor any store/customer district
   // charges zero tax and logs a warning naming the store, rather than
   // guessing -- see resolveTaxRate.ts's file header.
@@ -6205,17 +6116,16 @@ model AppSettings {
   // split starts here and staff with "Reassign salesperson" may choose
   // another. 50 is an even split. A CHECK keeps it within 1-99.
   defaultSplitPercent Int     @default(50)
-  // Whether a gift card sold on a sale can be refunded (owner, 2026-11-11: "Most places will not
-  // refund a giftcard ... this should be a config and then only if unused"). Off by default; when
-  // on, only a card with nothing spent from it.
+  // Whether a gift card sold on a sale can be refunded (owner decision, DECISIONS 57). Off by
+  // default; when on, only a card with nothing spent from it.
   giftCardsRefundable Boolean @default(false)
 
-  // Low stock (GAP-14): who gets the daily list of what's below its reorder
-  // point, and at what hour of the store's day. Off until an address is set.
-  // lowStockAlertedOn is the store day it last went, so it goes once a day.
   /// The choices on a client's profile form, as this store has them (GAP-36,
   /// lib/clientProfile.ts). Null uses the suggested ones.
   clientProfileChoices     Json?
+  // Low stock (GAP-14): who gets the daily list of what's below its reorder
+  // point, and at what hour of the store's day. Off until an address is set.
+  // lowStockAlertedOn is the store day it last went, so it goes once a day.
   lowStockAlertEmails      String?
   lowStockAlertHour        Int?
   /// Ten different letters a tag's cost is coded in (lib/labels/costCode.ts); null
@@ -6271,7 +6181,7 @@ model AppSettings {
   unmatchedStockStoreLocation   StoreLocation? @relation("UnmatchedStockStore", fields: [unmatchedStockStoreLocationId], references: [id])
 
   /// When the owner confirmed currency, locale and timezone (Admin -> Settings
-  /// -> Localization). Those three have column defaults, so an untouched row
+  /// -> Currency and time zone). Those three have column defaults, so an untouched row
   /// reads exactly like a chosen one; this is how the getting-started
   /// checklist (lib/gettingStarted.ts) tells them apart. Null = never confirmed.
   setupConfirmedAt       DateTime?
@@ -6286,8 +6196,8 @@ model AppSettings {
   updatedBy String?
 }
 
-// Encrypted, org-scoped third-party credentials (Mailchimp, Google, Stripe,
-// FileMaker, etc.). One row per (org, provider, field). `ciphertext` is an
+// Encrypted, org-scoped third-party credentials (the providers in
+// lib/integrationCatalog.ts). One row per (org, provider, field). `ciphertext` is an
 // AES-256-GCM payload from lib/secretCrypto.ts -- plaintext is NEVER persisted
 // or returned to clients. `lastFour` exists only for masked display.
 model IntegrationCredential {
@@ -6586,7 +6496,7 @@ model TimeEntry {
 // picker: slots = the matching windows, stepped by the service duration, minus
 // existing bookings and blocks. When no Service + windows are configured the
 // booking flow falls back to the flat AppSettings.bookingConfig business hours,
-// so existing deployments keep working with zero config.
+// so booking works with zero config.
 // ---------------------------------------------------------------------------
 
 model Service {
@@ -6622,8 +6532,7 @@ model AvailabilityWindow {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   // serviceId null = applies to every service; staffMemberId null = whole
-  // business (org-wide hours). MVP UI manages org-wide windows; the columns
-  // support per-service / per-staff refinement later.
+  // business (org-wide hours).
   serviceId     Int?
   service       Service?     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   staffMemberId Int?
@@ -6704,7 +6613,7 @@ model EmailQueue {
 }
 
 /// A text waiting to go, sent, or given up on (GAP-12, lib/sms/queue.ts). The
-/// same states and retries as EmailQueue, and the same cron drains it. SENT
+/// same states and retries as EmailQueue, and the same automation drains it. SENT
 /// means the provider accepted it. deliveredAt is the carrier saying it arrived,
 /// and a report that it didn't turns the row FAILED: an unregistered US number
 /// is accepted, then blocked.
@@ -6746,8 +6655,9 @@ model SmsOptOut {
   source     String
 }
 
-// A file sent with a queued email (a purchase order's PDF), kept on the row so
-// a retry sends the same bytes.
+// A file sent with a queued email (a purchase order's PDF), kept so a retry
+// sends the same bytes, and deleted in the write that marks the email SENT
+// (lib/email/queue.ts).
 model EmailQueueAttachment {
   id          Int        @id @default(autoincrement())
   emailId     Int
@@ -6800,7 +6710,7 @@ model BlogComment {
 }
 
 // ---------------------------------------------------------------------------
-// Legacy Archive (feature flag `legacyArchive`, 2026-06-10) — read-only
+// Legacy Archive (feature flag `legacyArchive`) — read-only
 // snapshot of a client's PREVIOUS system's sales history, loaded once at
 // onboarding so staff can answer "what did this customer buy before the
 // cutover?" Deliberately isolated: no FK to live tables, never written by
@@ -6834,7 +6744,7 @@ model LegacyOrder {
   @@index([saleDate])
   @@index([customerCode])
   // Trigram GIN indexes for the archive search box (migration 20260610b). Declared
-  // here so `prisma migrate dev` stops proposing to drop them.
+  // here so `prisma migrate dev` doesn't propose dropping them.
   @@index([customerName(ops: raw("gin_trgm_ops"))], type: Gin, map: "LegacyOrder_customerName_trgm_idx")
   @@index([companyName(ops: raw("gin_trgm_ops"))], type: Gin, map: "LegacyOrder_companyName_trgm_idx")
   @@index([phone(ops: raw("gin_trgm_ops"))], type: Gin, map: "LegacyOrder_phone_trgm_idx")
@@ -6921,11 +6831,11 @@ model TicketAttachment {
 }
 
 // ---------------------------------------------------------------------------
-// CONFIGURABLE IMPORTS (Stage 1, 2026-08-01)
+// CONFIGURABLE IMPORTS
 // ---------------------------------------------------------------------------
 //
-// Declarative CSV/XLSX import definitions, replacing hand-coded importers one
-// at a time (docs/domains/imports-configurable.md). `targetEntity` is a
+// Declarative CSV/XLSX import definitions, so an import can be config rather
+// than a hand-coded importer (docs/domains/imports-configurable.md). `targetEntity` is a
 // string key into `IMPORT_ENTITIES` (app/src/lib/genericImport.ts) — entities
 // are defined in code, not in the DB, so there is no FK here.
 //
@@ -6941,8 +6851,8 @@ model TicketAttachment {
 //     ImportDefinition_reconcile_requires_runner CHECK constraint below.
 // A runnerKey may also be set on an INSERT_ONLY/UPSERT definition when the
 // write-side logic is nontrivial enough to warrant code (see the customer/
-// product runners, which predate this model and do cascading dedup /
-// auto-create taxonomy) — it just isn't REQUIRED for those modes.
+// product runners, which do cascading dedup / auto-create taxonomy) — it
+// just isn't REQUIRED for those modes.
 enum ImportSourceFormat {
   CSV
   XLSX
@@ -6972,8 +6882,7 @@ model ImportDefinition {
   // (that read runs outside the write transaction), and without a DB-level
   // constraint both would `create` and produce two rows for one preset that
   // no future apply could ever reconcile (every lookup here is find-by-name,
-  // which only ever finds the first). Added in
-  // 20260804120000_import_definition_name_unique.
+  // which only ever finds the first).
   name        String  @unique
   description String?
 
@@ -6988,8 +6897,8 @@ model ImportDefinition {
   // RECONCILE (the runner owns the actual matching there).
   naturalKeyFields String[] @default([])
 
-  // Optional owning vendor, for vendor/POS-specific presets (e.g. a Wesley
-  // Hall price-list importer) as opposed to a source-agnostic one.
+  // Optional owning vendor, for vendor/POS-specific presets (e.g. one
+  // vendor's price-list importer) as opposed to a source-agnostic one.
   vendorId Int?
   vendor   Vendor? @relation(fields: [vendorId], references: [id])
 
@@ -7089,8 +6998,8 @@ model ConfigChangeLog {
 
 /// Durable record of application errors, so a 500 at 2am is discoverable the
 /// next morning. Logs are stdout-only and die with the container on every
-/// redeploy; before this table the only evidence an error ever happened was a
-/// line nobody read in a stream nobody kept.
+/// redeploy; without this table the only evidence an error happened is a line
+/// nobody read in a stream nobody kept.
 ///
 /// GROUPED BY FINGERPRINT, not one row per occurrence. A crash loop is one row
 /// with count 5,000 -- storing 5,000 rows would fill the disk during exactly
@@ -7117,8 +7026,8 @@ model ErrorEvent {
   normalized String
   stackTop   String?
 
-  /// "error" | "warn". Reserved for future severity routing; every row today
-  /// comes from logError.
+  /// "error" | "warn". Rows written by logError (lib/errorRecorder.ts) take
+  /// the default, "error".
   severity String @default("error")
 
   /// Most recent occurrence's context (route, method, userId, ...). Only the
@@ -7136,7 +7045,7 @@ model ErrorEvent {
 }
 
 /// One counter per in-process cache, shared by every app process
-/// (lib/cacheGeneration.ts). A write that today drops a cache in its own process
+/// (lib/cacheGeneration.ts). A write that drops a cache in its own process
 /// also bumps the cache's row here, in the same transaction, so every OTHER
 /// process sees the change within CACHE_GENERATION_CHECK_MS and reloads. A
 /// database restore or a practice start-over bumps every row.
@@ -7157,7 +7066,8 @@ model CacheGeneration {
 ///
 /// A fixed window: the row for (bucket, clientKey, windowStart) counts up, and
 /// expires at the window's end. Expired rows are deleted by the limiter itself,
-/// at most once per process every few minutes.
+/// at most once per process every few minutes. Postgres rather than nginx or
+/// memory on purpose: docs/DECISIONS.md #59.
 model RateLimitWindow {
   /// The route's own name, e.g. "login" or "portal-pay".
   bucket      String

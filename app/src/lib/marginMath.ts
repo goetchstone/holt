@@ -105,8 +105,8 @@ export function applyShare(line: MarginLine, share: number): MarginLine {
 /**
  * When a line has a non-zero retail but a zero cost, treat its cost as
  * `retail / 2` so margin% comes out to 50% rather than the misleading
- * 100% you'd get from cost == 0. This is the interim imputation rule
- * the user asked for on 2026-04-29 -- many auto-created products
+ * 100% you'd get from cost == 0. This imputation rule is the user's
+ * direction -- many auto-created products
  * (especially from the POS imports without a vendor cost feed) land
  * with cost = 0, and the report would otherwise paint them as pure
  * profit.
@@ -143,23 +143,19 @@ export interface LineCostInput {
 }
 
 /**
- * Three-step line-cost fallback (user direction 2026-04-30):
+ * Three-step line-cost fallback (user direction):
  *   1. OrderLineItem.cost if set and non-zero (already a LINE cost, never
  *      multiplied by quantity — the netPrice-is-line-total invariant's
  *      sister rule for cost, docs/domains/reporting.md).
  *   2. product.baseCost x orderedQuantity if the line cost is zero/missing
  *      but the product card has a baseCost.
  *   3. Falls through to 0 here — callers apply `imputeMissingCost` (the
- *      retail/2 imputation) as the final step, same as this function's
- *      original two call sites.
+ *      retail/2 imputation) as the final step.
  *
- * This is THE canonical implementation. It used to be duplicated verbatim as
- * a private function in both `lib/reports/salesExplorerQuery.ts`
- * (`baseLineCost`) and `lib/reports/salesBySalespersonReport.ts`
- * (`resolveLineCost`) — extracted here (2026-08-01, commission rule engine
- * Stage 1) so the MARGIN commission basis reuses the exact same cost
- * definition instead of a third copy. Both report call sites now import
- * this function instead of keeping their own copy.
+ * This is THE canonical implementation. The sales reports
+ * (`lib/reports/salesExplorerQuery.ts`, `salesBySalespersonReport.ts`) and
+ * the MARGIN commission basis must define line cost the same way, so import
+ * this rather than keep a private copy (rule 6).
  */
 export function resolveLineCost(li: LineCostInput): number {
   const rawLineCost = Number(li.cost ?? 0);

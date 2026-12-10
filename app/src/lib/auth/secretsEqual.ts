@@ -10,8 +10,8 @@
 // depends only on the expected secret, never on how much of a guess was right
 // or how long the guess was. Nothing is hashed: a fast hash of a secret reads,
 // to a scanner and to a reader, like a weakly stored password (CodeQL
-// js/insufficient-password-hash flagged an earlier SHA-256 version of this file
-// on 2026-11-20), and nothing here is stored.
+// js/insufficient-password-hash flagged a SHA-256 version of this file), and
+// nothing here is stored.
 //
 // The one place request-supplied secrets are compared (rule 42): the scheduler's
 // service key (lib/automations/guardAutomation.ts) and the bookings calendar

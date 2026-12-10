@@ -52,10 +52,11 @@ export async function handleOpenTill(
       return;
     }
 
-    // Till variance discipline (Phase 0.6, docs/domains/pos.md): a prior
-    // till on this register closed with a variance escalation (|variance| >
-    // $100, see lib/tillVariance.ts). New opens are refused until a
-    // MANAGER/ADMIN clears the block via POST /api/registers/[id]/unblock.
+    // Till variance discipline (docs/domains/pos.md "Variance discipline"):
+    // a prior till on this register closed with a variance escalation
+    // (|variance| > $100, see lib/tillVariance.ts). New opens are refused
+    // until a holder of "Adjust till counts" (pos.till.adjust) clears the
+    // block via POST /api/registers/[id]/unblock.
     if (register.blockedAt) {
       res.status(409).json({
         error:

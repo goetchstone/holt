@@ -1,6 +1,6 @@
 // /app/__tests__/commissionRuleEngine.test.ts
 //
-// Pure-engine tests for the Stage 1 commission rule model
+// Pure-engine tests for the commission rule model
 // (lib/commissionRuleEngine.ts). No DB — everything here is plain data in,
 // plain data out. See docs/domains/commission.md "Rule model" for the design
 // writeup these tests pin.

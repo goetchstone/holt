@@ -43,11 +43,10 @@ const styleOptionSchema = z.object({
 });
 
 // Every field the import reads must be declared here. z.object() STRIPS
-// undeclared keys, so an option the parsers produced but this schema did not
-// name never reached the route: until 2026-10-29 that was `styleOptions` and
-// the castor, CDC seat, Harmony, contrast welt, fiber/comfort/legacy down
-// back and extra-full back surcharges, and no book's per-style options were
-// ever written. The route's input type is z.infer of this schema (rule 7).
+// undeclared keys, so an option the parsers produce but this schema does not
+// name never reaches the route: a missing `styleOptions` once meant no book's
+// per-style options were ever written. The route's input type is z.infer of
+// this schema (rule 7).
 export const wholesaleProductSchema = z.object({
   styleNumber: z.string().min(1),
   description: z.string(),

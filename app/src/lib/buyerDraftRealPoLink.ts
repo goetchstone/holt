@@ -4,17 +4,14 @@
 // buyer-draft items and real the POS PurchaseOrder rows, by joining
 // on `BuyerDraftItem.fulfilledProductId === PurchaseOrderItem.productId`.
 //
-// Origin: ad-hoc SQL against a season's real POs proved the productId
-// join works empirically (nearly every draft mapped, some draft POs
-// cleanly spanned multiple real PONs, one cosmetic vendor mismatch
-// surfaced). This file lifts that logic
-// out of ad-hoc queries into a pure function so the same view ships
-// on every Buy detail page — for the first season's backfill AND every
-// future market write-up.
+// A join, not a stored foreign key: docs/DECISIONS.md #7. Checked
+// against a season's real POs, the productId join mapped nearly every
+// draft, and some draft POs spanned several real PONs. One pure
+// function so every Buy detail page shows the same view.
 //
 // Why this is empirical / read-only, not predictive: it joins on the
 // link the buyer set at draft-time (via barcode-lookup, catalog
-// picker, or slice 5 auto-link) — it does NOT try to infer matches
+// picker, or the Stock-by-Item auto-link) — it does NOT try to infer matches
 // for drafts with no `fulfilledProductId`. That's a feature, not a
 // gap. If a draft isn't linked, we surface it under
 // `unmatchedDrafts` so the buyer can investigate.
@@ -47,8 +44,8 @@ export interface RealPoLineInput {
   realPoId: number;
   productId: number | null;
   orderedQuantity: number;
-  // Slice 6.14.1 (2026-05-22) — surfaced on the UI when the operator
-  // expands a linked PO row. Optional so older callers don't break.
+  // Surfaced on the UI when the operator expands a linked PO row.
+  // Optional so callers without the line detail still compile.
   partNo?: string | null;
   productName?: string | null;
   unitCost?: number | null;
@@ -92,7 +89,7 @@ export interface LinkedRealPoSummary {
   matchedQty: number;
   /** Sum of orderedQuantity on all lines of the real PO. */
   totalQty: number;
-  /** Slice 6.14.1 — full line-item list for the expand-on-click UI.
+  /** Full line-item list for the expand-on-click UI.
    *  Always populated when the upstream RealPoLineInput includes the
    *  detail fields; an empty array means no items (rare). */
   lines: LinkedRealPoLineDetail[];
@@ -284,24 +281,24 @@ function unmatchedReason(
 
 /**
  * Optional scoping inputs that narrow the empirical productId join to a
- * sensible set of real POs. Added after an audit found the all-time join
- * surfacing dozens of PONs reaching back years — including stocking-item
- * PONs from long before the buy.
+ * sensible set of real POs. Unscoped, the all-time join surfaces dozens
+ * of PONs reaching back years — including stocking-item PONs from long
+ * before the buy.
  *
  * Two scoping mechanisms:
- *   - `explicitRealPoIds`: if the Buy has any draft POs with
- *     `importedFromPurchaseOrderId` set (Slice 6.13 historical imports),
- *     pass the set here. The result becomes EXACTLY those PONs — the
- *     empirical join is skipped. This is the buyer's authoritative
- *     "this is what's in my buy" statement and overrides the heuristic.
+ *   - `explicitRealPoIds`: if the Buy's draft POs have any
+ *     BuyerDraftPoRealPoLink rows (auto-linked, manual, or historical
+ *     import), pass that set here. The result becomes EXACTLY those
+ *     PONs — the empirical join is skipped. This is the buyer's
+ *     authoritative "this is what's in my buy" statement and overrides
+ *     the heuristic.
  *   - `windowStart`: when no explicit set is provided, real POs whose
- *     `orderDate` is before `windowStart` are filtered out. Typical
- *     caller: earliest draft `expectedShipMonth` minus 6 months
- *     (catches October-market writeups for Spring ETAs without
- *     surfacing 2-year-old stocking history).
+ *     `orderDate` is before `windowStart` are filtered out. Compute it
+ *     with computeBuyLinkCutoff (lib/buyerDraftBuyLinkCutoff.ts), which
+ *     explains the lookback.
  *
- * Both knobs are optional. When neither is supplied the helper behaves
- * exactly as it did pre-2026-05-22 (all-time empirical join).
+ * Both knobs are optional. When neither is supplied the helper runs the
+ * all-time empirical join.
  */
 export interface LinkedPosScope {
   explicitRealPoIds?: ReadonlySet<number>;

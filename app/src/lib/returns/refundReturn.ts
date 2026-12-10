@@ -1,10 +1,10 @@
 // /app/src/lib/returns/refundReturn.ts
 //
-// Paying out a native return (ledger plan PR 2b), the owner's direction of
-// 2026-10-16: the money goes back to the way it was paid, or onto the
-// customer's account as store credit toward a new sale or a rewrite, and the
-// return may keep a restocking fee. The customer never waits on the piece
-// being put back or written off (that is the returned-stock queue).
+// Paying out a native return (owner decision): the money goes back to the way
+// it was paid, or onto the customer's account as store credit toward a new
+// sale or a rewrite, and the return may keep a restocking fee. The customer
+// never waits on the piece being put back or written off (that is the
+// returned-stock queue, docs/DECISIONS.md 19).
 //
 // Every refund:
 //   1. books the return as its own order if it is not yet (bookReturn.ts),

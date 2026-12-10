@@ -2,7 +2,7 @@
 //
 // GAP-07: duplicate an order -- the same goods again, for the same customer or
 // as the start of someone else's quote. The copy is a new QUOTE at TODAY'S
-// prices (owner, 2026-11-03):
+// prices (owner decision, docs/DECISIONS.md 36):
 //
 //   - A catalog item is priced at its price now (catalogLinePolicies): its sale
 //     price while a scheduled sale is on (GAP-06 part B), or the price the

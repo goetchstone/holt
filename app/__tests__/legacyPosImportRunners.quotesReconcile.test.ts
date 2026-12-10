@@ -3,15 +3,10 @@
 // Pure-helper tests for buildQuoteLineData — a stateless
 // CSV-row-to-Prisma-shape mapper, no I/O.
 //
-// HISTORY: this file used to also contain ~250 lines of mocked-Prisma
-// orchestration tests for runQuotesImport's reconcile path. Those
-// were Phase 0.6 placeholder tests and were converted to real-DB
-// integration tests under
-// __tests__/integration/quotesReconcile.integration.test.ts on
-// 2026-04-30. The integration version covers all 4 original scenarios
-// plus 2 real-DB-only scenarios (idempotency, cancelled-line
-// stickiness on re-import) that the mocked tests structurally could
-// not assert.
+// runQuotesImport's reconcile path is tested against real Postgres in
+// __tests__/integration/quotesReconcile.integration.test.ts, including
+// two scenarios a mocked-Prisma test structurally cannot assert
+// (idempotency, cancelled-line stickiness on re-import).
 
 import { buildQuoteLineData } from "@/lib/adapters/legacyPos/runners";
 

@@ -1,6 +1,6 @@
 // /app/src/lib/customerArDrift.ts
 //
-// Phase 0.5.5 (2026-05-12) — daily AR-drift cross-check.
+// AR-drift cross-check, run on a schedule.
 //
 // For each customer that's active (per the activity-window helper below),
 // compare:
@@ -10,13 +10,13 @@
 //           the underlying SalesOrder + Payment + OrderLineItem rows
 //
 // If they diverge beyond `LEDGER_TOLERANCE` (0.005 = half a cent), the
-// customer is flagged. The cron writes the drift report to a log file and
-// surfaces the count on the admin dashboard so it's noticeable but not
-// noisy.
+// customer is flagged. The "ar-drift" automation (lib/automations/catalog.ts)
+// runs the check on the store's schedule and reports the count where its
+// runs are shown, so it's noticeable but not noisy.
 //
-// Why daily and not on every write: an in-transaction guard would either
-// be too expensive (recomputes every customer's source balance on every
-// payment) or partial (only re-checks the touched customer's recent
+// Why a scheduled sweep and not on every write: an in-transaction guard
+// would either be too expensive (recomputes every customer's source balance
+// on every payment) or partial (only re-checks the touched customer's recent
 // orders). A daily walk is the simplest catch-all — if the wire breaks
 // somewhere (a bypass of `appendEntry`, a VOIDED payment without a
 // matching ledger entry, a manual SQL UPDATE on the source side), we
@@ -42,9 +42,9 @@ export interface CustomerArInput {
   /** Source-side contribution of authored standalone invoices (invoice
    *  totals minus applied payments — `computeStandaloneInvoiceSource` in
    *  lib/billing/invoiceAuthoring.ts). 0 / omitted when the customer has
-   *  none. Added 2026-06-10 with invoice authoring: issuance writes a SALE
-   *  ledger entry with no SalesOrder behind it, so the order-only source
-   *  would otherwise flag every billed customer as drifted. */
+   *  none. Required because invoice issuance writes a SALE ledger entry
+   *  with no SalesOrder behind it, so the order-only source would
+   *  otherwise flag every billed customer as drifted. */
   standaloneInvoiceBalance?: number;
 }
 

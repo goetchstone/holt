@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/auth/requireAuth";
 import { auditActor, auditLog } from "@/lib/audit";
 import { logError } from "@/lib/logger";
 import { fillProfileGaps } from "@/lib/clientProfile";
+import { carryWealthOptOut } from "@/lib/customers/wealthOptOut";
 
 async function mergeClientProfile(duplicateId: number, masterId: number) {
   const [duplicateProfile, masterProfile] = await Promise.all([
@@ -98,6 +99,7 @@ export default requirePermission(
           // referrer where it has none. Never a referral to itself: the CHECK
           // would refuse the merge.
           await moveReferrals(duplicate.id, masterCustomer.id);
+          await carryWealthOptOut(prisma, duplicate.id, masterCustomer.id);
 
           // Now that relations are moved, delete the duplicate customer
           await prisma.customer.delete({

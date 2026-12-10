@@ -1,19 +1,20 @@
 // /app/src/pages/api/admin/buyer-drafts/import-purchase-order.ts
 //
-// Slice 6.13 (2026-05-22) — Import an existing PurchaseOrder into a
-// BuyerDraftBuy. Creates one BuyerDraftPurchaseOrder + N BuyerDraftItem
-// rows in a single transaction. Idempotent: rejects with 409 when the
-// source PO has already been imported (the @unique FK enforces this at
-// the schema level, but we surface a friendly response shape so the UI
-// can show "already imported into [buy name]" without parsing Prisma
-// error codes).
+// Import an existing PurchaseOrder into a BuyerDraftBuy
+// (docs/domains/buyer-drafts.md "Historical PO import"). Creates one
+// BuyerDraftPurchaseOrder + N BuyerDraftItem rows in a single
+// transaction. Idempotent: rejects with 409 when the source PO is
+// already linked to a draft PO (the @unique on
+// BuyerDraftPoRealPoLink.realPoId enforces this at the schema level, but
+// we surface a friendly response shape so the UI can show "already
+// imported into [buy name]" without parsing Prisma error codes).
 //
 // Pure shape-construction lives in `lib/historicalPoImport.ts`; this
 // handler is the I/O + transaction wrapper per CLAUDE.md rule 14.
 //
-// Slice 6.13.2 (2026-07-24) — also refuses (409) when the target buy
-// already has forward-flow draft items linked to a product on this PO
-// (double-count guard; see `findForwardFlowOverlap`).
+// Also refuses (409) when the target buy already has forward-flow draft
+// items linked to a product on this PO (double-count guard; see
+// `findForwardFlowOverlap`).
 //
 // ADMIN-only.
 
@@ -56,8 +57,8 @@ export default requirePermission(
     try {
       // Pre-flight: is this PO already linked to a draft PO anywhere?
       // Single indexed lookup against BuyerDraftPoRealPoLink.realPoId
-      // (@unique). Same idempotency invariant as before — just queried
-      // against the join table now that we're M:N (Slice 6.14).
+      // (@unique): a draft PO may link many real POs, but a real PO
+      // belongs to at most one draft PO.
       const existing = await prisma.buyerDraftPoRealPoLink.findUnique({
         where: { realPoId: purchaseOrderId },
         select: {
@@ -123,12 +124,11 @@ export default requirePermission(
           .json({ error: "Cannot import a CANCELLED purchase order — restore it first." });
       }
 
-      // Slice 6.13.2 (2026-07-24) — double-count guard. Documented as a
-      // followup in docs/domains/buyer-drafts.md ("Linked-PO scoping")
-      // after a buy audit: a buy that already has forward-flow
-      // drafts (buyer-typed items later linked to a catalog Product) AND
-      // gets a historical import of a real PO covering the SAME
-      // products ends up with two BuyerDraftItem rows counting the same
+      // Double-count guard (docs/domains/buyer-drafts.md "Linked-PO
+      // scoping"): a buy that already has forward-flow drafts
+      // (buyer-typed items later linked to a catalog Product) AND gets a
+      // historical import of a real PO covering the SAME products ends
+      // up with two BuyerDraftItem rows counting the same
       // purchase — the budget rollup (`GET /buys/[id]`) sums qty × cost
       // across every item under the buy with no dedup. Refuse up front
       // rather than silently create the duplicate; the doc's own
@@ -173,7 +173,7 @@ export default requirePermission(
       const built = buildImportFromPurchaseOrder(po as unknown as PurchaseOrderForImport);
 
       // Single transaction: create the draft PO + every draft item + the
-      // join-table row to the real PO (Slice 6.14 M:N).
+      // join-table row to the real PO.
       const result = await prisma.$transaction(async (tx) => {
         const createdDraftPo = await tx.buyerDraftPurchaseOrder.create({
           data: {

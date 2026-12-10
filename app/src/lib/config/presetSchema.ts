@@ -386,7 +386,7 @@ export const rolesPresetSchema = z
 // importers that already read it from here.
 export { STOCK_LOCATION_TYPES };
 
-// Retired by places-contain-places (inventory roadmap phase 12). Refused, not
+// Retired by places-contain-places (ledger plan phase 12). Refused, not
 // dropped: zod strips keys it does not know, so a file in the old shape would
 // apply with every place moved to the top of its store, undoing the tree the
 // migration built from these same fields (rule 63: fail closed).

@@ -3,7 +3,7 @@
 // GAP-06: a discount follows the store's policy, and a manager approves one
 // with their PIN.
 //
-// How a store runs discounts is its own business (owner, 2026-10-30): some let
+// How a store runs discounts is its own business (owner decision): some let
 // everyone discount, some set a limit, some always want a manager. So:
 //   - a role holding "Apply discounts" (sales.discount) may give any discount;
 //   - anyone else may give up to AppSettings.discountLimitPercent of a line's

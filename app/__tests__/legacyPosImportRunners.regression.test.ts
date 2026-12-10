@@ -47,7 +47,7 @@ describe("legacy POS adapter runners regression guards", () => {
   // in the batch failed with "current transaction is aborted." The user
   // saw most orders arrive without full data because payments-import had
   // created stub SalesOrder rows with just orderno + null orderDate, and
-  // sales import never got around to filling them in. Fix in FC PR #121:
+  // sales import never got around to filling them in. Fix:
   // replace deleteMany with updateMany SET lineItemStatus = "CANCELLED".
   // Reports already filter cancelled lines (cancelled-line rule), so
   // numbers stay correct; the FK reference survives.
@@ -66,7 +66,7 @@ describe("legacy POS adapter runners regression guards", () => {
   // (e.g. vendorId: <n>) but Prisma 7 with required relations (`vendor:
   // Vendor @relation`) demands the relation form when ANY required
   // relation isn't fully provided. The error was misleading: "Argument
-  // `vendor` is missing" even with vendorId set. Fix in FC PR #120: use
+  // `vendor` is missing" even with vendorId set. Fix: use
   // the connect form for vendor + department + category. Lives in
   // adapters/legacyPos/shared.ts in the Holt layout.
   it("findProduct.autoCreate uses connect form for vendor relation", () => {
@@ -106,7 +106,7 @@ describe("legacy POS adapter runners regression guards", () => {
   // violation hazard (no Vendor row with id 0 exists). The port replaced
   // the fallback with `ensureUnknownVendorId(prisma)`, which find-or-
   // creates the shared "Unknown Vendor" row. Guard against a future
-  // re-sync from FC reintroducing the `|| 0` shape.
+  // re-sync from the ported tool reintroducing the `|| 0` shape.
   it("PO-create fallbacks use ensureUnknownVendorId, never vendorId || 0", () => {
     expect(RUNNER_SRC).not.toMatch(/vendorId:\s*vendorId\s*\|\|\s*0\b/);
     expect(RUNNER_SRC).toMatch(/ensureUnknownVendorId/);
@@ -144,8 +144,8 @@ describe("legacy POS adapter runners regression guards", () => {
     expect(body).toMatch(/SKIP_SAME_DAY_REWRITE_CLEANUP/);
   });
 
-  // A second incident: the store sales gap that FC
-  // PR #320 patched per-order via the skip flag turned out to have a
+  // A second incident: the store sales gap that was
+  // first patched per-order via the skip flag turned out to have a
   // deeper root cause. An audit found same-day rewrites typically have
   // a matching <store>OA accounting return for the same customer +
   // orderDate, but the runner's `swapToReturnPrefix`
@@ -200,14 +200,13 @@ describe("legacy POS adapter runners regression guards", () => {
     expect(RUNNER_SRC).toMatch(/\)OM\\d/);
   });
 
-  // Follow-up: the >= 50% safety guard from FC PR #321 was
+  // Follow-up: the >= 50% safety guard was
   // REMOVED after it produced false-positive uncancellations at
   // the exact 50% boundary (1-of-2 drops looked the same as 1-tweak +
   // 1-kept). An owner-reported store over-count was traced to one
   // order's wrongly uncancelled line. The price-tweak shape is now
   // handled solely by the operator flag (the adapter's
-  // skipSameDayRewriteCleanup flag). FC migration
-  // 20260522d_recancel_wrongly_restored_drops re-cancelled the
+  // skipSameDayRewriteCleanup flag). A one-off data fix re-cancelled the
   // wrongly-restored drop cases.
   //
   // Tripwire: the function must NOT reintroduce a percentage-based
@@ -223,12 +222,12 @@ describe("legacy POS adapter runners regression guards", () => {
     expect(body).not.toMatch(/activeBaseLines/);
   });
 
-  // 2026-05-22 Slice 6.14 — `runPurchaseOrdersImport` must call
-  // `autoLinkBuyerDraftPosToRealPos` as a post-import sweep so newly-
-  // imported real POs auto-attach to existing buyer-draft POs. The
-  // forward-flow workflow depends on this; without it the buyer has to
-  // manually link every PO via the historical-PO-import modal even for
-  // POs they just drafted.
+  // `runPurchaseOrdersImport` must call `autoLinkBuyerDraftPosToRealPos` as a
+  // post-import sweep so newly-imported real POs auto-attach to existing
+  // buyer-draft POs (docs/domains/buyer-drafts.md, "Forward-flow auto-link").
+  // The forward-flow workflow depends on this; without it the buyer has to
+  // manually link every PO via the historical-PO-import modal even for POs
+  // they just drafted.
   it("runPurchaseOrdersImport calls autoLinkBuyerDraftPosToRealPos post-batch", () => {
     expect(RUNNER_SRC).toMatch(
       /results\.buyerDraftPoAutoLinked\s*=\s*await autoLinkBuyerDraftPosToRealPos/,
@@ -255,7 +254,7 @@ describe("legacy POS adapter runners regression guards", () => {
   // "CONFIRMED"` when creating new PurchaseOrders, ignoring the POS's
   // `Postatus` column. The runner had never delivered data (router
   // mismatch on Prior_Day_Temp_Items → renamed Temp_Purchase_Orders,
-  // fixed in FC PR #314) so no real history was affected,
+  // since fixed) so no real history was affected,
   // but the moment the rename landed every temp PO would have been
   // stored as CONFIRMED — indistinguishable from real confirmed POs.
   // Fix: use derivePOStatus(row.Postatus) like the 3 other PO-creating
@@ -276,7 +275,7 @@ describe("legacy POS adapter runners regression guards", () => {
   // ReceivingRecord.receiverUserId is a FK to User.id (CUID
   // string), not the email address. The runner was passing userEmail
   // directly which always failed FK constraint when the email didn't
-  // happen to match a User.id value. Fix in FC PR #120: introduced
+  // happen to match a User.id value. Fix: introduced
   // resolveImportUserId() helper that looks up User by email and caches
   // the resolved id for the runner's lifetime.
   it("uses resolveImportUserId helper for ReceivingRecord.receiverUserId", () => {
@@ -290,7 +289,7 @@ describe("legacy POS adapter runners regression guards", () => {
 
   // Holt port: resolveImportUserId's fallback for non-email createdBy
   // values (cron runners pass labels like "auto-import") must use the
-  // de-branded placeholder address. A re-sync from FC would carry the
+  // de-branded placeholder address. A re-sync from the ported tool would carry the
   // upstream domain back in.
   it("resolveImportUserId uses the Holt placeholder automation email", () => {
     expect(RUNNER_SRC).toMatch(/"import-runner@holt\.local"/);
@@ -298,8 +297,8 @@ describe("legacy POS adapter runners regression guards", () => {
 
   // runCustomerImport's email-enrichment update could fail
   // with `Unique constraint failed on (email)` when two the POS
-  // customers shared an email or a customer was merged upstream. Fix in
-  // FC PR #120: check for collision first, log to errors[], skip rather
+  // customers shared an email or a customer was merged upstream. Fix:
+  // check for collision first, log to errors[], skip rather
   // than crash the batch.
   it("customer email enrichment guards against unique-constraint collision", () => {
     // The fix introduces a findUnique({ where: { email } }) check
@@ -317,7 +316,7 @@ describe("legacy POS adapter runners regression guards", () => {
   // The POS CSV exports can carry a UTF-8 BOM on the first
   // column header. Without stripping it, the first column key comes back
   // as `﻿Cuscode` / `﻿Active` and every lookup of that header
-  // misses — in FC this spawned duplicate Customer records for
+  // misses — in the ported tool this spawned duplicate Customer records for
   // anonymous-stub customers (the manual csv-parser route) and would
   // break the item export's `Active` column. Holt has no csv-parser
   // route — all adapter ingestion flows through the orchestrator's
@@ -390,7 +389,7 @@ describe("legacy POS adapter runners regression guards", () => {
   // by-name lookup used `lastName: ""` to match single-name CSV rows.
   // Postgres three-valued logic: `NULL != ''` evaluates to NULL, not
   // TRUE, so the existing NULL-lastName rows did not match — fell
-  // through to create-new — duplicate. Fix in FC PR #305: when
+  // through to create-new — duplicate. Fix: when
   // splitCustomerName returns lastName=null, use
   // OR: [{ lastName: null }, { lastName: "" }] so we match either form.
   it("findOrCreateCustomer matches single-name customers with NULL or empty lastName", () => {
@@ -628,7 +627,7 @@ describe("legacy POS adapter runners regression guards", () => {
     expect(fn[0]).toMatch(/orderno:\s*baseOrderno,?\s*orderDate:\s*rewrite\.orderDate/);
   });
 
-  // ─── Pay-period attribution lock (Slice 2, 2026-05-29) ─────────────
+  // ─── Pay-period attribution lock (docs/domains/commission.md) ──────
   //
   // A confirmed (active) pay period freezes that designer's salesperson
   // attribution for orders dated in the period. The daily import must

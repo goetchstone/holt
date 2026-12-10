@@ -1,6 +1,7 @@
 // /app/__tests__/frameSalesHistory.test.ts
 //
-// A-grade tests for the Slice 6.12 frame-sales-history helper.
+// A-grade tests for the frame-sales-history helper (a frame's sales over
+// the trailing N months, shown in the barcode-lookup preview).
 
 import {
   computeFrameSalesHistory,

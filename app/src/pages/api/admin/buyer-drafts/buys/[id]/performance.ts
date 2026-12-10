@@ -1,6 +1,7 @@
 // /app/src/pages/api/admin/buyer-drafts/buys/[id]/performance.ts
 //
-// Slice 6 (2026-05-12) — Buy performance report endpoint.
+// Buy performance report endpoint (docs/domains/buyer-drafts.md
+// "Buy performance report").
 //
 // For one Buy, returns:
 //   1. The Buy header (name/season/year/status/budget)
@@ -10,8 +11,8 @@
 //      header; the UI fetches the comparable's full performance via a
 //      second call so this endpoint stays focused.
 //
-// Excludes consignment products (consignment stock has no shared frame
-// stems — see user direction 2026-05-12).
+// Excludes consignment products: consignment stock has no shared frame
+// stems (owner decision; same runbook section).
 //
 // ADMIN-only. GET only.
 
@@ -65,19 +66,17 @@ export default requirePermission(
           pos: {
             select: {
               id: true,
-              // Slice 6.2 — pull ETA fields so deriveSalesWindow can anchor
+              // Pull ETA fields so deriveSalesWindow can anchor
               // the sales window. expectedShipMonth is "YYYY-MM"; precise
               // expectedDeliveryDate wins when both are set on a PO.
               expectedShipMonth: true,
               expectedDeliveryDate: true,
-              // Slice 6.8 — vendorId on the draft PO lets us match against
-              // real ReceivingRecord rows (joined through PurchaseOrder)
-              // so actualReceivedDate can anchor the sales window.
+              // Not read by this handler: receivings match through the
+              // linked real PO ids (resolveLinkedPoScope), not by vendor.
               vendorId: true,
-              // Slice 6.14 (2026-05-22) — M:N links to real POs. Replaces
-              // the prior 1:1 importedFromPurchaseOrderId field. Drives
-              // the explicit-link precedence (when set, the empirical
-              // productId join is skipped).
+              // M:N links to real POs. Drives the explicit-link
+              // precedence (when set, the empirical productId join is
+              // skipped).
               realPoLinks: { select: { realPoId: true } },
               items: {
                 select: {
@@ -172,29 +171,26 @@ export default requirePermission(
           };
         });
 
-      // 3.5) Slice 6.2/6.8 — derive the sales window. Precedence:
+      // 3.5) Derive the sales window. Precedence:
       //   actualReceivedDate > expectedDeliveryDate > expectedShipMonth >
       //   fallback-full-history. The actual receivedDate is queried below
       //   from receivings on the linked-real-PO set (see step 3.6).
       const productIdsInScope = Array.from(productToFrame.keys());
 
-      // 3.6) Slice 6.8 — load receiving data SCOPED TO THE LINKED REAL POs.
-      // User feedback 2026-05-14: the previous implementation pulled
+      // 3.6) Load receiving data SCOPED TO THE LINKED REAL POs. Pulling
       // every ReceivingRecord for products in scope, regardless of which
-      // PO they were on. That gave qtyReceived an all-time count
-      // (years of catalog receivings for the same product appeared) AND
-      // anchored the sales window to an ancient receivedDate, making
-      // qtySold effectively all-time too.
+      // PO they were on, gives qtyReceived an all-time count (years of
+      // catalog receivings for the same product) AND anchors the sales
+      // window to an ancient receivedDate, making qtySold effectively
+      // all-time too.
       //
-      // Fix: scope receivings to the real POs that the linked-POs panel
-      // (slice 6.7) identifies as covering this buy — i.e., POs with at
-      // least one line whose productId matches a draft's
-      // fulfilledProductId. Both qtyReceived and actualReceivedDate are
-      // now bounded to receivings on THESE PONs only. Same productId
-      // join used by `lib/buyerDraftRealPoLink.ts`.
-      // Resolve the buy's real-PO scope. Extracted helper because the
-      // explicit-vs-empirical branching pushed the handler's cognitive
-      // complexity over the threshold; see resolveLinkedPoScope below.
+      // So receivings are scoped to the real POs the linked-POs panel
+      // shows for this buy (its explicit links when it has any, otherwise
+      // POs with at least one line whose productId matches a draft's
+      // fulfilledProductId), and both qtyReceived and actualReceivedDate
+      // are bounded to receivings on THESE PONs only. Same productId join
+      // used by `lib/buyerDraftRealPoLink.ts`. resolveLinkedPoScope below
+      // makes the explicit-vs-empirical choice.
       const scope = await resolveLinkedPoScope(buy, productIdsInScope);
       const { linkedRealPoIds, draftPoToLinkedPoIds } = scope;
       const { receipts, earliestReceivedByPoId, earliestReceivedByProductId } =
@@ -238,7 +234,7 @@ export default requirePermission(
                 orderedQuantity: true,
                 netPrice: true,
                 cost: true,
-                // Phase 6.8.1 — orderDate for per-frame window filtering
+                // orderDate for per-frame window filtering
                 // in `computePerformance`. The buy-wide gte filter above
                 // is the broad SQL scope; the helper tightens each frame
                 // to its OWN earliest receivedDate from the linked POs.
@@ -261,7 +257,7 @@ export default requirePermission(
         Math.floor((Date.now() - buy.created.getTime()) / (24 * 60 * 60 * 1000)),
       );
 
-      // Phase 6.3 (2026-05-13) — STOCK product set = the buyer's drafted
+      // STOCK product set = the buyer's drafted
       // (linked) products for this Buy. Sales of these productIds count
       // as STOCK sold (came off the planned shelf); other frame-mate
       // variant sales count as SPECIAL orders. Status logic uses STOCK
@@ -272,7 +268,7 @@ export default requirePermission(
           .filter((id): id is number => id !== null && id !== undefined),
       );
 
-      // Phase 6.8.1 — build the per-frame sales window map from the
+      // Build the per-frame sales window map from the
       // linked-PO receipts. For each frame, the window starts at the
       // EARLIEST receivedDate of any of its products. Frames not
       // received yet are absent from the map → no per-frame filter
@@ -366,19 +362,17 @@ export default requirePermission(
   },
 );
 
-// Slice 6.8 (revised 2026-05-14 per user feedback) — load receivings
-// SCOPED to a specific set of real PO ids.
+// Load receivings SCOPED to a specific set of real PO ids.
 //
-// Previously this scoped by productId only, which gave qtyReceived an
-// all-time count (catalog products receive across many buys; a single
-// product might have years of receivings unrelated to THIS buy).
-// Anchor for actualReceivedDate was similarly skewed back too far,
-// making the sales window effectively "all time."
+// Scoping by productId alone gives qtyReceived an all-time count (catalog
+// products receive across many buys; a single product might have years of
+// receivings unrelated to THIS buy) and skews the actualReceivedDate
+// anchor back too far, making the sales window effectively "all time."
 //
-// Fix: caller computes the linked-real-PO set first (via productId
-// match — same logic the linked-POs panel uses), then this query is
-// bounded by those real PO ids. Both qtyReceived and the per-PO
-// earliest receivedDate now reflect only the buy's actual coverage.
+// So the caller computes the linked-real-PO set first
+// (resolveLinkedPoScope — the same set the linked-POs panel shows), and
+// this query is bounded by those real PO ids. Both qtyReceived and the
+// per-PO earliest receivedDate reflect only the buy's actual coverage.
 async function loadReceivings(linkedRealPoIds: readonly number[]): Promise<{
   receipts: PerformanceReceiptLine[];
   earliestReceivedByPoId: Map<number, Date>;
@@ -412,7 +406,7 @@ async function loadReceivings(linkedRealPoIds: readonly number[]): Promise<{
   // Per-PO earliest receivedDate. The window anchor caller picks the
   // earliest across the draft PO's linked real POs (per-draft-PO).
   const earliestReceivedByPoId = new Map<number, Date>();
-  // Phase 6.8.1 — per-productId earliest receivedDate. Lets the helper
+  // Per-productId earliest receivedDate. Lets the helper
   // gate each frame's sales by that frame's actual arrival date.
   const earliestReceivedByProductId = new Map<number, Date>();
   for (const r of rows) {
@@ -434,7 +428,7 @@ async function loadReceivings(linkedRealPoIds: readonly number[]): Promise<{
   return { receipts, earliestReceivedByPoId, earliestReceivedByProductId };
 }
 
-// Phase 6.8.1 — roll up product-level receivedDate into frame-level
+// Roll up product-level receivedDate into frame-level
 // receivedDate by taking the EARLIEST across all of a frame's
 // products. "When did any variant of this frame first show up in
 // our warehouse?" — that's the start of valid sales attribution for
@@ -455,23 +449,19 @@ function buildFrameWindowStartByKey(
   return out;
 }
 
-// Slice 6.8.2 (2026-05-15) — productId-only matching pulled in historical
-// real POs that happened to share a productId but were placed years before
-// this Buy existed. On a real buy, dozens of historical POs matched via
-// productId, the earliest placed years before the buy was created. That gave
-// qtyReceived an all-time count and anchored the sales window to years-old
-// receivings instead of "since this buy was received." Both symptoms
-// surfaced as wrong numbers on the Buy performance page.
-//
-// Fix: bound the productId match by `orderDate` via `computeBuyLinkCutoff`
-// in `lib/buyerDraftBuyLinkCutoff.ts`. See that module's header for the
-// rationale and the fallback chain.
+// Why the empirical productId match is bounded by date: productId-only
+// matching pulls in historical real POs that share a productId but were
+// placed years before this Buy existed. That gives qtyReceived an all-time
+// count and anchors the sales window to years-old receivings instead of
+// "since this buy was received" — wrong numbers on the Buy performance
+// page. `computeBuyLinkCutoff` in `lib/buyerDraftBuyLinkCutoff.ts` bounds
+// the match by `orderDate`; see that module's header for the rationale and
+// the fallback chain.
 
-// Slice 6.14 (2026-05-22) — when the buy has explicit M:N links to
-// real POs (via BuyerDraftPoRealPoLink), build the per-draft-PO map
-// directly from those links. Each draft PO can now have N real POs
-// linked (forward-flow auto-link, manual operator links, historical
-// imports — all use the same join table).
+// When the buy has explicit M:N links to real POs (via
+// BuyerDraftPoRealPoLink), build the per-draft-PO map directly from those
+// links. Each draft PO can have N real POs linked (forward-flow auto-link,
+// manual operator links, historical imports — all use the same join table).
 function buildExplicitDraftPoMap(
   draftPos: ReadonlyArray<{ id: number; realPoLinks: ReadonlyArray<{ realPoId: number }> }>,
 ): Map<number, Set<number>> {
@@ -484,11 +474,10 @@ function buildExplicitDraftPoMap(
   return out;
 }
 
-// Resolve the buy's real-PO scope: when explicit Slice 6.14 links
-// exist they're authoritative; otherwise fall through to the
-// empirical productId join with the (now 3-month) date cutoff.
-// Extracted from the main handler 2026-05-22 to keep handler CC under
-// 15 per Sonar S3776.
+// Resolve the buy's real-PO scope: when explicit links exist they're
+// authoritative; otherwise fall through to the empirical productId join
+// with the 3-month date cutoff. Kept out of the main handler to hold its
+// cognitive complexity under 15 (Sonar S3776).
 interface LinkedPoScopeResult {
   linkedRealPoIds: number[];
   draftPoToLinkedPoIds: Map<number, Set<number>>;
@@ -521,7 +510,7 @@ async function resolveLinkedPoScope(
   return { linkedRealPoIds, draftPoToLinkedPoIds };
 }
 
-// Slice 6.8 — find the set of real PurchaseOrder ids that have at
+// Find the set of real PurchaseOrder ids that have at
 // least one line matching any drafted product's `fulfilledProductId`,
 // bounded by date so historical catalog noise doesn't slip in.
 async function findLinkedRealPoIds(
@@ -539,13 +528,12 @@ async function findLinkedRealPoIds(
   return Array.from(new Set(matchingLines.map((l) => l.purchaseOrderId)));
 }
 
-// Slice 6.8 — for each buyer-draft PO, find the set of real PO ids
-// whose lines match any of THAT draft PO's drafted productIds.
-// Per-draft-PO precision (vs. per-vendor in the previous design)
-// stops a vendor's long catalog history from anchoring the window
-// to ancient receivings unrelated to this specific draft PO. The
-// orderDate cutoff (from `computeBuyLinkCutoff`) provides a second
-// guard against productId-match noise from older buys.
+// For each buyer-draft PO, find the set of real PO ids whose lines
+// match any of THAT draft PO's drafted productIds. Matching per draft
+// PO rather than per vendor stops a vendor's long catalog history
+// from anchoring the window to ancient receivings unrelated to this
+// specific draft PO. The orderDate cutoff (from `computeBuyLinkCutoff`)
+// provides a second guard against productId-match noise from older buys.
 async function mapDraftPoToLinkedRealPos(
   buyId: number,
   orderDateCutoff: Date | null,
@@ -593,7 +581,7 @@ async function mapDraftPoToLinkedRealPos(
   return out;
 }
 
-// Slice 6.8 — pick the earliest receivedDate among a draft PO's
+// Pick the earliest receivedDate among a draft PO's
 // linked real POs. Returns null when the draft PO has no linked
 // receivings yet (the helper falls back to planned dates).
 function earliestReceivedDateForDraftPo(

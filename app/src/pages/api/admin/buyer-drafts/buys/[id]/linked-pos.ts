@@ -4,7 +4,7 @@
 // real POS PurchaseOrder rows. Joining condition is
 // `BuyerDraftItem.fulfilledProductId === PurchaseOrderItem.productId`
 // — the link the buyer set at draft-time via barcode-lookup, catalog
-// picker, or slice 5 auto-link.
+// picker, or the Stock-by-Item auto-link (`autoLinkBuyerDrafts`).
 //
 // Used by the Buy performance page to show "real POs covering this
 // Buy" with 1:N relationships handled (one draft PO can map to
@@ -62,8 +62,8 @@ export default requirePermission(
 
       // 2. Draft POs for this Buy (for the per-draft-PO rollup view).
       //    Pull `expectedShipMonth` (for the date cutoff) + the
-      //    `realPoLinks` (Slice 6.14 M:N join — drives the explicit-
-      //    import precedence first introduced in Slice 6.13).
+      //    `realPoLinks` (the M:N draft-PO ↔ real-PO join, which drives
+      //    the explicit-link precedence below).
       const draftPoRows = await prisma.buyerDraftPurchaseOrder.findMany({
         where: { buyId },
         select: {
@@ -78,7 +78,7 @@ export default requirePermission(
         .map((d) => d.fulfilledProductId)
         .filter((v): v is number => v !== null);
 
-      // Explicit-link set (Slice 6.14, M:N). When ANY draft PO on the buy
+      // Explicit-link set (M:N). When ANY draft PO on the buy
       // has rows in BuyerDraftPoRealPoLink — whether AUTO (forward-flow
       // auto-link), MANUAL (operator clicked "link to existing"), or
       // HISTORICAL_IMPORT — those are AUTHORITATIVE. Empirical productId
@@ -88,20 +88,20 @@ export default requirePermission(
         draftPoRows.flatMap((p) => p.realPoLinks.map((l) => l.realPoId)),
       );
 
-      // Slice 6.8.2 (2026-05-15) — bound the productId match by
-      // orderDate. Without this, a product that has been on multiple
-      // POs over the years pulls every historical PO into the linked
-      // set, anchoring sales windows to ancient receivings unrelated
-      // to this buy. Tightened in two passes after auditing a buy:
-      // first 12 → 6 months, then 6 → 3 months. For a
+      // Bound the productId match by orderDate. Without this, a product
+      // that has been on multiple POs over the years pulls every
+      // historical PO into the linked set, anchoring sales windows to
+      // ancient receivings unrelated to this buy. Why 3 months: for a
       // spring buy (Jan-Apr ETAs) nothing older than the preceding
-      // October market is expected. October-market writeups land
-      // ~3 months before the earliest January ETA.
+      // October market is expected, and October-market writeups land
+      // ~3 months before the earliest January ETA; a wider window lets
+      // prior-summer stocking POs in (docs/domains/buyer-drafts.md
+      // "Linked-PO scoping").
       // Cutoff = earliest expectedShipMonth − 3 months, with fallback
       // to buy.created − 3 months. Skipped entirely when explicit
-      // imports exist. Buys with unusually long lead times (custom
+      // links exist. Buys with unusually long lead times (custom
       // furniture, long-lead-time vendors) can override via the
-      // Slice 6.13 explicit-import path — that's the safety valve.
+      // historical-PO import path — that's the safety valve.
       const buyRow = await prisma.buyerDraftBuy.findUnique({
         where: { id: buyId },
         select: { created: true },

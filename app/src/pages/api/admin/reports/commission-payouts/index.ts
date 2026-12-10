@@ -15,7 +15,7 @@
 //     Lists locked + draft payouts for the report tab. Filters
 //     optional.
 //
-// Origin: owner direction 2026-05-27.
+// A lockable payout ledger is the owner's decision (docs/domains/commission.md).
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requirePermission } from "@/lib/auth/requireAuth";

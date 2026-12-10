@@ -49,12 +49,12 @@ export interface JournalResult {
  * B3 sale-in-reverse refund path.
  *
  * Business days, because that is the day generateSalesJournal covers
- * (businessDayRange in the store's zone). This read the UTC date
- * (`DATE("paymentDate")`), and a sale rung after 7pm in New York falls on the
- * next UTC date once the clocks go back: on 2026-11-01 the seed picked
- * 2026-11-02 for that evening's sales, the journal for the business day
- * 2026-11-02 found none, and the seed -- CI's setup step -- failed. In summer
- * the last sale hour ends before midnight UTC, which is why it went unseen. */
+ * (businessDayRange in the store's zone). Never the UTC date
+ * (`DATE("paymentDate")`): once the clocks go back, a sale rung after 7pm in
+ * New York falls on the next UTC date, so the seed picks a day whose
+ * business-day journal finds no sales, and the seed -- CI's setup step --
+ * fails. In summer the last sale hour ends before midnight UTC, so a summer
+ * run never shows it. */
 async function pickRepresentativeDays(prisma: PrismaClient, sampleCount: number): Promise<Date[]> {
   // "paymentDate" is a UTC instant stored without a zone: read it as UTC, then
   // take its date on the business's clock.
@@ -127,8 +127,8 @@ export async function seedJournalEntries(
   // Every seeded day must balance on its own. A plug means a payment or a line
   // is missing from the day, in the seed or in the journal, and the entry hides
   // it: once the plug is in, its totals agree. Refunds seeded on the original
-  // order instead of a return order did exactly that on every sampled refund
-  // day until 2026-10-27. CI's setup job runs this seed, so this is a gate.
+  // order instead of a return order do exactly that. CI's setup job runs this
+  // seed, so this is a gate.
   const plugged = result.entries.filter((e) => e.overShort !== 0);
   if (plugged.length > 0) {
     throw new Error(

@@ -1,11 +1,13 @@
 // /app/src/pages/api/accounting/journal-entries/[id]/reconcile.ts
 //
-// Phase 0 control C1: runs the reconciliation for a specific journal
-// entry's date. Triggered by a button on the JE detail page rather
-// than a cron -- the reconciliation is most useful at the moment the
-// accountant is about to export, not on a schedule.
+// Control C1 (docs/domains/accounting.md "C1 — Daily reconciliation cron"):
+// runs the reconciliation for a specific journal entry's date. Triggered by a
+// button on the JE detail page rather than a cron -- the reconciliation is
+// most useful at the moment the accountant is about to export, not on a
+// schedule.
 //
-// MANAGER/ADMIN only -- the result drives the decision to export.
+// Gated on View accounting (accounting.read) -- the result drives the
+// decision to export.
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { Session } from "next-auth";

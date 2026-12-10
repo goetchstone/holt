@@ -1,6 +1,7 @@
 // /app/src/lib/buyerDraftFromProduct.ts
 //
-// Slice 4.5 — barcode lookup of existing Products into a draft.
+// Barcode lookup of existing Products into a draft
+// (docs/domains/buyer-drafts.md, "Quick add by barcode").
 //
 // Pure helper: given a hydrated Product, return the create body for a
 // new `BuyerDraftItem` that pre-fills the buyer's "Quick add" flow.
@@ -50,12 +51,12 @@ export interface DraftItemFromProductBody {
   productHeight: string | null;
   source: "MANUAL"; // catalog re-order is still a manual decision by the buyer
   notes: string;
-  // Slice 6.1 (2026-05-12) — the buyer just told us "this catalog item IS
-  // the draft" by scanning its barcode, so link them at create time. The
-  // Slice 6 performance report and Slice 6.1 display fallback both read
+  // The buyer just told us "this catalog item IS the draft" by scanning
+  // its barcode, so link them at create time. The Buy performance report
+  // and the linked-Product display fallback both read
   // `fulfilledProductId`; if we don't set it here the buyer would have to
-  // wait for Slice 5's auto-link (which doesn't fire for already-catalog
-  // items — there's no NEW UPC arriving in Stock-by-Item to match) or do
+  // wait for the Stock-by-Item auto-link (which doesn't fire for
+  // already-catalog items — there's no NEW UPC arriving to match) or do
   // it by hand. Either way, breaks the "I scanned a barcode and now my
   // report shows sales" expectation.
   fulfilledProductId: number;

@@ -1,18 +1,16 @@
 // /app/src/lib/buyerDraftAutoFulfillPo.ts
 //
-// Slice 6.10 (2026-05-14) — auto-flip BuyerDraftPurchaseOrder to
-// FULFILLED when every drafted item on it has arrived in real life.
-//
-// User direction 2026-05-14: "Should the system mark the po fulfilled
-// automatically once it is received?"
+// Auto-flip BuyerDraftPurchaseOrder to FULFILLED when every drafted
+// item on it has arrived in real life (the owner asked for this).
 //
 // What "received in real life" means here: the draft item's
 // `fulfilledProductId` (set at draft-time via barcode-lookup, catalog
-// picker, or slice 5 auto-link) appears on a real `PurchaseOrderItem`
-// whose parent `PurchaseOrder.status = "RECEIVED_FULL"`. We don't
-// require a persistent draft→real PO link — the productId join is the
-// same signal slice 6.7 uses for the linked-POs panel, made permanent
-// here by stamping `BuyerDraftPurchaseOrder.status = "FULFILLED"`.
+// picker, or the Stock-by-Item auto-link) appears on a real
+// `PurchaseOrderItem` whose parent `PurchaseOrder.status` is
+// RECEIVED_FULL or RECEIVED_PARTIAL. We don't require a persistent
+// draft→real PO link — the productId join is the same signal the Linked
+// Real POs panel uses (docs/DECISIONS.md #7), made permanent here by
+// stamping `BuyerDraftPurchaseOrder.status = "FULFILLED"`.
 //
 // Pure helper — no I/O. Caller does the Prisma queries; helper
 // decides which draft POs are now eligible.

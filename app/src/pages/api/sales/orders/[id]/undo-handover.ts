@@ -4,7 +4,8 @@
 // mistake (lib/fulfilment/undoHandover.ts): its units come back on the books
 // committed to it, the order reopens, a delivery goes back in the dispatch
 // pool. "Undo a handover" (sales.undo-handover) is a manager's by default
-// (owner, 2026-11-03); refused once commission on the order is paid out.
+// (owner decision, DECISIONS.md #38); refused once commission on the order is
+// paid out.
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { Session } from "next-auth";
