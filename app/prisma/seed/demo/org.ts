@@ -14,7 +14,7 @@ export const ORG_SLUG = "holt-home-rug-co";
 /**
  * Holt's own mark, the plate with the slab-serif H (public/brand), in Holt's
  * navy and gold rather than this demo's ink and clay: the store is named for
- * the product. Chosen 2026-12-10.
+ * the product.
  *
  * - logoUrl heads the dark sidebar (32 px), the storefront and page headers,
  *   and, when the store turns it on, every email (lib/email/look.ts). Gmail
