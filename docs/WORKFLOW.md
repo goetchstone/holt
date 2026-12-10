@@ -117,7 +117,7 @@ so you rarely need to invoke them manually:
 
 - **osv-scanner** runs when `package.json` or `package-lock.json` changed.
 - **Semgrep** runs when `src/pages/api/`, `src/lib/auth/`, `lib/prisma.ts`,
-  `lib/rateLimit.ts`, `lib/githubApp.ts`, `lib/gmailClient.ts`, or
+  `lib/rateLimit.ts`, `lib/githubApp.ts`, `lib/adapters/legacyPos/gmailClient.ts`, or
   `lib/stripe*` changed.
 
 Front-end-only changes skip both — CI still runs them on the push side
