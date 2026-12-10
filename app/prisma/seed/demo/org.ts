@@ -11,6 +11,27 @@ const SEED_ACTOR = "seed:demo";
 
 export const ORG_SLUG = "holt-home-rug-co";
 
+/**
+ * Holt's own mark, the plate with the slab-serif H (public/brand), in Holt's
+ * navy and gold rather than this demo's ink and clay: the store is named for
+ * the product. Chosen 2026-12-10.
+ *
+ * - logoUrl heads the dark sidebar (32 px), the storefront and page headers,
+ *   and, when the store turns it on, every email (lib/email/look.ts). Gmail
+ *   and Outlook show no SVG, so it is a PNG, at 192 px to stay sharp on 2x
+ *   and 3x screens. The gold rim keeps the plate's outline on dark and light
+ *   grounds alike.
+ * - loginLogoUrl sits on the white sign-in card (56 px): the gold inlay, as
+ *   SVG, which only browsers have to draw.
+ * - faviconUrl is a 32 px PNG drawn on the 16 px grid, so the browser's own
+ *   halving to 16 px stays sharp.
+ */
+export const DEMO_BRANDING = {
+  logoUrl: "/brand/holt-mark-gold-rim.png",
+  loginLogoUrl: "/brand/holt-mark-gold-inlay.svg",
+  faviconUrl: "/brand/favicon-32.png",
+} as const;
+
 export interface OrgSetup {
   organizationId: number;
 }
@@ -73,6 +94,7 @@ export async function seedOrg(prisma: PrismaClient): Promise<OrgSetup> {
         brandGray: "#BFB8AC",
         brandBlue: "#4F6B86",
       },
+      ...DEMO_BRANDING,
       // Sensible defaults for a store that runs its whole operation on
       // the platform -- this is the "full native chain" seed, so every
       // module the seed touches is switched on.

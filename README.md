@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="app/public/brand/holt-mark-gold-rim.svg">
+    <img src="app/public/brand/holt-mark-gold-inlay.svg" alt="Holt" width="96" height="96">
+  </picture>
+</p>
+
 # Holt
 
 [![CI](https://github.com/goetchstone/holt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/goetchstone/holt/actions/workflows/ci.yml)
