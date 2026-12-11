@@ -1,8 +1,9 @@
 // app/prisma/seed/demo/journal.ts
 //
 // Generates real JournalEntry rows by calling the PRODUCTION
-// `generateSalesJournal()` (lib/journalEntry.ts) for a handful of days
-// spread across the seed window — never hand-written journal rows. This
+// `generateSalesJournal()` (lib/journalEntry.ts) for every business day that
+// has a payment, so the journal page covers the whole seeded history — never
+// hand-written journal rows. This
 // is the proof the whole native chain (chart of accounts -> SystemGLMapping
 // -> Payment -> OrderLineItem -> AccountGroup) actually works: if any
 // mapping were missing, generateSalesJournal would either throw (0 payments
@@ -43,10 +44,7 @@ export interface JournalResult {
   }[];
 }
 
-/** Distinct business days (SEED_TIME_ZONE) that have at least one Payment,
- * evenly sampled across the range plus a day that's guaranteed to include a
- * refund — so the journal run exercises both the plain-sale path and the
- * B3 sale-in-reverse refund path.
+/** Every business day (SEED_TIME_ZONE) that has at least one Payment.
  *
  * Business days, because that is the day generateSalesJournal covers
  * (businessDayRange in the store's zone). Never the UTC date
@@ -55,37 +53,19 @@ export interface JournalResult {
  * business-day journal finds no sales, and the seed -- CI's setup step --
  * fails. In summer the last sale hour ends before midnight UTC, so a summer
  * run never shows it. */
-async function pickRepresentativeDays(prisma: PrismaClient, sampleCount: number): Promise<Date[]> {
+async function paymentDays(prisma: PrismaClient): Promise<Date[]> {
   // "paymentDate" is a UTC instant stored without a zone: read it as UTC, then
   // take its date on the business's clock.
   const businessDay = `DATE(("paymentDate" AT TIME ZONE 'UTC') AT TIME ZONE $1)`;
-  const allDays = await prisma.$queryRawUnsafe<{ day: Date }[]>(
+  const rows = await prisma.$queryRawUnsafe<{ day: Date }[]>(
     `SELECT DISTINCT ${businessDay} AS day FROM "Payment" ORDER BY day ASC`,
     SEED_TIME_ZONE,
   );
-  if (allDays.length === 0) return [];
-
-  const refundDayRows = await prisma.$queryRawUnsafe<{ day: Date }[]>(
-    `SELECT DISTINCT ${businessDay} AS day FROM "Payment" WHERE "isRefund" = true ORDER BY day ASC LIMIT 1`,
-    SEED_TIME_ZONE,
-  );
-
-  const picks = new Set<string>();
-  const days = allDays.map((r) => r.day);
-  for (let i = 0; i < sampleCount; i++) {
-    const idx = Math.min(days.length - 1, Math.round((i / (sampleCount - 1)) * (days.length - 1)));
-    picks.add(days[idx].toISOString().slice(0, 10));
-  }
-  if (refundDayRows[0]) picks.add(refundDayRows[0].day.toISOString().slice(0, 10));
-
-  return [...picks].sort().map((d) => new Date(`${d}T00:00:00.000Z`));
+  return rows.map((r) => new Date(`${r.day.toISOString().slice(0, 10)}T00:00:00.000Z`));
 }
 
-export async function seedJournalEntries(
-  prisma: PrismaClient,
-  sampleDayCount = 5,
-): Promise<JournalResult> {
-  const days = await pickRepresentativeDays(prisma, sampleDayCount);
+export async function seedJournalEntries(prisma: PrismaClient): Promise<JournalResult> {
+  const days = await paymentDays(prisma);
   const result: JournalResult = {
     daysProcessed: [],
     daysOffset: [],
@@ -99,9 +79,8 @@ export async function seedJournalEntries(
     const { journalEntry, warnings, overShort } = await generateSalesJournal(day, SEED_ACTOR);
     const dayKey = day.toISOString().slice(0, 10);
 
-    // pickRepresentativeDays deliberately includes the first refund day, and in
-    // this seed that day carries a sale AND its full refund -- which offsets to
-    // zero in every account, so there is no entry to post. Nothing is wrong:
+    // A day that carries a sale AND its full refund offsets to zero in every
+    // account, so there is no entry to post. Nothing is wrong:
     // generateSalesJournal returns journalEntry: null for exactly this case and
     // still throws when it had nothing to build from, which is the missing-GL-
     // mapping break this seed exists to surface. Record the skip and move on.
