@@ -19,6 +19,7 @@ import {
   BuyerDraftBuyStatus,
 } from "@prisma/client";
 import { parseQty } from "./inventory/qtyInput";
+import { round2 } from "@/lib/money";
 
 // ─── Whitelisted enum values ──────────────────────────────────────────
 
@@ -443,7 +444,7 @@ function formatDimensions(w: DimensionInput, l: DimensionInput, h: DimensionInpu
     const n = typeof v === "number" ? v : Number(v);
     if (!Number.isFinite(n)) return null;
     // Trim trailing zeros so 30.00 → "30", 39.5 → "39.5"
-    return String(Number.parseFloat(n.toFixed(2)));
+    return String(round2(n));
   };
   const wStr = fmt(w);
   const lStr = fmt(l);

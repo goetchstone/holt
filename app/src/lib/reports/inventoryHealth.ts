@@ -14,6 +14,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { productCostSql } from "@/lib/purchasing/landedCost";
 import { countedItemLineSql } from "@/lib/reports/revenueScope";
+import { round2 } from "@/lib/money";
 
 // What a unit on hand is worth: its landed cost, else its catalog cost (GAP-02).
 // A constant fragment, never caller input.
@@ -72,7 +73,6 @@ export interface InventoryHealthRawRow {
   uncosted_units: number | null;
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const pctOf = (part: number, whole: number): number | null =>
   whole > 0 ? round2((part / whole) * 100) : null;
 

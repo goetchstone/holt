@@ -38,10 +38,10 @@ import {
   findActivePendingPayment,
   followUpWebhookPayment,
   recordPendingPayment,
-  round2,
   voidPendingPayment,
   VoidError,
 } from "@/lib/paymentService";
+import { round2 } from "@/lib/money";
 
 export type ReaderPaymentStatus = "WAITING" | "APPROVED" | "DECLINED" | "CANCELED";
 

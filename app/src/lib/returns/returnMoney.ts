@@ -17,7 +17,7 @@
 //     refund to store credit spent on that order (refundReturn.ts), so it is
 //     counted the same way.
 
-import { roundMoney as round2 } from "@/lib/money";
+import { round2 } from "@/lib/money";
 import { roundQty, qtyEquals } from "@/lib/inventory/quantity";
 
 export class ReturnMoneyError extends Error {}

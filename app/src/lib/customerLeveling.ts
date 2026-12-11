@@ -12,6 +12,7 @@
 import { prisma, TX_TIMEOUT } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { countedItemLineSql, countedItemLineSqlText } from "@/lib/reports/revenueScope";
+import { round2 } from "@/lib/money";
 
 // --- Department Group Configuration ---
 
@@ -291,8 +292,8 @@ export async function recalculateCustomerLevels(): Promise<RecalculationResult> 
       groupStatsResult[group] = {
         group,
         count: parsed.length,
-        avgFreq: Math.round(avgFreq * 100) / 100,
-        avgValue: Math.round(avgValue * 100) / 100,
+        avgFreq: round2(avgFreq),
+        avgValue: round2(avgValue),
         windowMonths: config.windowMonths,
       };
 

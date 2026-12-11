@@ -9,6 +9,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { PurchaseOrderStatus } from "@prisma/client";
 import { computeTotalPaid, countedPaymentWhere } from "@/lib/paymentBalance";
+import { round2 } from "@/lib/money";
 
 export interface OpenOrdersReport {
   purchaseOrders: Array<{
@@ -72,7 +73,6 @@ const CLOSED_STATUSES: PurchaseOrderStatus[] = [
 ];
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export async function getOpenOrdersReport(prisma: PrismaClient): Promise<OpenOrdersReport> {
   const nowMs = Date.now();

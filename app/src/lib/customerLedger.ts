@@ -34,7 +34,7 @@
 //
 // 5. `validateAgainstSource()` cross-checks the ledger-derived balance
 //    against the source-of-truth balance computed from
-//    `paymentService.computeBalance` over all of a customer's orders.
+//    `paymentBalance.computeBalance` over all of a customer's orders.
 //    The two MUST agree to within $0.01 (`MICRO_BALANCE_THRESHOLD`).
 //    Any drift is a hard error — that's the entire reason this ledger
 //    exists, to be reconcilable to source.
@@ -57,6 +57,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isPaymentExcludedFromBalance } from "@/lib/paymentBalance";
 import { isCountedLine, isRevenueStatus } from "@/lib/salesOrderRevenue";
+import { round2 } from "@/lib/money";
 
 export type CustomerLedgerEntryType =
   | "SALE"
@@ -136,9 +137,6 @@ export const LEDGER_TOLERANCE = 0.005;
  * Round to 2 decimal places. Local copy to avoid pulling money.ts which
  * has its own toolchain costs in test bundles.
  */
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
 
 /**
  * Append a new ledger entry AND atomically bump
@@ -245,7 +243,7 @@ export function computeRunningBalance(entries: ReadonlyArray<{ amount: number | 
 /**
  * Pure: validate that a ledger-derived balance agrees with a source-of-
  * truth balance computed independently (typically via
- * `paymentService.computeBalance` summed across all the customer's
+ * `paymentBalance.computeBalance` summed across all the customer's
  * orders). Used by:
  *   - the AR-drift check (lib/customerArDrift.ts) — flag any customer
  *     where ledger != source, including its hand-picked cutover-validation
@@ -304,7 +302,7 @@ export function validateAgainstSource(
  *       happens (mirrors the SOR plan's deposit model)
  *   +1: REFUND_ISSUED — we paid customer back; the prior payment is
  *       reversed so balance returns to whatever the underlying sale
- *       still requires. Mirrors `paymentService.computeBalance`'s
+ *       still requires. Mirrors `paymentBalance.computeBalance`'s
  *       refund handling: refunds SUBTRACT from totalPaid (= ADD to
  *       balanceDue).
  *   +1: ADJUSTMENT_DEBIT — manager-entered correction, debit side
@@ -328,7 +326,7 @@ export function signForType(type: CustomerLedgerEntryType): 1 | -1 {
 
 /**
  * Compute a customer's source-of-truth AR balance from their orders +
- * line items + payments. Mirrors `paymentService.computeBalance` but
+ * line items + payments. Mirrors `paymentBalance.computeBalance` but
  * sums across ALL of a customer's orders rather than per-order, and
  * does NOT apply the micro-balance snap-to-zero (the ledger needs
  * exact values). Used by:

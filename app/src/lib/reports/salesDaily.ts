@@ -10,6 +10,7 @@ import type { PrismaClient, Prisma } from "@prisma/client";
 import { SALES_REVENUE_STATUSES, COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
 import { businessDayKey, businessDayRange } from "@/lib/reports/businessDay";
 import { getBusinessTimeZone } from "@/lib/appSettings";
+import { round2 } from "@/lib/money";
 
 export interface SalesDailyParams {
   startDate?: string; // YYYY-MM-DD
@@ -96,7 +97,7 @@ export async function getSalesDaily(
       return {
         orderDate,
         storeLocation,
-        totalSales: Math.round(data.totalSales * 100) / 100,
+        totalSales: round2(data.totalSales),
         transactionCount: data.transactionCount,
       };
     })

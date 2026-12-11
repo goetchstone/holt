@@ -1,7 +1,7 @@
 // /app/__tests__/paymentBalance.test.ts
 //
 // Unit coverage for the shared "which payments count as money received"
-// rule (lib/paymentBalance.ts) that paymentService.computeBalance,
+// rule (lib/paymentBalance.ts) that paymentBalance.computeBalance,
 // customerLedger.computeSourceBalance, reports/balanceAging.getBalanceAging,
 // and OrderDetailView's client-side total all now share. Pure functions, no
 // I/O -- the whole point of extracting them here is that these exact cases

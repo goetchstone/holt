@@ -6,11 +6,12 @@ import { requirePermission } from "@/lib/auth/requireAuth";
 import { getErrorMessage } from "@/lib/toastError";
 import { getErrorCode } from "@/lib/errorCode";
 import { isClosedCard } from "@/lib/giftCardLedger";
+import { round2 } from "@/lib/money";
 
 /** An amount from the report: a number, or null when the cell can't be read. */
 function readAmount(cell: string | undefined): number | null {
   const n = Number.parseFloat(cell ?? "");
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+  return Number.isFinite(n) && n >= 0 ? round2(n) : null;
 }
 
 export const config = {
@@ -91,8 +92,8 @@ export default requirePermission("payment.giftcard.issue", async (req, res, sess
             where: { giftCardId: existing.id, transactionType: { not: "IMPORT" } },
           });
           if (used > 0) return "used" as const;
-          const before = Math.round(Number(card.currentBalance) * 100) / 100;
-          const change = Math.round((remainingAmount - before) * 100) / 100;
+          const before = round2(Number(card.currentBalance));
+          const change = round2(remainingAmount - before);
           await tx.giftCard.update({
             where: { id: existing.id },
             data: {

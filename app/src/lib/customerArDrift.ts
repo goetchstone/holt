@@ -29,6 +29,7 @@ import {
   computeSourceBalance,
   type OrderForLedgerSource,
 } from "@/lib/customerLedger";
+import { round2 } from "@/lib/money";
 
 /** One customer's snapshot for the drift comparison. */
 export interface CustomerArInput {
@@ -90,8 +91,9 @@ export function compareCustomerArBalances(inputs: ReadonlyArray<CustomerArInput>
   const drifted: DriftRow[] = [];
 
   for (const c of inputs) {
-    const sourceBalance =
-      Math.round((computeSourceBalance(c.orders) + (c.standaloneInvoiceBalance ?? 0)) * 100) / 100;
+    const sourceBalance = round2(
+      computeSourceBalance(c.orders) + (c.standaloneInvoiceBalance ?? 0),
+    );
     const v = validateAgainstSource(c.storedBalance, sourceBalance);
     if (v.ok) {
       ok += 1;
@@ -115,7 +117,7 @@ export function compareCustomerArBalances(inputs: ReadonlyArray<CustomerArInput>
     checked: inputs.length,
     ok,
     drifted,
-    totalAbsoluteDrift: Math.round(totalAbsoluteDrift * 100) / 100,
+    totalAbsoluteDrift: round2(totalAbsoluteDrift),
   };
 }
 

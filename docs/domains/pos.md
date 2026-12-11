@@ -25,6 +25,13 @@ REGISTER role exists specifically for counter staff; its POS-relevant permission
 
 ## Payment recording — `lib/paymentService.ts`
 
+**What sits beside it, and why.** Code that `paymentService` and its callers both need lives a level below them, so no module imports one that imports it back (`__tests__/importCycles.test.ts`):
+
+- `lib/paymentBalance.ts` holds `computeBalance`, the balance every screen and payment path uses; the gift-card lines read it without importing `paymentService`.
+- `lib/payments/stalePendingSweep.ts` holds `sweepStalePendingPayments`, which calls both `paymentService` and `cardReaderPayments` (and `cardReaderPayments` imports `paymentService`).
+- `lib/consignmentSales.ts` holds the consignment follow-ups a sale going ahead runs (`docs/domains/consignment.md`).
+- `lib/money.ts` holds `round2` (`docs/domains/accounting.md`, "Rounding to cents").
+
 Source of truth for the ERP-native `Payment` writes — POS tender, refund processing, store-credit usage, gift-card redemption, and the PENDING→COMPLETED processor lifecycle. It is not the only writer: imported POS payments bypass this and go through `runPaymentsImport` (`lib/adapters/legacyPos/runners.ts`), and `lib/billing/invoiceService.ts` creates manually recorded invoice `Payment` rows with `tx.payment.create` directly (labelled from `INVOICE_PAYMENT_LABELS`). An invoice's card payment link is not one of them: it goes through `startHostedCheckout` like the order routes.
 
 **A payment's label is its method, never its purpose.** `Payment.paymentType` is what the sales journal maps to a GL account (`POS_PAYMENTS`), so a card payment must read "Card". Until 2026-10-27 `pages/api/portal/pay.ts` and `pages/api/stripe/send-payment-link.ts` wrote their own PENDING rows and labelled a partial payment "Deposit", the journal's deposit OFFSET label: the card money posted to the wrong account and the daily reconciliation left it out of tender. Every hosted checkout now writes through `recordPendingPayment`, which labels by method and fills the customer. Whether a payment is a deposit is the journal's call, from the invoice date (`settlesOf`). Migration `20261027120000_card_payments_not_deposit` relabelled the existing rows.

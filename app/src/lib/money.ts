@@ -1,14 +1,12 @@
 // /app/src/lib/money.ts
 //
-// Centralized money/decimal utilities. Every Prisma Decimal field in the
-// codebase should pass through these helpers before use in calculations
-// or JSON responses. Eliminates the ad-hoc Number() / toNum() / round2()
-// pattern that caused the customer summary concatenation bug.
+// The one place a money amount is rounded or read from a Prisma Decimal. Only a
+// Prisma type crosses this file's boundary, so client components import it too.
+// __tests__/roundingHome.test.ts fails on a rounding copy anywhere else.
 
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
-type Decimal = Prisma.Decimal;
-type DecimalLike = Decimal | number | string | null | undefined;
+type DecimalLike = Prisma.Decimal | number | string | null | undefined;
 
 // Converts any Prisma Decimal (or null/undefined) to a plain number.
 // Safe to call on values that are already numbers.
@@ -19,10 +17,21 @@ export function toNumber(value: DecimalLike): number {
   return Number.isNaN(n) ? 0 : n;
 }
 
-// Rounds a number to 2 decimal places using banker-safe rounding.
-// Use for all money calculations to prevent floating-point drift.
-export function roundMoney(n: number): number {
-  return Math.round(n * 100) / 100;
+/**
+ * Rounds to two decimal places, half away from zero: the way Postgres rounds a
+ * numeric, so an amount figured here and the same amount figured in SQL, or
+ * written unrounded to a Decimal column, agree to the cent.
+ *
+ * `Math.round(n * 100) / 100` does not. 1.005 is stored as 1.00499…, so it
+ * gives 1.00, and Math.round takes a negative half toward zero (-0.125 gives
+ * -0.12). Fifteen significant digits drop the noise that multiplying by 100
+ * adds and keep every cent of any amount below a trillion.
+ */
+export function round2(n: number): number {
+  if (!Number.isFinite(n)) return n;
+  const rounded = Math.round(Number((Math.abs(n) * 100).toPrecision(15))) / 100;
+  if (rounded === 0) return 0; // never -0
+  return n < 0 ? -rounded : rounded;
 }
 
 // Formats a number as USD currency string for display.
@@ -35,5 +44,5 @@ export function formatUSD(value: DecimalLike): string {
 // Converts a Decimal field to a rounded number in one step.
 // Typical usage in API responses: `netPrice: toMoney(item.netPrice)`
 export function toMoney(value: DecimalLike): number {
-  return roundMoney(toNumber(value));
+  return round2(toNumber(value));
 }

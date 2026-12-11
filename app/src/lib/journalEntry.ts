@@ -19,6 +19,7 @@ import { getBusinessTimeZone } from "@/lib/appSettings";
 import { COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
 import { METHOD_DISPLAY } from "@/lib/paymentMethodDisplay";
 import { SALE_LINE_CARD_ROW } from "@/lib/giftCardLedger";
+import { round2 } from "@/lib/money";
 
 type Decimal = Prisma.Decimal;
 
@@ -341,10 +342,6 @@ const CASH_GL_CODES = ["1-1006"];
 const DEPOSIT_GL_CODES = ["1-1200", "1-1203"];
 // GL codes that receive debits when gift cards are redeemed (liability reduction)
 const LIABILITY_DEBIT_CODES = ["2-2127"];
-
-export function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
 
 export function toNum(d: Decimal | number | null | undefined): number {
   if (d === null || d === undefined) return 0;

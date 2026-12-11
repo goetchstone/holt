@@ -9,7 +9,8 @@
 import type { ConsignmentItemStatus, PrismaClient } from "@prisma/client";
 import { calculateRugPricing } from "@/lib/consignment";
 import type { Rng } from "./rng";
-import { pick, randFloat, randInt, round2, subRng, weightedPick } from "./rng";
+import { pick, randFloat, randInt, subRng, weightedPick } from "./rng";
+import { round2 } from "@/lib/money";
 import { CONSIGNMENT_VENDOR_CODE, CONSIGNMENT_VENDOR_NAME } from "./names";
 import type { StoreSetup } from "./locations";
 

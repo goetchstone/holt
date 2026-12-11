@@ -8,7 +8,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/logger";
-import { computeBalance } from "@/lib/paymentService";
+import { computeBalance } from "@/lib/paymentBalance";
 import { COUNTED_LINE_FILTER } from "@/lib/salesOrderRevenue";
 
 interface LinkedPO {

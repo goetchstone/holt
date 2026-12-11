@@ -10,6 +10,7 @@ import { SalesOrderStatus } from "@prisma/client";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { buildSearchFilter } from "@/lib/buildSearchFilter";
 import { COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
+import { round2 } from "@/lib/money";
 
 export interface CustomerReportRow {
   id: number;
@@ -137,7 +138,7 @@ export async function getCustomersReport(
       tradeCompanyName: c.tradeCompanyName,
       primaryDesigner: c.primaryDesigner?.displayName ?? null,
       orderCount,
-      totalSpend: Math.round(totalSpend * 100) / 100,
+      totalSpend: round2(totalSpend),
       lastOrderDate: lastOrder ? lastOrder.toISOString().slice(0, 10) : null,
       address: addr || null,
       customerLevel: c.customerLevel,

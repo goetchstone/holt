@@ -3,13 +3,16 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import type { Session } from "next-auth";
 import { prisma } from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
+import { InventoryTransferStatus, Prisma } from "@prisma/client";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { logError } from "@/lib/logger";
 import { toQty } from "@/lib/inventory/quantity";
 import { parseQty } from "@/lib/inventory/qtyInput";
 import { InsufficientStockError, lockProducts } from "@/lib/inventory/ledger";
 import { MoveModeError, quickMove, transferForClient } from "@/lib/inventory/transfers";
+
+const TRANSFER_STATUSES = new Set<string>(Object.values(InventoryTransferStatus));
+const isTransferStatus = (s: string): s is InventoryTransferStatus => TRANSFER_STATUSES.has(s);
 
 export async function handler(req: NextApiRequest, res: NextApiResponse, session: Session) {
   if (req.method === "GET") {
@@ -24,7 +27,14 @@ export async function handler(req: NextApiRequest, res: NextApiResponse, session
       const where: Prisma.InventoryTransferWhereInput = {};
       const conditions: Prisma.InventoryTransferWhereInput[] = [];
 
-      if (status) conditions.push({ status: status as any });
+      if (status) {
+        if (!isTransferStatus(status)) {
+          return res
+            .status(400)
+            .json({ error: `status must be one of ${[...TRANSFER_STATUSES].join(", ")}` });
+        }
+        conditions.push({ status });
+      }
       if (search) {
         conditions.push({
           OR: [

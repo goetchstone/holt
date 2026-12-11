@@ -7,15 +7,12 @@ import { requirePermission } from "@/lib/auth/requireAuth";
 import { sessionStaffMember } from "@/lib/auth/roleAssignment";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/logger";
+import { round2 } from "@/lib/money";
 
 interface CountEntry {
   denomination: string;
   quantity: number;
   amount: number;
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 /**

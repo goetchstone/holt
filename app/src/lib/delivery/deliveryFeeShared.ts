@@ -4,6 +4,8 @@
 // fee before the sale, and the server (deliveryFee.ts), which writes it, so the
 // two can never price it differently. Client-safe: no Prisma here.
 
+import { round2 } from "@/lib/money";
+
 /** Refused above this: a delivery fee, not a typo of the order's total. */
 export const DELIVERY_FEE_MAX = 100_000;
 
@@ -36,8 +38,6 @@ export function deliveryPieces(lines: readonly PieceLine[]): number {
   }
   return pieces;
 }
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 /** The zone's fee for this many pieces: its base fee plus its per-piece fee. */
 export function zoneFee(zone: ZoneFees, pieces: number): number {

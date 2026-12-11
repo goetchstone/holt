@@ -23,6 +23,7 @@ import { Loader2, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/toastError";
 import { useMoneyFormatter } from "@/components/branding/BrandingProvider";
+import { round2 } from "@/lib/money";
 
 const BATCH_SIZE = 200;
 
@@ -77,7 +78,7 @@ function mergeResult(acc: BackfillResponse, batch: BackfillResponse): BackfillRe
     customersNeedingReview: acc.customersNeedingReview + batch.customersNeedingReview,
     customersFailed: acc.customersFailed + batch.customersFailed,
     entriesCreated: acc.entriesCreated + batch.entriesCreated,
-    totalDriftDollars: Math.round((acc.totalDriftDollars + batch.totalDriftDollars) * 100) / 100,
+    totalDriftDollars: round2(acc.totalDriftDollars + batch.totalDriftDollars),
     driftedCustomers: [...acc.driftedCustomers, ...batch.driftedCustomers],
     errors: [...acc.errors, ...batch.errors],
   };

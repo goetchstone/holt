@@ -37,6 +37,7 @@ import { resyncOrderAllocation } from "@/lib/inventory/orderInventorySync";
 import { syncOrderLedger } from "@/lib/sales/orderLedger";
 import { HoldError, quoteHoldContext, setLineHold } from "@/lib/sales/quoteHolds";
 import { readLineNote } from "@/lib/sales/lineNotesShared";
+import { round2 } from "@/lib/money";
 
 /** What the request does to the line: PUT's action, or "remove" for a DELETE. */
 function lineAction(req: NextApiRequest): string {
@@ -430,9 +431,9 @@ export async function handler(
         if (!Number.isFinite(replUnitPrice) || replUnitPrice < 0) {
           return res.status(400).json({ error: "Unit price must be zero or more." });
         }
-        const replNetPrice = Math.round(replQuantity * replUnitPrice * 100) / 100;
+        const replNetPrice = round2(replQuantity * replUnitPrice);
         const replTaxRate = Number(lineItem.vatRate || 0);
-        const replVatAmount = Math.round(replNetPrice * replTaxRate * 100) / 100;
+        const replVatAmount = round2(replNetPrice * replTaxRate);
         // The replacement keeps the original's list price (and the trade tier
         // it was sold under), or takes its own product's retail and the
         // customer's tier on it; selling it below that is a discount (GAP-06).
@@ -566,22 +567,20 @@ export async function handler(
           // Recalculate if both or either changed — netPrice is total, not unit
           if (unitPrice !== undefined) {
             updates.netPrice = finalQty * Number(unitPrice);
-            updates.vatAmount =
-              Math.round(Number(updates.netPrice) * Number(lineItem.vatRate || 0) * 100) / 100;
+            updates.vatAmount = round2(Number(updates.netPrice) * Number(lineItem.vatRate || 0));
           } else if (quantity !== undefined) {
             // Qty changed but not price — recalculate based on original unit price
             const originalUnitPrice =
               Number(lineItem.netPrice) / Number(lineItem.orderedQuantity || 1);
             updates.netPrice = finalQty * originalUnitPrice;
-            updates.vatAmount =
-              Math.round(Number(updates.netPrice) * Number(lineItem.vatRate || 0) * 100) / 100;
+            updates.vatAmount = round2(Number(updates.netPrice) * Number(lineItem.vatRate || 0));
           }
           // cost is a LINE total (same invariant as netPrice) — scale it with
           // the quantity so COGS postings and margin reports stay correct.
           if (quantity !== undefined) {
             const originalUnitCost =
               Number(lineItem.cost || 0) / Number(lineItem.orderedQuantity || 1);
-            updates.cost = Math.round(finalQty * originalUnitCost * 100) / 100;
+            updates.cost = round2(finalQty * originalUnitCost);
           }
         }
 

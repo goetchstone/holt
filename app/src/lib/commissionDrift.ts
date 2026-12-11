@@ -26,6 +26,7 @@ import type { PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sumDesignerSales } from "@/lib/commissionSales";
 import { resolvePlanRulesForStaff } from "@/lib/commissionRules";
+import { round2 } from "@/lib/money";
 
 /** Tolerance in dollars before we consider a difference "drift". */
 const DRIFT_TOLERANCE = 0.01;
@@ -139,8 +140,4 @@ export async function computeLockedPayoutDrift(opts?: {
   }
 
   return { rows, checked: locked.length, truncated: found.length > DRIFT_CHECK_LIMIT };
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }

@@ -16,6 +16,8 @@
 // loadLegacyOrDefaultTiers in lib/commissionPlans.ts for why guessing was
 // the one unacceptable option.
 
+import { round2 } from "@/lib/money";
+
 export interface CommissionTier {
   /** Inclusive lower bound of YTD sales. */
   minYtdSales: number;
@@ -160,8 +162,4 @@ export function resolveTier(
 function sanitize(n: number): number {
   if (!Number.isFinite(n)) return 0;
   return n;
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }

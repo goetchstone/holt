@@ -8,6 +8,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { toQty } from "./inventory/quantity";
+import { round2 } from "@/lib/money";
 
 type Qty = Prisma.Decimal | number;
 
@@ -19,5 +20,5 @@ export function draftItemForClient<T extends { qty: Qty }>(row: T) {
 /** What a set of draft items will spend: qty x cost summed, to the cent. */
 export function draftSpend(items: { qty: Qty; cost: Prisma.Decimal | number }[]): number {
   const spent = items.reduce((acc, it) => acc + toQty(it.qty) * Number(it.cost), 0);
-  return Math.round(spent * 100) / 100;
+  return round2(spent);
 }

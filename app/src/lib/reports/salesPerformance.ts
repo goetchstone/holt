@@ -12,6 +12,7 @@ import { getDateRanges } from "@/lib/reports/dateRanges";
 import { getBusinessTimeZone } from "@/lib/appSettings";
 import { businessDayKey, businessDayRange, businessDayStart } from "@/lib/reports/businessDay";
 import { COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
+import { round2 } from "@/lib/money";
 
 export interface SalesPerformanceResponse {
   dateRange: { start: string; end: string };
@@ -173,23 +174,23 @@ export async function getSalesPerformance(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, v]) => ({
       date,
-      totalSales: Math.round(v.totalSales * 100) / 100,
+      totalSales: round2(v.totalSales),
       orderCount: v.orderCount,
     }));
 
   const byStore = Array.from(storeMap.entries())
     .map(([store, v]) => ({
       store,
-      totalSales: Math.round(v.totalSales * 100) / 100,
+      totalSales: round2(v.totalSales),
       orderCount: v.orderCount,
-      avgOrder: v.orderCount > 0 ? Math.round((v.totalSales / v.orderCount) * 100) / 100 : 0,
+      avgOrder: v.orderCount > 0 ? round2(v.totalSales / v.orderCount) : 0,
     }))
     .sort((a, b) => b.totalSales - a.totalSales);
 
   const byDepartment = Array.from(deptMap.entries())
     .map(([department, v]) => ({
       department,
-      totalSales: Math.round(v.totalSales * 100) / 100,
+      totalSales: round2(v.totalSales),
       itemCount: v.itemCount,
     }))
     .sort((a, b) => b.totalSales - a.totalSales);
@@ -197,12 +198,12 @@ export async function getSalesPerformance(
   return {
     dateRange: { start: startLabel, end: endLabel },
     kpis: {
-      totalSales: Math.round(totalSales * 100) / 100,
+      totalSales: round2(totalSales),
       orderCount,
-      avgOrderValue: Math.round(avgOrderValue * 100) / 100,
-      mtdSales: Math.round(mtdSales * 100) / 100,
+      avgOrderValue: round2(avgOrderValue),
+      mtdSales: round2(mtdSales),
       mtdVsPrior: pct(mtdSales, prevMtdSales),
-      ytdSales: Math.round(ytdSales * 100) / 100,
+      ytdSales: round2(ytdSales),
       ytdVsPrior: pct(ytdSales, prevYtdSales),
     },
     dailyTrend,

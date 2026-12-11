@@ -21,7 +21,7 @@
 // and balanceDue would be $1,800.01 - $3,000 = -$1,199.99 (wrong -- shows $1,200
 // credit for money the customer never paid).
 
-import { computeBalance } from "@/lib/paymentService";
+import { computeBalance } from "@/lib/paymentBalance";
 
 describe("computeBalance -- the POS rewrite chain", () => {
   it("nets to card_deposit-less rewrite_total when all three orders are active", () => {

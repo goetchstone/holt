@@ -817,7 +817,7 @@ export function OrderDetailView({
   const activeItems = orderDetails.lineItems.filter((i) => isCountedLine(i.lineItemStatus));
   const totalSales = activeItems.reduce((acc, item) => acc + (Number(item.netPrice) || 0), 0);
   // Excludes VOIDED/FAILED/PENDING and signs refunds, mirroring
-  // paymentService.computeBalance (see @/lib/paymentBalance for why this
+  // paymentBalance.computeBalance (see @/lib/paymentBalance for why this
   // used to just sum every row with no filter at all, which double-counted
   // VOIDED/FAILED payments and treated an unconfirmed PENDING checkout as
   // money already in hand).

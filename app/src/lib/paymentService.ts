@@ -1,8 +1,6 @@
 // /app/src/lib/paymentService.ts
 import { getAppSettings } from "@/lib/appSettings";
 import { prisma } from "@/lib/prisma";
-import { getVendorPrefixRules } from "@/lib/vendorPrefixService";
-import { isVendorNumber, toBarcode, toVendorNumber } from "@/lib/vendorNumbering";
 import {
   assertCapability,
   getActiveProvider,
@@ -10,109 +8,27 @@ import {
   type CheckoutResult,
 } from "@/lib/payments";
 import { syncServiceAppointments } from "@/lib/serviceDispatchService";
+import { syncConsignmentSales } from "@/lib/consignmentSales";
 import { appendEntry, signForType } from "@/lib/customerLedger";
 import { logError } from "@/lib/logger";
 import { reportOpsAlert } from "@/lib/opsAlert";
 import { METHOD_DISPLAY } from "@/lib/paymentMethodDisplay";
-import { countedPaymentWhere, isPaymentExcludedFromBalance } from "@/lib/paymentBalance";
-import { isCountedLine } from "@/lib/salesOrderRevenue";
+import { computeBalance, countedPaymentWhere } from "@/lib/paymentBalance";
+import { round2 } from "@/lib/money";
 import { issueStoreCredit, spendStoreCredit } from "@/lib/customerCredit";
 import { refundCounts } from "@/lib/returns/returnMoney";
 import { raiseSpecialOrderPos } from "@/lib/sales/salePos";
-import type { Payment, Prisma } from "@prisma/client";
+import type { Payment, PaymentMethod, Prisma } from "@prisma/client";
 import { expectedArrival } from "@/lib/vendorLeadTime";
 import { createNumberedPurchaseOrder } from "@/lib/purchasing/poNumber";
 import { promoteQuoteToOrder } from "@/lib/sales/quoteHolds";
 import { resolveTenderPayment } from "@/lib/payments/tenders";
 import { creditToCard, GiftCardError, spendFromCard } from "@/lib/giftCardLedger";
-// A cycle (giftCardLines reads computeBalance from here), safe because neither module uses the
-// other's exports while it loads, only when a payment runs.
 import { issuePaidGiftCards } from "@/lib/sales/giftCardLines";
 import { lockOpenTill, TillNotOpenError } from "@/lib/tillLock";
 import { applyInvoiceCardPayment } from "@/lib/billing/invoiceService";
 
 type Tx = Prisma.TransactionClient;
-
-export const round2 = (n: number): number => Math.round(n * 100) / 100;
-
-// Accept Prisma Decimal, string, or number -- Number() handles all three
-type Numeric = number | string | { toNumber(): number };
-
-interface LineItemForBalance {
-  netPrice: Numeric;
-  orderedQuantity: Numeric;
-  vatAmount?: Numeric | null;
-  /** Required, not optional: a caller that does not select it would silently
-   *  count cancelled and replaced lines (see COUNTED_LINE_STATUSES). */
-  lineItemStatus: string;
-}
-
-interface PaymentForBalance {
-  paymentAmount: Numeric;
-  status?: string | null;
-  isRefund: boolean;
-}
-
-// the POS rounding errors create micro-balances ($0.01, $0.02).
-// Balances at or below this threshold are treated as paid in full.
-const MICRO_BALANCE_THRESHOLD = 1.0;
-
-// Pure computation -- no database access. Exported for testing.
-//
-// REWRITE CHAIN NOTE: when a customer balance query spans a rewrite
-// chain (base SO-12345 + accounting return SR-12345 + rewrite SO-12345 - A),
-// all three orders stay active. Balance math over the chain works because the
-// payments import runner SKIPS the phantom "Gift Card" transfer that the POS
-// attaches to the rewrite (it represents a credit-note application of the
-// base's deposit, not a real second payment). With the phantom skipped, summing
-// the chain yields: base_total - card_deposit - return_total + rewrite_total
-// = rewrite_total - card_deposit. See docs/domains/import-pipeline.md
-// "Rewrites -- what the payments really mean".
-//
-// PENDING PAYMENTS: PENDING never counts toward totalPaid. recordPendingPayment
-// writes the row BEFORE the customer pays, so counting it reads an abandoned or
-// declined checkout as paid (a balance stuck at $0). Don't count it to block a
-// second checkout: that protection is `findActivePendingPayment`, an explicit
-// pre-checkout check in `startHostedCheckout`, and PENDING rows reach a
-// terminal state through the webhook's expiration handling and
-// `sweepStalePendingPayments`. The exclusion is isPaymentExcludedFromBalance in
-// @/lib/paymentBalance, which every balance computation shares with this
-// function so they can't drift apart.
-export function computeBalance(
-  lineItems: LineItemForBalance[],
-  payments: PaymentForBalance[],
-): { totalDue: number; totalPaid: number; balanceDue: number } {
-  // INVARIANT: OrderLineItem.netPrice stores the LINE TOTAL (unit price × qty),
-  // never the unit price. Both the POS imports and POS creation follow this model.
-  // Do NOT multiply by orderedQuantity here — that inflates totals for multi-qty
-  // line items (e.g. a rug pad sold by the square foot).
-  // Only lines the customer still owes. A cancelled or replaced line keeps its
-  // price on the row; summing every row charged customers for cancelled lines
-  // at checkout, on emailed payment links and in portal Pay, and charged a
-  // replaced line twice (the original and its replacement).
-  const totalDue = round2(
-    lineItems.reduce((sum, li) => {
-      if (!isCountedLine(li.lineItemStatus)) return sum;
-      const lineTotal = Number(li.netPrice);
-      const vat = Number(li.vatAmount ?? 0);
-      return sum + lineTotal + vat;
-    }, 0),
-  );
-
-  const totalPaid = round2(
-    payments.reduce((sum, p) => {
-      if (isPaymentExcludedFromBalance(p.status)) return sum;
-      const amt = Number(p.paymentAmount);
-      return sum + (p.isRefund ? -Math.abs(amt) : amt);
-    }, 0),
-  );
-
-  const rawBalance = round2(totalDue - totalPaid);
-  // Snap micro-balances to zero — the POS rounding artifacts
-  const balanceDue = Math.abs(rawBalance) <= MICRO_BALANCE_THRESHOLD ? 0 : rawBalance;
-
-  return { totalDue, totalPaid, balanceDue };
-}
 
 // Pure computation for refundable amount: the original less every refund that
 // paid out or may still pay out (see refundCounts -- a FAILED or VOIDED refund
@@ -136,7 +52,7 @@ export function isProcessorPayment(payment: {
 }
 
 interface RecordPaymentInput {
-  method: string;
+  method: PaymentMethod;
   amount: number;
   registerId?: number;
   tillId?: number;
@@ -323,7 +239,7 @@ export async function recordPaymentTx(
       paymentType,
       paymentAmount: rounded,
       status: "COMPLETED",
-      method: method as any,
+      method,
       registerId: input.registerId,
       tillId: input.tillId,
       staffMemberId: input.staffMemberId,
@@ -435,7 +351,7 @@ function targetWhere(target: CheckoutTarget): { salesOrderId: number } | { invoi
 export async function recordPendingPayment(
   target: CheckoutTarget,
   input: {
-    method: string;
+    method: PaymentMethod;
     amount: number;
     processorType?: string;
     processorTxnId?: string;
@@ -470,7 +386,7 @@ export async function recordPendingPayment(
       paymentType: (METHOD_DISPLAY as Record<string, string>)[input.method] ?? input.method,
       paymentAmount: rounded,
       status: "PENDING",
-      method: input.method as any,
+      method: input.method,
       processorType: input.processorType,
       processorTxnId: input.processorTxnId,
       processorData: (input.processorData as object) ?? undefined,
@@ -778,121 +694,6 @@ export async function expirePendingPayment(paymentId: number): Promise<Payment |
   });
   if (moved.count === 0) return null;
   return prisma.payment.findUnique({ where: { id: paymentId } });
-}
-
-export interface StalePendingSweepResult {
-  swept: number;
-  totalAmount: number;
-  payments: { id: number; salesOrderId: number | null; amount: number; ageHours: number }[];
-}
-
-/**
- * Backstop for `expirePendingPayment` — sweeps every PENDING row older than
- * `PENDING_SESSION_LIFETIME_MS` (the webhook's `checkout.session.expired`
- * handling should have already caught most of these; this exists because
- * webhooks get missed, and Square's Payment Links API has no expiry event to
- * miss in the first place — see squareProvider.ts). A payment out on a card
- * reader is settled with the processor before it is closed
- * (`closeStaleReaderPayment`). Called from the
- * `expire-stale-pending-payments` automation, on the same Bearer-token-or-
- * session cron pattern as the other jobs in pages/api/automations/*.
- */
-export async function sweepStalePendingPayments(): Promise<StalePendingSweepResult> {
-  const cutoff = new Date(Date.now() - PENDING_SESSION_LIFETIME_MS);
-  const stale = await prisma.payment.findMany({
-    // Never a PENDING refund: it waits on a processor that may have paid it
-    // out, and failing it would let the same money be refunded again. Never a
-    // checkout the processor has said was paid: failing it would leave the
-    // money with no record, and the processor's retry finding nothing to post.
-    where: {
-      status: "PENDING",
-      isRefund: false,
-      paymentDate: { lt: cutoff },
-      processorConfirmedAt: null,
-    },
-    select: {
-      id: true,
-      salesOrderId: true,
-      paymentAmount: true,
-      paymentDate: true,
-      processorData: true,
-    },
-  });
-
-  const swept: StalePendingSweepResult["payments"] = [];
-  for (const p of stale) {
-    // A payment sent to a card reader is asked about at the processor first:
-    // the card may have gone through after the register stopped asking, and
-    // failing that row would leave money taken with no record. Imported here
-    // because cardReaderPayments imports this file.
-    if ((p.processorData as { cardReader?: unknown } | null)?.cardReader === true) {
-      const { closeStaleReaderPayment } = await import("@/lib/payments/cardReaderPayments");
-      if (!(await closeStaleReaderPayment(p.id))) continue; // recorded as paid, or left for the next sweep
-    } else {
-      const updated = await expirePendingPayment(p.id);
-      if (!updated) continue; // raced with a completion between the query and the update — leave it alone
-    }
-    swept.push({
-      id: p.id,
-      salesOrderId: p.salesOrderId,
-      amount: Number(p.paymentAmount),
-      ageHours: Math.round((Date.now() - p.paymentDate.getTime()) / 3_600_000),
-    });
-  }
-
-  // A checkout the processor said was paid but Holt couldn't post waits for
-  // the processor's retry, then is let go with an alert: no retry is coming,
-  // and the money needs recording by hand (or refunding at the processor).
-  const retryCutoff = new Date(Date.now() - PROCESSOR_RETRY_WINDOW_MS);
-  const unposted = await prisma.payment.findMany({
-    where: { status: "PENDING", isRefund: false, processorConfirmedAt: { lt: retryCutoff } },
-    select: {
-      id: true,
-      salesOrderId: true,
-      invoiceId: true,
-      paymentAmount: true,
-      paymentDate: true,
-      processorConfirmedAt: true,
-      processorType: true,
-    },
-  });
-  for (const p of unposted) {
-    const moved = await prisma.payment.updateMany({
-      where: { id: p.id, status: "PENDING", processorConfirmedAt: { lt: retryCutoff } },
-      data: { status: "FAILED" },
-    });
-    if (moved.count === 0) continue;
-    const amount = Number(p.paymentAmount);
-    const on = p.invoiceId !== null ? `invoice ${p.invoiceId}` : `order ${p.salesOrderId}`;
-    await reportOpsAlert({
-      title: "Card payment taken but never recorded",
-      detail:
-        `The card processor took $${amount.toFixed(2)} for ${on} and Holt couldn't record it ` +
-        `(an earlier alert said why); the processor has stopped retrying. Payment ${p.id} is ` +
-        `now marked failed, so ${on} can take a new link. Record the money by hand, or refund ` +
-        `it at the processor.`,
-      context: {
-        paymentId: p.id,
-        amount,
-        salesOrderId: p.salesOrderId,
-        invoiceId: p.invoiceId,
-        processorType: p.processorType,
-        confirmedAt: p.processorConfirmedAt,
-      },
-    });
-    swept.push({
-      id: p.id,
-      salesOrderId: p.salesOrderId,
-      amount,
-      ageHours: Math.round((Date.now() - p.paymentDate.getTime()) / 3_600_000),
-    });
-  }
-
-  return {
-    swept: swept.length,
-    totalAmount: round2(swept.reduce((sum, p) => sum + p.amount, 0)),
-    payments: swept,
-  };
 }
 
 /**
@@ -1473,108 +1274,6 @@ export async function onSaleWentAhead(orderId: number): Promise<void> {
   await syncServiceAppointments(orderId);
   await syncConsignmentSales(orderId, order.lineItems, order.orderDate ?? new Date());
   await raiseSpecialOrderPos(orderId);
-}
-
-// When a return is processed, revert any consignment rugs back to ON_FLOOR.
-// Mirrors syncConsignmentSales in reverse — called from the sales import runner
-// when a RETURNED order is encountered.
-// If the rug was already PAID to the vendor, it goes back ON_FLOOR but with
-// creditOwed=true so the credit can be applied to the next vendor payment.
-//
-// Matches by barcode first (Marjan internal format: M1000-01), then falls back
-// to customerNumber (the POS format: MAR-2000-01 → customerNumber 2000-01)
-// because the two systems use different numbering.
-export async function syncConsignmentReturns(
-  lineItems: { productNumber?: string | null }[],
-): Promise<void> {
-  // Loaded once, not per line item.
-  const prefixRules = await getVendorPrefixRules();
-  for (const li of lineItems) {
-    const pn = li.productNumber;
-    if (!isVendorNumber(pn, prefixRules)) continue;
-
-    // Try barcode match first, then customerNumber
-    const barcode = toBarcode(pn!, prefixRules);
-    let item = await prisma.consignmentItem.findUnique({ where: { barcode } });
-    if (!item) {
-      const cn = toVendorNumber(pn!, prefixRules);
-      if (cn) {
-        item = await prisma.consignmentItem.findFirst({ where: { customerNumber: cn } });
-      }
-    }
-    if (!item) continue;
-
-    if (item.status === "SOLD") {
-      await prisma.consignmentItem.update({
-        where: { id: item.id },
-        data: {
-          status: "ON_FLOOR",
-          salesOrderId: null,
-          saleDate: null,
-          saleTransactionId: null,
-          saleCustomerName: null,
-        },
-      });
-    } else if (item.status === "PAID") {
-      // Vendor already paid — revert to ON_FLOOR but flag as credit owed.
-      // Preserve consignmentPaymentBatchId for audit trail.
-      await prisma.consignmentItem.update({
-        where: { id: item.id },
-        data: {
-          status: "ON_FLOOR",
-          creditOwed: true,
-          salesOrderId: null,
-          saleDate: null,
-          saleTransactionId: null,
-          saleCustomerName: null,
-        },
-      });
-    }
-  }
-}
-
-// When a sale is confirmed, check if any line items are consignment rugs
-// and mark the corresponding ConsignmentItem as SOLD with the SalesOrder link.
-async function syncConsignmentSales(
-  orderId: number,
-  lineItems: { product: { id: number; productNumber: string } | null }[],
-  orderDate: Date,
-): Promise<void> {
-  // Loaded once, not per line item.
-  const prefixRules = await getVendorPrefixRules();
-  for (const li of lineItems) {
-    if (!li.product) continue;
-    const pn = li.product.productNumber;
-    if (!isVendorNumber(pn, prefixRules)) continue;
-    const barcode = toBarcode(pn, prefixRules);
-
-    const item = await prisma.consignmentItem.findUnique({ where: { barcode } });
-    if (!item) continue;
-
-    // PAID item appearing on a new sale with creditOwed: the re-sale cancels
-    // the credit (exchange or return-and-rebuy). Clear creditOwed but keep PAID.
-    if (item.status === "PAID" && item.creditOwed) {
-      await prisma.consignmentItem.update({
-        where: { barcode },
-        data: { creditOwed: false },
-      });
-      continue;
-    }
-
-    // Skip items already in a terminal sale state
-    if (item.status === "SOLD" || item.status === "PAID") continue;
-
-    // When a previously-returned item re-sells, clear creditOwed
-    await prisma.consignmentItem.update({
-      where: { barcode },
-      data: {
-        status: "SOLD",
-        salesOrderId: orderId,
-        saleDate: orderDate,
-        ...(item.creditOwed ? { creditOwed: false } : {}),
-      },
-    });
-  }
 }
 
 export async function calculateTillExpected(

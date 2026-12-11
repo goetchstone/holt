@@ -33,6 +33,8 @@
 //     That is how a protection-plan plan's sales can still move a salesperson
 //     up their main plan's brackets when the store chooses so.
 
+import { round2 } from "@/lib/money";
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -213,10 +215,6 @@ export interface EnginePayoutResult {
 // running total after each add) so a migrated legacy plan's MARGINAL/YTD/
 // REVENUE/scope-all rule produces byte-identical pennies through this engine.
 // ---------------------------------------------------------------------------
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
 
 function sanitize(n: number): number {
   return Number.isFinite(n) ? n : 0;

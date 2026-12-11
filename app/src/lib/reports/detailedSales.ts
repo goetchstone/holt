@@ -22,6 +22,7 @@ import type { PrismaClient } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import { SALES_REVENUE_STATUSES, COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
 import { countedItemLineSql } from "@/lib/reports/revenueScope";
+import { round2 } from "@/lib/money";
 
 // ----------------------------------------------------------------------------
 // Summary (formerly detailed-sales.ts)
@@ -168,8 +169,8 @@ export async function getDetailedSales(
   return Object.values(grouped)
     .map((row) => ({
       ...row,
-      netSales: Math.round(row.netSales * 100) / 100,
-      taxCollected: Math.round(row.taxCollected * 100) / 100,
+      netSales: round2(row.netSales),
+      taxCollected: round2(row.taxCollected),
     }))
     .sort((a, b) => a.storeLocation.localeCompare(b.storeLocation) || b.netSales - a.netSales);
 }

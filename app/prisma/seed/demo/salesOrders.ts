@@ -37,7 +37,8 @@ import type { PrismaClient } from "@prisma/client";
 import { applyRegisterVarianceBlock, classifyTillVariance } from "@/lib/tillVariance";
 import { METHOD_DISPLAY } from "@/lib/paymentMethodDisplay";
 import type { Rng } from "./rng";
-import { randFloat, randInt, round2, subRng } from "./rng";
+import { randFloat, randInt, subRng } from "./rng";
+import { round2 } from "@/lib/money";
 import { breakdownCash, TILL_OPENING_FLOAT } from "./tillCash";
 import {
   buildOrderPlans,

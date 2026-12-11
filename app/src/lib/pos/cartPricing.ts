@@ -20,6 +20,8 @@
 // display a total, never decide one. `priceCart` is the only place the
 // arithmetic exists.
 
+import { round2 } from "@/lib/money";
+
 export type DiscountType = "PERCENT" | "AMOUNT";
 
 export interface CartDiscount {
@@ -67,8 +69,6 @@ export interface PricedCart {
   /** What the customer owes: netSubtotal + taxAmount. */
   total: number;
 }
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 /**
  * The unit price a catalog product goes onto a new POS or quote line at: its

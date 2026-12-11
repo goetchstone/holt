@@ -17,6 +17,8 @@
 //                so its negative qty/netPrice subtracts correctly
 //   - netPrice = line total invariant (no qty multiply)
 
+import { round2 } from "@/lib/money";
+
 export interface FrameSaleLine {
   /** netPrice is line total (qty × unit_net). CLAUDE.md gotcha. */
   netPrice: number;
@@ -53,7 +55,7 @@ export function computeFrameSalesHistory(
   }
   return {
     units,
-    revenue: Math.round(revenue * 100) / 100,
+    revenue: round2(revenue),
     distinctOrders: distinctOrderIds.size,
     windowMonths,
   };

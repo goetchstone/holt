@@ -16,6 +16,7 @@ import {
 } from "@/lib/purchasing/purchaseOrderPdf";
 import { PurchaseOrderError } from "@/lib/purchasing/stockPurchaseOrder";
 import { addressLines, customerName } from "@/lib/purchasing/dropShip";
+import { round2 } from "@/lib/money";
 
 export interface PurchaseOrderDocument {
   poNumber: string;
@@ -160,7 +161,7 @@ export async function purchaseOrderDocument(
       ],
       notes: po.notes,
       lines,
-      total: showCost ? money.format(Math.round(total * 100) / 100) : null,
+      total: showCost ? money.format(round2(total)) : null,
     },
     {
       companyName,

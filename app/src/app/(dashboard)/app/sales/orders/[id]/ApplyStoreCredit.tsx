@@ -13,6 +13,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/toastError";
+import { round2 } from "@/lib/money";
 
 export function ApplyStoreCredit({
   orderId,
@@ -42,7 +43,7 @@ export function ApplyStoreCredit({
   }, [customerId, balanceDue]);
 
   if (!credit || credit <= 0 || balanceDue <= 0) return null;
-  const amount = Math.round(Math.min(credit, balanceDue) * 100) / 100;
+  const amount = round2(Math.min(credit, balanceDue));
 
   const apply = async () => {
     setBusy(true);

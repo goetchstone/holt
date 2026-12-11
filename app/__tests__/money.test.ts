@@ -26,7 +26,7 @@ jest.mock("@prisma/client", () => ({
   },
 }));
 
-import { toNumber, roundMoney, formatUSD, toMoney } from "../src/lib/money";
+import { toNumber, round2, formatUSD, toMoney } from "../src/lib/money";
 
 describe("toNumber", () => {
   it("returns 0 for null", () => {
@@ -60,30 +60,43 @@ describe("toNumber", () => {
   });
 });
 
-describe("roundMoney", () => {
+describe("round2", () => {
   it("rounds to two decimal places", () => {
-    expect(roundMoney(1.256)).toBe(1.26);
-    expect(roundMoney(1.254)).toBe(1.25);
-    expect(roundMoney(100)).toBe(100);
+    expect(round2(1.256)).toBe(1.26);
+    expect(round2(1.254)).toBe(1.25);
+    expect(round2(100)).toBe(100);
+    expect(round2(0.1 + 0.2)).toBe(0.3);
   });
 
-  it("handles floating-point edge cases", () => {
-    expect(roundMoney(0.1 + 0.2)).toBe(0.3);
-    // 1.005 is represented as 1.00499... in IEEE 754, so Math.round rounds down
-    expect(roundMoney(1.005)).toBe(1);
+  // Each expectation is what Postgres gives for ROUND(x::numeric, 2), and what a
+  // numeric(12,2) column stores when x is written to it unrounded.
+  it("rounds a half cent up, as Postgres does, though the float sits just below it", () => {
+    expect(round2(1.005)).toBe(1.01);
+    expect(round2(1.015)).toBe(1.02);
+    expect(round2(0.285)).toBe(0.29);
+    expect(round2(0.5 * 2.01)).toBe(1.01);
   });
 
-  it("handles negative values", () => {
-    expect(roundMoney(-1.256)).toBe(-1.26);
+  it("rounds a negative half away from zero, as Postgres does", () => {
+    expect(round2(-1.005)).toBe(-1.01);
+    expect(round2(-0.125)).toBe(-0.13);
+    expect(round2(-1.256)).toBe(-1.26);
   });
 
-  it("handles zero", () => {
-    expect(roundMoney(0)).toBe(0);
+  it("never returns negative zero", () => {
+    expect(Object.is(round2(-0.001), 0)).toBe(true);
+    expect(Object.is(round2(0), 0)).toBe(true);
   });
 
-  it("handles very large monetary values", () => {
-    expect(roundMoney(99999.999)).toBe(100000);
-    expect(roundMoney(123456.784)).toBe(123456.78);
+  it("keeps every cent of large amounts", () => {
+    expect(round2(99999.999)).toBe(100000);
+    expect(round2(123456.784)).toBe(123456.78);
+    expect(round2(1234567890.125)).toBe(1234567890.13);
+  });
+
+  it("passes NaN and infinities through", () => {
+    expect(round2(Number.NaN)).toBeNaN();
+    expect(round2(Infinity)).toBe(Infinity);
   });
 });
 

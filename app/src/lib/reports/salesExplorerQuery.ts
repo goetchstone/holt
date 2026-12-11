@@ -41,6 +41,7 @@ import {
   type SalesExplorerCellMap,
 } from "./salesExplorerPivot";
 import { getDetailedSalesItems, type DetailedSalesItem } from "./detailedSales";
+import { round2 } from "@/lib/money";
 
 export interface SalesExplorerDateRange {
   startDate?: string; // YYYY-MM-DD
@@ -53,8 +54,6 @@ export interface SalesExplorerFilters {
   categories?: string[];
   vendors?: string[];
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Order-level WHERE shared by every Sales Explorer query: revenue statuses

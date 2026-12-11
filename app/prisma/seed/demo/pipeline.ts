@@ -44,7 +44,8 @@ import { DEFAULT_CLIENT_PROFILE_CHOICES, parseClientProfileBody } from "@/lib/cl
 import { CLIENT_NOTE_SOURCE } from "@/lib/interactionSources";
 import { addDays, businessDayKey, dayKeyToDbDate } from "@/lib/reports/businessDay";
 import { SEED_TIME_ZONE } from "./config";
-import { chance, pick, randInt, round2, subRng } from "./rng";
+import { chance, pick, randInt, subRng } from "./rng";
+import { round2 } from "@/lib/money";
 import type { SeededCustomer } from "./customers";
 import type { StaffSetup } from "./staff";
 import type { StoreSetup } from "./locations";

@@ -10,6 +10,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/appSettings";
+import { round2 } from "@/lib/money";
 
 export interface ClientPortalData {
   customerName: string;
@@ -36,10 +37,6 @@ export interface ClientPortalData {
     created: string;
     statusToken: string;
   }[];
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 export async function getClientPortalData(customerId: number): Promise<ClientPortalData | null> {

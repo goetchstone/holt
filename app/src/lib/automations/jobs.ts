@@ -12,7 +12,7 @@ import { runEmailQueueCycle } from "@/lib/email/queueCycle";
 import { resolveCredential } from "@/lib/integrationCredentials";
 import { runCustomerAudienceSync } from "@/lib/mailchimpAudienceSync";
 import { runMailchimpSync } from "@/lib/mailchimpSyncRun";
-import { sweepStalePendingPayments } from "@/lib/paymentService";
+import { sweepStalePendingPayments } from "@/lib/payments/stalePendingSweep";
 import { releaseExpiredHolds } from "@/lib/sales/quoteHolds";
 import { runAndStampTrafficLog, startTrafficSyncLog } from "@/lib/trafficSyncRun";
 import type { AutomationKey } from "./catalog";

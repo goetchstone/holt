@@ -736,7 +736,7 @@ describe("generateSalesJournal (real DB)", () => {
   // (`isRefund ? -Math.abs(raw) : raw`) rather than assuming either sign,
   // which also means it must NOT double-negate a row that's already
   // negative. Same normalization pattern already exists in
-  // `paymentService.ts` (`computeBalance`, `calculateTillExpected`) and
+  // `computeBalance` (paymentBalance.ts), `calculateTillExpected` (paymentService.ts) and
   // `customerLedger.ts` -- this fix brings `journalEntry.ts` in line with
   // the established convention.
   describe("Payment.isRefund sign normalization", () => {

@@ -5,6 +5,7 @@
 // and any caller share one source of truth.
 
 import type { PrismaClient } from "@prisma/client";
+import { round2 } from "@/lib/money";
 
 export interface ConsignmentSummaryResponse {
   statusCounts: Array<{ status: string; count: number; totalCost: number }>;
@@ -232,15 +233,15 @@ export async function getConsignmentSummary(
     .map(([status, data]) => ({
       status,
       count: data.count,
-      totalCost: Math.round(data.totalCost * 100) / 100,
+      totalCost: round2(data.totalCost),
     }))
     .sort((a, b) => b.count - a.count);
 
   const byVendor = Array.from(vendorMap.values())
     .map((v) => ({
       ...v,
-      soldValue: Math.round(v.soldValue * 100) / 100,
-      floorValue: Math.round(v.floorValue * 100) / 100,
+      soldValue: round2(v.soldValue),
+      floorValue: round2(v.floorValue),
     }))
     .sort((a, b) => b.totalItems - a.totalItems);
 
@@ -252,9 +253,9 @@ export async function getConsignmentSummary(
       onFloor: totals.onFloor,
       sold: totals.sold,
       outstanding: totals.outstanding,
-      outstandingValue: Math.round(totals.outstandingValue * 100) / 100,
+      outstandingValue: round2(totals.outstandingValue),
       paidThisYear: totals.paidThisYear,
-      paidThisYearValue: Math.round(totals.paidThisYearValue * 100) / 100,
+      paidThisYearValue: round2(totals.paidThisYearValue),
     },
   };
 }

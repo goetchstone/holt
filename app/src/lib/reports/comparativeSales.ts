@@ -9,6 +9,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { visitorsByStoreLocation } from "@/lib/storeTraffic";
 import { SALES_REVENUE_STATUSES, COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
+import { round2 } from "@/lib/money";
 
 interface StorePeriodData {
   netSales: number;
@@ -137,9 +138,9 @@ export async function getComparativeSales(
       const variancePct = p2.netSales > 0 ? (variance / p2.netSales) * 100 : null;
       return {
         store,
-        period1: { ...p1, netSales: Math.round(p1.netSales * 100) / 100 },
-        period2: { ...p2, netSales: Math.round(p2.netSales * 100) / 100 },
-        variance: Math.round(variance * 100) / 100,
+        period1: { ...p1, netSales: round2(p1.netSales) },
+        period2: { ...p2, netSales: round2(p2.netSales) },
+        variance: round2(variance),
         variancePct: variancePct !== null ? Math.round(variancePct * 10) / 10 : null,
       };
     });
@@ -164,9 +165,9 @@ export async function getComparativeSales(
     period2Label: `${p2Start} to ${p2End}`,
     rows,
     totals: {
-      period1: { ...t1, netSales: Math.round(t1.netSales * 100) / 100 },
-      period2: { ...t2, netSales: Math.round(t2.netSales * 100) / 100 },
-      variance: Math.round(totalVariance * 100) / 100,
+      period1: { ...t1, netSales: round2(t1.netSales) },
+      period2: { ...t2, netSales: round2(t2.netSales) },
+      variance: round2(totalVariance),
       variancePct: totalPct !== null ? Math.round(totalPct * 10) / 10 : null,
     },
     departments: departments.map((d) => `${d.id}:${d.name}`),

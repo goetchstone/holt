@@ -15,10 +15,7 @@ import {
   varianceNoteRequiredMessage,
   applyRegisterVarianceBlock,
 } from "@/lib/tillVariance";
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
+import { round2 } from "@/lib/money";
 
 /**
  * Pure(ish) handler body, exported for unit/integration testing (mirrors

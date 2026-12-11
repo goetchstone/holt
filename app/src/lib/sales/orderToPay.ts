@@ -14,7 +14,7 @@
 // register asks for what the order page and a payment link say is owed.
 
 import { prisma } from "@/lib/prisma";
-import { computeBalance } from "@/lib/paymentService";
+import { computeBalance } from "@/lib/paymentBalance";
 import { isCountedLine } from "@/lib/salesOrderRevenue";
 
 export interface OrderToPay {

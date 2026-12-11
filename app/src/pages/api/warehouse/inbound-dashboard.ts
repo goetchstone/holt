@@ -9,6 +9,7 @@ import { requirePermission, type CallerAccess } from "@/lib/auth/requireAuth";
 import { canViewCost, WITH_COST } from "@/lib/auth/costVisibility";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/logger";
+import { round2 } from "@/lib/money";
 
 export interface InboundPO {
   id: number;
@@ -98,7 +99,7 @@ export default requirePermission(
           status: po.status,
           lineItemCount: po.lineItems.length,
           receivedItemCount: po._count.receivingRecords,
-          ...(showCost ? { totalCost: Math.round(totalCost * 100) / 100 } : {}),
+          ...(showCost ? { totalCost: round2(totalCost) } : {}),
           ageInDays,
           orderType: isCustomerOrder ? "customer" : "stock",
           customerName,
