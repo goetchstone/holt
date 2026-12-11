@@ -14,6 +14,7 @@ import { canViewCost, WITH_COST } from "@/lib/auth/costVisibility";
 import { logError } from "@/lib/logger";
 import { confirmProblem, poEditProblem } from "@/lib/purchasing/purchaseOrderShared";
 import { poLandedUnitCosts } from "@/lib/purchasing/landedCost";
+import { rlNumber } from "@/lib/purchasing/purchaseJournalShared";
 import { getAppSettings } from "@/lib/appSettings";
 import { addressLines, customerName } from "@/lib/purchasing/dropShip";
 
@@ -103,6 +104,7 @@ async function handleGet(poId: number, res: NextApiResponse, showCost: boolean) 
             },
             receivingRecords: {
               orderBy: { receivedDate: "desc" },
+              include: { receivingLog: { select: { id: true, invoiceReference: true } } },
             },
           },
         },
@@ -199,7 +201,8 @@ async function handleGet(poId: number, res: NextApiResponse, showCost: boolean) 
             quantityReceived: Number(r.quantityReceived),
             receivedDate: r.receivedDate,
             destinationLocation: r.destinationLocation,
-            invoiceNumber: r.invoiceNumber,
+            rlNumber: r.receivingLog ? rlNumber(r.receivingLog.id) : null,
+            invoiceReference: r.receivingLog?.invoiceReference ?? null,
             ...(showCost
               ? {
                   lineCost: r.lineCost != null ? Number(r.lineCost) : null,

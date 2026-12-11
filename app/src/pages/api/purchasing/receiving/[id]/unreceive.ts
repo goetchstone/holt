@@ -15,6 +15,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { logError } from "@/lib/logger";
 import { UnreceiveError, unreceive } from "@/lib/purchasing/unreceive";
+import { PurchaseJournalError } from "@/lib/purchasing/purchaseJournal";
 
 /** Exported for integration tests. */
 export async function handler(req: NextApiRequest, res: NextApiResponse, session: Session) {
@@ -37,6 +38,9 @@ export async function handler(req: NextApiRequest, res: NextApiResponse, session
     return res.status(200).json(result);
   } catch (err) {
     if (err instanceof UnreceiveError) return res.status(err.status).json({ error: err.message });
+    if (err instanceof PurchaseJournalError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     logError("Error correcting a receipt", err);
     return res.status(500).json({ error: "Failed to correct the receipt." });
   }

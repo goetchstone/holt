@@ -16,6 +16,10 @@
 // brought into their product's average (GAP-02, lib/purchasing/landedCost.ts),
 // so it can be taken back exactly (lib/purchasing/unreceive.ts).
 //
+// What one call receives is one delivery: its receipts share a receiving log
+// (RL), on which the vendor's invoice is later entered and from which the
+// purchase journal is written (lib/purchasing/purchaseJournal.ts).
+//
 // A product whose category keeps no stock (GAP-21, lib/inventory/stocked.ts)
 // is received as a record only: the receipt counts toward its PO line, so the
 // PO closes, and says it put nothing into stock (`intoStock` false). No units,
@@ -31,6 +35,8 @@ import { INCOMPLETE_SET_CONDITION } from "@/lib/purchasing/receiptConditions";
 import { averageInReceipt, poLandedUnitCosts } from "@/lib/purchasing/landedCost";
 import { notStocked } from "@/lib/inventory/stocked";
 import { deliverDropShipped } from "@/lib/fulfilment/handover";
+import { openReceivingLog } from "@/lib/purchasing/purchaseJournal";
+import { rlNumber } from "@/lib/purchasing/purchaseJournalShared";
 
 type Tx = Prisma.TransactionClient;
 
@@ -70,6 +76,8 @@ export interface ReceiveResult {
   notStocked: string[];
   /** A drop-shipped receipt's sale, and whether that was its handover (GAP-20). */
   handedOver: { salesOrderId: number; complete: boolean } | null;
+  /** The RL this delivery was received on; null when nothing was received. */
+  receivingLog: { id: number; number: string } | null;
 }
 
 export async function receivePurchaseOrder(
@@ -96,6 +104,9 @@ export async function receivePurchaseOrder(
   });
   if (!po) throw new ReceiveError("Purchase order not found.", 404);
   if (po.status === "CANCELLED") throw new ReceiveError("Cannot receive against a cancelled PO.");
+  if (po.isReturn) {
+    throw new ReceiveError("A vendor return is sent back to the vendor, not received.");
+  }
   // Drop ship (GAP-20, DECISIONS 55): the vendor took it to the customer. It's recorded
   // without stocking anything, then those lines are handed over.
   const dropShipped = po.dropShipAddressId !== null;
@@ -157,6 +168,8 @@ export async function receivePurchaseOrder(
     return put.stockLocationId;
   };
 
+  // Opened by the first receipt, so a call that receives nothing leaves no empty RL.
+  let receivingLogId: number | null = null;
   const record = async (
     item: ReceiveItem,
     quantity: number,
@@ -164,8 +177,14 @@ export async function receivePurchaseOrder(
     landedAt: number | null,
     intoStock = true,
   ): Promise<void> => {
+    receivingLogId ??= await openReceivingLog(tx, {
+      purchaseOrderId: args.poId,
+      storeLocationId: args.storeLocationId,
+      receivedByUserId: args.receiverUserId,
+    });
     const r = await tx.receivingRecord.create({
       data: {
+        receivingLogId,
         purchaseOrderItemId: item.purchaseOrderItemId,
         purchaseOrderId: args.poId,
         quantityReceived: quantity,
@@ -281,6 +300,7 @@ export async function receivePurchaseOrder(
     incompleteNotes,
     notStocked: [...new Set(notStockedLines)],
     handedOver,
+    receivingLog: receivingLogId ? { id: receivingLogId, number: rlNumber(receivingLogId) } : null,
   };
 }
 

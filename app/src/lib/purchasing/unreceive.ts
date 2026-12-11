@@ -12,6 +12,8 @@
 //     (lib/purchasing/landedCost.ts).
 //   - The receipt shrinks, or goes when nothing is left of it, and the PO's
 //     status is worked out again (lib/purchasing/receiptStatus.ts).
+//   - Its delivery's purchase journal is rewritten to match; once that journal
+//     is posted the take-back is refused (lib/purchasing/purchaseJournal.ts).
 //
 // A receipt the POS import wrote is not taken back here: its stock came in
 // through the import, and a count corrects it. A receipt that put nothing into
@@ -27,6 +29,7 @@ import { receiptOrderId } from "@/lib/inventory/receiving";
 import { isQuarantinedCondition } from "@/lib/purchasing/receiptConditions";
 import { correctedReceiptStatus } from "@/lib/purchasing/receiptStatus";
 import { averageOutReceipt } from "@/lib/purchasing/landedCost";
+import { settleReceivingLog } from "@/lib/purchasing/purchaseJournal";
 
 type Tx = Prisma.TransactionClient;
 
@@ -86,6 +89,7 @@ async function loadReceipt(tx: Tx, receivingRecordId: number) {
           status: true,
           salesOrderId: true,
           dropShipAddressId: true,
+          isReturn: true,
         },
       },
       purchaseOrderItem: { select: { orderLineItemId: true, productId: true } },
@@ -178,6 +182,11 @@ export async function unreceive(
       409,
     );
   }
+  // Its units left for the vendor (lib/purchasing/vendorReturn.ts); taking it back here would
+  // take them out of stock a second time.
+  if (record.purchaseOrder.isReturn) {
+    throw new UnreceiveError("This is a return to the vendor, not a receipt to take back.", 409);
+  }
   if (record.externalGipNo != null || record.externalPorNo != null) {
     throw new UnreceiveError(
       "This receipt came in through the import; correct its stock with a count.",
@@ -203,6 +212,9 @@ export async function unreceive(
       where: { id: record.id },
       data: { quantityReceived: remaining },
     });
+  }
+  if (record.receivingLogId !== null) {
+    await settleReceivingLog(tx, record.receivingLogId, args.actor);
   }
   return {
     remaining: Math.max(0, remaining),

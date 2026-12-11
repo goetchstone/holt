@@ -293,7 +293,7 @@ Every movement `postMovement` makes is also a `StockMovement` row, written in
 the same transaction: product, quantity, the place it came from and the place it
 went to (a side with no store is outside the books), why (`MOVEMENT_REASONS` in
 `ledger.ts`: `OPENING`, `RECEIVE`, `UNRECEIVE`, `ALLOCATE`, `RELEASE`, `DELIVER`,
-`RETURN`, `WRITE_OFF`, `DAMAGE`, `TRANSFER`, `ADJUST`, `IMPORT_SYNC`), the document that moved it
+`RETURN`, `VENDOR_RETURN`, `WRITE_OFF`, `DAMAGE`, `TRANSFER`, `ADJUST`, `IMPORT_SYNC`), the document that moved it
 (`sourceType` and `sourceId`), who, and when. Every caller must name a reason; the compiler
 enforces it.
 

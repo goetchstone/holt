@@ -69,9 +69,11 @@ export async function handler(req: NextApiRequest, res: NextApiResponse, session
         : " Those lines of the sale are handed over.";
     const notStocked =
       result.notStocked.length > 0 ? ` Recorded only: ${result.notStocked.join(" ")}` : "";
+    const onLog = result.receivingLog ? ` on ${result.receivingLog.number}` : "";
     return res.status(200).json({
-      message: `${result.receivingRecords.length} item(s) received.${notStocked}${handedOver}`,
+      message: `${result.receivingRecords.length} item(s) received${onLog}.${notStocked}${handedOver}`,
       receivingRecords: result.receivingRecords,
+      receivingLog: result.receivingLog,
       newStatus: result.newStatus,
       printItems,
     });

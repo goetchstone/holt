@@ -168,6 +168,7 @@ async function handlePost(req: NextApiRequest, res: NextApiResponse, session: Se
         completedSets: completed.length,
         newStatus: received?.newStatus ?? null,
         notStocked: received?.notStocked ?? [],
+        receivingLog: received?.receivingLog ?? null,
       };
     },
   );

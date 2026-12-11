@@ -1129,6 +1129,7 @@ model User {
   inventoryCounts    PhysicalInventoryCount[]
   reconciliations    Reconciliation[]
   receivingRecords   ReceivingRecord[]
+  receivingLogs      ReceivingLog[]
   inventoryTransfers InventoryTransfer[]
   staffMember        StaffMember?
 }
@@ -1915,6 +1916,7 @@ model StoreLocation {
   transfersFrom       InventoryTransfer[]  @relation("TransferFrom")
   transfersTo         InventoryTransfer[]  @relation("TransferTo")
   receivingRecords    ReceivingRecord[]
+  receivingLogs       ReceivingLog[]
   pickupOrders        SalesOrder[]         @relation("PickupLocation")
   activeStaff         StaffMember[]        @relation("ActiveStaff")
   returnsReceived     Return[]             @relation("ReturnReceivedAt")
@@ -2542,6 +2544,9 @@ model PurchaseOrder {
 
   lineItems               PurchaseOrderItem[]
   receivingRecords        ReceivingRecord[]
+  // One per delivery: the receipts that came in together, and the vendor's
+  // invoice for them (ReceivingLog).
+  receivingLogs           ReceivingLog[]
   // Freight, duty, crating: spread across the lines into their landed cost.
   charges                 PurchaseOrderCharge[]
   linkedTasks             ServiceTask[]            @relation("TaskLinkedPO")
@@ -2644,11 +2649,15 @@ model ReceivingRecord {
   /// as charges are added or removed. Null when the line had no cost, or for a
   /// receipt written before landed cost.
   landedUnitCost Decimal?
-  invoiceNumber  String?
   /// False when the product's category keeps no stock (GAP-21): the receipt
   /// counts toward its PO line and put nothing on the books, so taking it back
   /// takes nothing out (rule 60: the recorded fact, not the category now).
   intoStock      Boolean  @default(true)
+
+  /// The delivery this receipt came in with. Null on an imported receipt,
+  /// which arrives one line at a time with no delivery to group it under.
+  receivingLogId Int?
+  receivingLog   ReceivingLog? @relation(fields: [receivingLogId], references: [id], onDelete: Restrict)
 
   purchaseOrderItem PurchaseOrderItem @relation(fields: [purchaseOrderItemId], references: [id])
   purchaseOrder     PurchaseOrder     @relation(fields: [purchaseOrderId], references: [id])
@@ -2657,6 +2666,46 @@ model ReceivingRecord {
   @@unique([externalGipNo, externalPorNo])
   @@index([receivedDate])
   @@index([purchaseOrderItemId])
+  @@index([receivingLogId])
+}
+
+/// A receiving log (RL): one delivery against a PO, received in one go, and the
+/// vendor's invoice for it. Its number is `RL` and its id (`rlNumber`,
+/// lib/purchasing/purchaseJournalShared.ts). Matching the invoice writes the
+/// RL's purchase journal (lib/purchasing/purchaseJournal.ts), one
+/// line per account (docs/domains/purchasing.md "The purchase journal"). A return
+/// to the vendor is an RL on a return PO, and every amount on it is negative.
+model ReceivingLog {
+  id               Int            @id @default(autoincrement())
+  purchaseOrderId  Int
+  purchaseOrder    PurchaseOrder  @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  storeLocationId  Int?
+  storeLocation    StoreLocation? @relation(fields: [storeLocationId], references: [id], onDelete: Restrict)
+  receivedAt       DateTime       @default(now())
+  receivedByUserId String
+  receivedBy       User           @relation(fields: [receivedByUserId], references: [id], onDelete: Restrict)
+  /// Goods going back to the vendor, recorded when the RL is written (rule 60):
+  /// its journal books every amount the other way.
+  isReturn         Boolean        @default(false)
+
+  /// The vendor's invoice number, or a reference such as how it was paid.
+  invoiceReference String?
+  invoiceDate      DateTime? @db.Date
+  /// Freight on the vendor's invoice. It goes to the store's freight account and
+  /// never onto the goods' cost; a charge on the PO is what lands on the goods.
+  freight          Decimal   @default(0) @db.Decimal(12, 2)
+  invoiceMatchedAt DateTime?
+  invoiceMatchedBy String?
+
+  receipts     ReceivingRecord[]
+  /// Its purchase journal, once the invoice is matched.
+  journalEntry JournalEntry?
+
+  created DateTime  @default(now())
+  updated DateTime? @updatedAt
+
+  @@index([purchaseOrderId])
+  @@index([invoiceDate])
 }
 
 // ---------------------------------------------------------------------------
@@ -3110,6 +3159,9 @@ model JournalEntry {
   totalDebits     Decimal
   totalCredits    Decimal
   notes           String?
+  /// The delivery a PURCHASING journal was written from: one journal per RL.
+  receivingLogId  Int?           @unique
+  receivingLog    ReceivingLog?  @relation(fields: [receivingLogId], references: [id], onDelete: Restrict)
 
   lines JournalEntryLine[]
 
@@ -6115,10 +6167,7 @@ model AppSettings {
   // the split partner gets the rest (GAP-07, lib/commissionSplit.ts). A new
   // split starts here and staff with "Reassign salesperson" may choose
   // another. 50 is an even split. A CHECK keeps it within 1-99.
-  defaultSplitPercent Int     @default(50)
-  // Whether a gift card sold on a sale can be refunded (owner decision, DECISIONS 57). Off by
-  // default; when on, only a card with nothing spent from it.
-  giftCardsRefundable Boolean @default(false)
+  defaultSplitPercent Int @default(50)
 
   /// The choices on a client's profile form, as this store has them (GAP-36,
   /// lib/clientProfile.ts). Null uses the suggested ones.

@@ -12,12 +12,13 @@ import { requirePermission, type CallerAccess } from "@/lib/auth/requireAuth";
 import { canViewCost, WITH_COST } from "@/lib/auth/costVisibility";
 import { logError } from "@/lib/logger";
 import { ChargeError, removeCharge } from "@/lib/purchasing/landedCost";
+import { PurchaseJournalError } from "@/lib/purchasing/purchaseJournal";
 
 /** Exported for integration tests. */
 export async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
-  _session: Session,
+  session: Session,
   access: CallerAccess,
 ) {
   if (req.method !== "DELETE") {
@@ -36,10 +37,15 @@ export async function handler(
   }
 
   try {
-    const removed = await prisma.$transaction((tx) => removeCharge(tx, { poId, chargeId }));
+    const removed = await prisma.$transaction((tx) =>
+      removeCharge(tx, { poId, chargeId, actor: session.user?.email ?? null }),
+    );
     return res.status(200).json(removed);
   } catch (err) {
     if (err instanceof ChargeError) return res.status(err.status).json({ error: err.message });
+    if (err instanceof PurchaseJournalError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     logError("Error removing a landed charge", err);
     return res.status(500).json({ error: "Failed to remove the charge." });
   }

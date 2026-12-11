@@ -271,6 +271,7 @@ export const SEED_COVERAGE: Record<string, SeedCoverageEntry> = {
   PurchaseOrder: { status: "seeded" },
   PurchaseOrderCharge: { status: "todo", tranche: "buying-consignment" },
   PurchaseOrderItem: { status: "seeded" },
+  ReceivingLog: { status: "seeded" },
   ReceivingRecord: { status: "seeded" },
   Reconciliation: { status: "todo", tranche: "money-detail" },
   Register: { status: "seeded" },
