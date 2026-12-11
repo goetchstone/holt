@@ -126,14 +126,6 @@ export const SETTINGS_AREAS: readonly SettingsArea[] = [
     fields: ["defaultSplitPercent"],
   },
   {
-    slug: "gift-cards",
-    title: "Gift cards",
-    summary: "Whether an unused gift card can be refunded.",
-    group: "sales",
-    fields: ["giftCardsRefundable"],
-    module: "giftCards",
-  },
-  {
     slug: "follow-ups",
     title: "Morning email and follow-ups",
     summary: "When salespeople get their morning email, and which past clients it suggests.",
@@ -276,7 +268,6 @@ export const OLD_SECTION_ANCHORS: Readonly<Record<string, string>> = {
   localization: "region",
   "sales-tax": "sales-tax",
   "sales-without-payment": "sales-with-no-payment",
-  "gift-card-refunds": "gift-cards",
   edi: "edi",
   discounts: "discounts",
   pricing: "pricing",

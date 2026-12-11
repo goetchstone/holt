@@ -34,15 +34,15 @@ export interface JournalEntryInput {
  *               (generateSalesJournal, lib/journalEntry.ts)
  *   AR_SALE,    the instant it posted: ARI-, ARV- and ARP- journals
  *   AR_PAYMENT  (postJournal, lib/billing/invoiceService.ts)
- *   PURCHASING  nothing writes one; a DateTime holds an instant unless its
- *               writer says otherwise
+ *   PURCHASING  a day marker, the vendor invoice's date, as entered on its
+ *               receiving log (writePurchaseJournal, lib/purchasing/purchaseJournal.ts)
  * A new type fails to compile here until it is given one.
  */
 const JOURNAL_DATE_HOLDS: Record<JournalType, "day marker" | "instant"> = {
   SALES: "day marker",
   AR_SALE: "instant",
   AR_PAYMENT: "instant",
-  PURCHASING: "instant",
+  PURCHASING: "day marker",
 };
 
 /**

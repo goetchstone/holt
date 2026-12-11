@@ -7,6 +7,7 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { logError } from "@/lib/logger";
+import { parseRlNumber, rlNumber } from "@/lib/purchasing/purchaseJournalShared";
 
 async function handler(
   req: NextApiRequest,
@@ -26,11 +27,14 @@ async function handler(
 
     const skip = (page - 1) * limit;
 
+    // A search that reads as an RL number finds that delivery's receipts too.
+    const rlId = search ? parseRlNumber(search) : null;
     const where: Prisma.ReceivingRecordWhereInput = search
       ? {
           OR: [
+            ...(rlId !== null ? [{ receivingLogId: rlId }] : []),
             { externalPorNo: { contains: search, mode: "insensitive" } },
-            { invoiceNumber: { contains: search, mode: "insensitive" } },
+            { receivingLog: { invoiceReference: { contains: search, mode: "insensitive" } } },
             {
               purchaseOrder: {
                 poNumber: { contains: search, mode: "insensitive" },
@@ -61,6 +65,7 @@ async function handler(
           purchaseOrderItem: {
             select: { partNo: true, productName: true },
           },
+          receivingLog: { select: { id: true, invoiceReference: true } },
         },
       }),
       prisma.receivingRecord.count({ where }),
@@ -76,7 +81,8 @@ async function handler(
       quantityReceived: Number(r.quantityReceived),
       receivedDate: r.receivedDate,
       destinationLocation: r.destinationLocation,
-      invoiceNumber: r.invoiceNumber,
+      rlNumber: r.receivingLog ? rlNumber(r.receivingLog.id) : null,
+      invoiceReference: r.receivingLog?.invoiceReference ?? null,
       ...(showCost ? { lineCost: r.lineCost != null ? Number(r.lineCost) : null } : {}),
       purchaseOrderId: r.purchaseOrderId,
     }));

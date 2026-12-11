@@ -60,6 +60,24 @@ export const RESTOCKING_FEE_MAPPING_LABEL = "Restocking Fee";
  */
 export const DELIVERY_FEE_MAPPING_LABEL = "Delivery Fee";
 
+/** `SystemGLMapping.section` for the accounts a purchase journal books to besides the goods' own. */
+export const INVENTORY_TRANSACTIONS_SECTION = "INVENTORY_TRANSACTIONS";
+
+/**
+ * What a delivery's vendor is owed: the credit side of its purchase journal
+ * (lib/purchasing/purchaseJournal.ts). Seeded unmapped by migration
+ * 20261211120000_receiving_logs_and_purchase_journal; an invoice is refused
+ * until an admin maps it.
+ */
+export const ACCOUNTS_PAYABLE_MAPPING_LABEL = "Accounts Payable";
+
+/**
+ * Freight on a vendor's invoice, booked on its own line and never onto the
+ * goods' cost. Seeded unmapped with Accounts Payable; refused only when an
+ * invoice carries freight.
+ */
+export const FREIGHT_MAPPING_LABEL = "Freight";
+
 /**
  * Dollar magnitude above which an Over/Short plug stops being rounding noise
  * and starts being a missing payment or a missing line item.
