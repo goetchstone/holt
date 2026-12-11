@@ -13,48 +13,52 @@ import {
   isLandedCostSplit,
   type LandedCostSplit,
 } from "@/lib/purchasing/landedCostShared";
-import { Field, HourSelect, INPUT_CLASS, SettingsCard } from "../SettingsFields";
+import { DailySendSwitch, Field, INPUT_CLASS, SettingsCard } from "../SettingsFields";
 import type { AreaFormProps } from "./types";
 
 const linkClass = "font-medium text-brand-navy underline underline-offset-2";
 
 // Who gets the daily list of what's below its reorder point (GAP-14,
-// lib/purchasing/lowStockAlert.ts). Off until both are set.
+// lib/purchasing/lowStockAlert.ts). Off until switched on; nothing goes out
+// while it has no address.
 export function LowStockForm({ values, set }: Readonly<AreaFormProps>) {
+  const emails = typeof values.lowStockAlertEmails === "string" ? values.lowStockAlertEmails : "";
   return (
-    <SettingsCard
-      description={
-        <>
-          Once a day, an email listing what&apos;s below the level you keep at each store (set on
-          each product, under Keep in stock). Nothing is sent on a day when nothing is low.{" "}
-          <Link href="/app/purchasing/low-stock" className={linkClass}>
-            Low Stock
-          </Link>{" "}
-          shows the same list any time.
-        </>
-      }
-    >
-      <Field
-        id="low-stock-emails"
-        label="Send it to"
-        hint="Separate addresses with commas. Leave it empty to send none."
+    <SettingsCard>
+      <DailySendSwitch
+        id="low-stock-alert"
+        label="Send the low stock list"
+        description={
+          <>
+            Once a day, an email listing what&apos;s below the level you keep at each store (set on
+            each product, under Keep in stock). Nothing is sent on a day when nothing is low.{" "}
+            <Link href="/app/purchasing/low-stock" className={linkClass}>
+              Low Stock
+            </Link>{" "}
+            shows the same list any time.
+          </>
+        }
+        hour={(values.lowStockAlertHour as number | null) ?? null}
+        onChange={(hour) => set("lowStockAlertHour", hour)}
       >
-        <input
+        <Field
           id="low-stock-emails"
-          value={typeof values.lowStockAlertEmails === "string" ? values.lowStockAlertEmails : ""}
-          placeholder="buyer@yourstore.com"
-          onChange={(e) => set("lowStockAlertEmails", e.target.value)}
-          className={INPUT_CLASS}
-        />
-      </Field>
-      <Field id="low-stock-hour" label="At" className="max-w-xs">
-        <HourSelect
-          id="low-stock-hour"
-          value={(values.lowStockAlertHour as number | null) ?? null}
-          onChange={(hour) => set("lowStockAlertHour", hour)}
-          noneLabel="Off: send none"
-        />
-      </Field>
+          label="Send it to"
+          hint={
+            emails.trim() === ""
+              ? "Add at least one address: nothing goes out until it has one. Separate addresses with commas."
+              : "Separate addresses with commas."
+          }
+        >
+          <input
+            id="low-stock-emails"
+            value={emails}
+            placeholder="buyer@yourstore.com"
+            onChange={(e) => set("lowStockAlertEmails", e.target.value)}
+            className={INPUT_CLASS}
+          />
+        </Field>
+      </DailySendSwitch>
     </SettingsCard>
   );
 }

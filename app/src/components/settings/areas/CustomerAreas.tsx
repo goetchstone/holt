@@ -12,7 +12,7 @@ import {
   DEFAULT_PORTAL_TOKEN_TTL_HOURS,
   PORTAL_TOKEN_TTL_MAX_HOURS,
 } from "@/lib/portalLinkLifetime";
-import { Field, FieldRow, HourSelect, INPUT_CLASS, SettingsCard } from "../SettingsFields";
+import { DailySendSwitch, Field, FieldRow, INPUT_CLASS, SettingsCard } from "../SettingsFields";
 import type { AreaFormProps } from "./types";
 
 const linkClass = "font-medium text-brand-navy underline underline-offset-2";
@@ -24,23 +24,19 @@ const shown = (value: unknown): string | number =>
   typeof value === "number" && Number.isFinite(value) ? value : "";
 
 // The morning follow-up email and who it suggests (GAP-36, lib/followUpEmail.ts).
-// The hour is off until set. There are no suggestions until a store says what a
-// big client is.
+// Off until switched on. There are no suggestions until a store says what a big
+// client is.
 export function FollowUpsForm({ values, set }: Readonly<AreaFormProps>) {
   return (
     <>
-      <SettingsCard
-        title="Morning email"
-        description="Each salesperson gets one email a morning with their follow-ups due, quotes waiting and past clients worth a call. Nobody gets an empty one, and anyone can turn theirs off on My Clients."
-      >
-        <Field id="follow-up-hour" label="Send it at" className="max-w-xs">
-          <HourSelect
-            id="follow-up-hour"
-            value={(values.followUpEmailHour as number | null) ?? null}
-            onChange={(hour) => set("followUpEmailHour", hour)}
-            noneLabel="Off: send none"
-          />
-        </Field>
+      <SettingsCard title="Morning email">
+        <DailySendSwitch
+          id="follow-up-email"
+          label="Send the morning email"
+          description="Each salesperson gets one email a morning with their follow-ups due, quotes waiting and past clients worth a call. Nobody gets an empty one, and anyone can turn theirs off on My Clients."
+          hour={(values.followUpEmailHour as number | null) ?? null}
+          onChange={(hour) => set("followUpEmailHour", hour)}
+        />
       </SettingsCard>
       <SettingsCard
         title="Who to suggest reaching out to"
@@ -152,14 +148,16 @@ export function OnlineBookingForm({ values, set }: Readonly<AreaFormProps>) {
   const config = (values.bookingConfig ?? {}) as Record<string, number>;
   return (
     <SettingsCard
+      title="Hours when there are no booking types"
       description={
         <>
-          What customers can pick on your site&apos;s booking page. Services, weekly hours and time
-          off are set in{" "}
+          Each kind of booking (a design consultation, an in-home measure, a fitting) is a service
+          in{" "}
           <Link href="/app/admin/scheduling" className={linkClass}>
             Scheduling
           </Link>
-          ; until there are some, booking offers these hours every day.
+          , with its own length and weekly hours; customers pick one, then a time. Until you set up
+          a service, your booking page offers the hours below every day.
         </>
       }
     >

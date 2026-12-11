@@ -6,7 +6,7 @@
 // groups a few related fields, a labelled field, the inputs, and an on/off
 // switch. One look for every area, so a page is only its fields.
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import clsx from "clsx";
 
 export const INPUT_CLASS =
@@ -142,7 +142,7 @@ export function hourLabel(hour: number): string {
   );
 }
 
-/** A picker of an hour of the day, with a first choice for none. */
+/** A picker of an hour of the day; with `noneLabel`, a first choice for none. */
 export function HourSelect({
   id,
   value,
@@ -152,7 +152,7 @@ export function HourSelect({
   id: string;
   value: number | null;
   onChange: (hour: number | null) => void;
-  noneLabel: string;
+  noneLabel?: string;
 }>) {
   return (
     <select
@@ -161,12 +161,66 @@ export function HourSelect({
       onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
       className={INPUT_CLASS}
     >
-      <option value="">{noneLabel}</option>
+      {noneLabel === undefined ? null : <option value="">{noneLabel}</option>}
       {Array.from({ length: 24 }, (_, h) => (
         <option key={h} value={h}>
           {hourLabel(h)}
         </option>
       ))}
     </select>
+  );
+}
+
+/** The hour a daily email first goes out when someone switches it on; they pick another before saving. */
+const FIRST_SEND_HOUR = 8;
+
+/**
+ * A daily email's on/off switch and, while it is on, the hour it goes out and
+ * any fields of its own (`children`). Off is a null hour: the sender and the
+ * Automations screen both read no hour as off, so the switch keeps that one
+ * fact rather than a flag beside it. Switching back on in the same visit
+ * returns the hour it had.
+ */
+export function DailySendSwitch({
+  id,
+  label,
+  description,
+  hour,
+  onChange,
+  children,
+}: Readonly<{
+  id: string;
+  label: string;
+  description?: ReactNode;
+  hour: number | null;
+  onChange: (hour: number | null) => void;
+  children?: ReactNode;
+}>) {
+  const lastHour = useRef(hour ?? FIRST_SEND_HOUR);
+  return (
+    <>
+      <Toggle
+        id={id}
+        label={label}
+        description={description}
+        checked={hour !== null}
+        onChange={(on) => onChange(on ? lastHour.current : null)}
+      />
+      {hour === null ? null : (
+        <>
+          {children}
+          <Field id={`${id}-hour`} label="Send it at" className="max-w-xs">
+            <HourSelect
+              id={`${id}-hour`}
+              value={hour}
+              onChange={(next) => {
+                if (next !== null) lastHour.current = next;
+                onChange(next);
+              }}
+            />
+          </Field>
+        </>
+      )}
+    </>
   );
 }

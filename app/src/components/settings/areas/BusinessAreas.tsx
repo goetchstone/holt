@@ -156,8 +156,8 @@ export function BrandingForm({ values, set }: Readonly<AreaFormProps>) {
         <Field
           id="theme-mode"
           label="Look of the public site"
-          hint="Only your public site changes. Holt itself stays as it is."
-          className="max-w-sm"
+          hint="Both use your colours above. Light keeps the pages white, with headings in your Primary colour and the footer in your Background colour. Dark fills the whole site with your Primary colour and sets the text in your Table stripe colour, so it needs a dark Primary. Only your public site changes; Holt itself stays as it is."
+          className="max-w-md"
         >
           <select
             id="theme-mode"
@@ -165,8 +165,8 @@ export function BrandingForm({ values, set }: Readonly<AreaFormProps>) {
             onChange={(e) => setTheme("mode", e.target.value)}
             className={INPUT_CLASS}
           >
-            <option value="light">Light: white header, linen footer</option>
-            <option value="dark">Dark: the whole site on your brand colours</option>
+            <option value="light">Light: white pages, your colours on headings and footer</option>
+            <option value="dark">Dark: the whole site on your Primary colour</option>
           </select>
         </Field>
       </SettingsCard>

@@ -174,6 +174,13 @@ home page's cards, the `[area]` route and the coverage test all read it.
   links to Modules. A slug that isn't an area but is an enabled module with a
   page is redirected to `/admin/settings/modules/<key>`, that page's address
   before 2026-12-01; anything else 404s.
+  A daily email is a switch with its hour (`DailySendSwitch`,
+  `components/settings/SettingsFields.tsx`): the morning email and the low stock
+  list. Off is a null hour, the one fact the senders (`lib/followUpEmail.ts`,
+  `lib/purchasing/lowStockAlert.ts`) and the Automations screen
+  (`lib/automations/screen.ts`) read, so no flag sits beside it to disagree.
+  Switching it on picks 8 AM, or the hour it had earlier in the same visit. The
+  low stock list also needs an address, and says so while it has none.
 - **`/admin/settings/modules`** — the Modules area: the on/off switches
   (`getToggleableModules`) and, from the **saved** switches, links to the pages
   of modules that have one (`getModulesForSettingsIndex`), so a module switched
@@ -251,7 +258,14 @@ and the settings index all update themselves from step 1 onward.
 ### Branding, region and booking are settings areas, not module pages
 
 Branding and theme, Currency and time zone, and Online booking are areas of
-Settings (`lib/settings/settingsAreas.ts`), not manifest entries. Branding and
+Settings (`lib/settings/settingsAreas.ts`), not manifest entries. Online booking
+leads with booking types: each is a service in Scheduling
+(`/app/admin/scheduling`), with its own length and weekly hours, and the area's
+own fields are only the hours a booking page offers until there is a service.
+The public site's light and dark looks both use the store's colours: light keeps
+pages white with headings in Primary and the footer in Background; dark fills
+the site with Primary and sets text in Table stripe (`app/(site)/layout.tsx`,
+`SiteHeader`, `SiteFooter`). Branding and
 region aren't gated modules at all: always-on account configuration. Booking IS
 a module (`booking` key,
 its own `FEATURES` entry, default on) with real configurable fields
