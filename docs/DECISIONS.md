@@ -2030,6 +2030,22 @@ ending at the daily balance check).
 
 → `docs/domains/sales-orders.md` ("An order on its customer's account"), `docs/domains/accounts-receivable.md`
 
+## 65. Holt is AGPL only: no commercial licence, no paid edition, no CLA (2026-11-25)
+
+**Decided (owner, 2026-11-25):** "I have no plans to commercially license at this time, and don't think I ever
+would, to monetize it, it would be support, implementation, consulting those things."
+
+- **One licence for all of it.** Every module is in this repository under AGPL-3.0-or-later. Nothing is held back
+  for a plan or a paid edition; a deployment switches modules on and off in Settings.
+- **Contributions come in under the same licence,** with no contributor licence agreement and no relicensing
+  grant (CONTRIBUTING.md).
+
+Rejected: dual licensing, which the NOTICE offered until this entry, and a Premium tier gated by plan, which the
+README described though no code ever gated a module by plan. Either one needs a CLA, so outside contributions
+could be relicensed, and the owner earns from support, not licences.
+
+**Enforced by:** nothing mechanical; NOTICE, README and CONTRIBUTING.md state it.
+
 ## Adding an entry
 
 When a decision is argued and settled — especially when an alternative was
