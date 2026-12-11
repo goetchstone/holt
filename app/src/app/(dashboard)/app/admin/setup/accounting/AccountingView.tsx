@@ -347,7 +347,7 @@ export function AccountingView() {
           <TabsTrigger value="system-accounts">System Accounts</TabsTrigger>
         </TabsList>
 
-        <TabsContent tabValue="gl-accounts">
+        <TabsContent value="gl-accounts">
           <GLAccountsTab
             glAccounts={glAccounts}
             onAdd={() => setGlModal(null)}
@@ -355,7 +355,7 @@ export function AccountingView() {
           />
         </TabsContent>
 
-        <TabsContent tabValue="account-groups">
+        <TabsContent value="account-groups">
           <AccountGroupsTab
             accountGroups={accountGroups}
             onAdd={() => setGroupModal(null)}
@@ -363,7 +363,7 @@ export function AccountingView() {
           />
         </TabsContent>
 
-        <TabsContent tabValue="system-accounts">
+        <TabsContent value="system-accounts">
           <SystemAccountsTab
             systemMappings={systemMappings}
             mappingsBySection={mappingsBySection}

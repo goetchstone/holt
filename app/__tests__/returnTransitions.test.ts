@@ -13,6 +13,7 @@ describe("isValidTransition", () => {
     ["INITIATED", "RECEIVED"],
     ["INITIATED", "CANCELLED"],
     ["PICKUP_SCHEDULED", "PICKUP_COMPLETED"],
+    ["PICKUP_SCHEDULED", "RECEIVED"],
     ["PICKUP_SCHEDULED", "CANCELLED"],
     ["PICKUP_COMPLETED", "RECEIVED"],
     ["PICKUP_COMPLETED", "CANCELLED"],
@@ -50,7 +51,11 @@ describe("getValidTransitions", () => {
   });
 
   it("returns correct transitions for PICKUP_SCHEDULED", () => {
-    expect(getValidTransitions("PICKUP_SCHEDULED")).toEqual(["PICKUP_COMPLETED", "CANCELLED"]);
+    expect(getValidTransitions("PICKUP_SCHEDULED")).toEqual([
+      "PICKUP_COMPLETED",
+      "RECEIVED",
+      "CANCELLED",
+    ]);
   });
 
   it("returns correct transitions for PICKUP_COMPLETED", () => {

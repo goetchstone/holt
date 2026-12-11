@@ -246,7 +246,6 @@ export function OrdersListView() {
       <TableWithFilters<OrderRow>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="sales-orders-filters"
         total={total}
         page={page}

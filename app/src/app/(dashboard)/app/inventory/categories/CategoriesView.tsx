@@ -152,7 +152,6 @@ export function CategoriesView() {
       <TableWithFilters<CategoryWithRelations>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="categories"
         total={total}
         page={page}

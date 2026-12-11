@@ -1,8 +1,7 @@
 // /app/src/server/trpc/routers/_app.ts
 //
-// Root tRPC router for the merged product. Domain routers get mounted here as
-// the migration ports each vertical (sales, inventory, dispatch, …). For now it
-// carries only the health router used to prove the wiring end-to-end (F3).
+// Root tRPC router: every domain router is mounted here. Every procedure but
+// health.ping is gated (trpcProcedureAuthorization.test.ts).
 
 import { router, publicProcedure, protectedProcedure } from "../trpc";
 import { reportsRouter } from "./reports";

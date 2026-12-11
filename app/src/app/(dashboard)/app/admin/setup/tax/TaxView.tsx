@@ -121,7 +121,7 @@ export function TaxView() {
         </TabsList>
 
         {/* Districts Tab */}
-        <TabsContent tabValue="districts">
+        <TabsContent value="districts">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-semibold text-brand-blue">Tax Districts</h2>
             <div className="flex gap-2">
@@ -177,7 +177,7 @@ export function TaxView() {
         </TabsContent>
 
         {/* Groups Tab */}
-        <TabsContent tabValue="groups">
+        <TabsContent value="groups">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-semibold text-brand-blue">Tax Groups</h2>
             <Button onClick={() => setGroupModal(null)}>+ Add Group</Button>
@@ -226,7 +226,7 @@ export function TaxView() {
         </TabsContent>
 
         {/* Exempt Reasons Tab */}
-        <TabsContent tabValue="exempt">
+        <TabsContent value="exempt">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-semibold text-brand-blue">Tax Exempt Reasons</h2>
             <Button onClick={() => setExemptModal(null)}>+ Add Reason</Button>
@@ -265,7 +265,7 @@ export function TaxView() {
         </TabsContent>
 
         {/* Rules Tab */}
-        <TabsContent tabValue="rules">
+        <TabsContent value="rules">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-semibold text-brand-blue">Tax Rules</h2>
             <Button onClick={() => setRuleModal(null)}>+ Add Rule</Button>

@@ -183,6 +183,24 @@ describe("returns and the returned-stock queue (real DB)", () => {
     expect(await availableQuantity(w.product.id, w.store.id, prisma)).toBe(0);
   });
 
+  it("picked up and received is one request: both steps logged, or neither", async () => {
+    const w = await world();
+    const id = await newReturn(w);
+    expect((await status(w, id, "PICKUP_SCHEDULED")).statusCode).toBe(200);
+    expect((await status(w, id, "RECEIVED")).statusCode).toBe(200);
+
+    expect((await prisma.return.findUniqueOrThrow({ where: { id } })).status).toBe("RECEIVED");
+    const log = await prisma.orderChangeLog.findMany({
+      where: { changeType: { startsWith: "RETURN_" } },
+      orderBy: { id: "asc" },
+      select: { changeType: true, previousValue: true },
+    });
+    expect(log.slice(-2)).toEqual([
+      { changeType: "RETURN_PICKUP_COMPLETED", previousValue: "PICKUP_SCHEDULED" },
+      { changeType: "RETURN_RECEIVED", previousValue: "PICKUP_COMPLETED" },
+    ]);
+  });
+
   it("the customer's return closes while the piece waits in the store's queue", async () => {
     const w = await world();
     const id = await newReturn(w);

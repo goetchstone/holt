@@ -1,41 +1,43 @@
 // /app/src/components/table/TableWithFilters.tsx
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import PaginatedTable from "./PaginatedTable";
 import { Column } from "./PaginatedTable";
 
 type TableWithFiltersProps<T> = {
   data: T[];
   columns: Column[];
-  searchFields: (keyof T)[];
   storageKey: string;
   total: number;
   page: number;
   onPageChange: (page: number) => void;
   loading: boolean;
   onRowClick?: (row: T) => void;
-  getRowHref?: (row: T) => string;
   onSearchChange: (term: string) => void;
 };
 
 export default function TableWithFilters<T>({
   data,
   columns,
-  searchFields,
   storageKey,
   total,
   page,
   onPageChange,
   loading,
   onRowClick,
-  getRowHref,
   onSearchChange,
 }: TableWithFiltersProps<T>) {
   const [search, setSearch] = useState("");
 
+  // A restored search reaches the parent too, so the list matches the box.
+  const restore = useEffectEvent((saved: string) => {
+    setSearch(saved);
+    onSearchChange(saved);
+  });
+
   useEffect(() => {
     const saved = localStorage.getItem(storageKey);
-    if (saved) setSearch(saved);
+    if (saved) restore(saved);
   }, [storageKey]);
 
   const handleInternalSearchChange = (newSearchTerm: string) => {

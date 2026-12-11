@@ -7,10 +7,11 @@
 // chrome, which comes from the (dashboard) layout). Reads the shared
 // /api/warehouse/returns/queue + /api/returns/[id]/status REST endpoints.
 
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import axios from "axios";
 import { toast } from "react-toastify";
+import { getErrorMessage } from "@/lib/toastError";
 import { format } from "date-fns";
 import { ReturnedStockPanel } from "./ReturnedStockPanel";
 
@@ -53,20 +54,6 @@ const STATUS_STYLES: Record<string, string> = {
   RESTOCKED: "bg-green-100 text-green-800",
   WRITTEN_OFF: "bg-red-100 text-red-800",
   CANCELLED: "bg-red-100 text-red-800",
-};
-
-const CONDITION_LABELS: Record<string, string> = {
-  LIKE_NEW: "Like New",
-  MINOR_DAMAGE: "Minor Damage",
-  MAJOR_DAMAGE: "Major Damage",
-  UNSALVAGEABLE: "Unsalvageable",
-};
-
-const CONDITION_STYLES: Record<string, string> = {
-  LIKE_NEW: "bg-green-100 text-green-800",
-  MINOR_DAMAGE: "bg-yellow-100 text-yellow-800",
-  MAJOR_DAMAGE: "bg-orange-100 text-orange-800",
-  UNSALVAGEABLE: "bg-red-100 text-red-800",
 };
 
 export function ReturnsQueueView() {
@@ -114,11 +101,7 @@ export function ReturnsQueueView() {
       setInspectionForm({ condition: "", notes: "" });
       await loadData();
     } catch (error: unknown) {
-      const message =
-        axios.isAxiosError(error) && error.response?.data?.error
-          ? error.response.data.error
-          : "Failed to update status";
-      toast.error(message);
+      toast.error(getErrorMessage(error, "Couldn't update the return."));
     } finally {
       setSubmitting(false);
     }
@@ -131,16 +114,12 @@ export function ReturnsQueueView() {
   const handlePickedUp = async (id: number) => {
     setSubmitting(true);
     try {
-      await axios.put(`/api/returns/${id}/status`, { status: "PICKUP_COMPLETED" });
+      // One request: the server records the pickup and the receipt together.
       await axios.put(`/api/returns/${id}/status`, { status: "RECEIVED" });
       toast.success("Return marked as picked up and received");
       await loadData();
     } catch (error: unknown) {
-      const message =
-        axios.isAxiosError(error) && error.response?.data?.error
-          ? error.response.data.error
-          : "Failed to update status";
-      toast.error(message);
+      toast.error(getErrorMessage(error, "Couldn't mark the return received."));
     } finally {
       setSubmitting(false);
     }
@@ -346,8 +325,8 @@ function InspectionTable({
             <EmptyRow colSpan={6} message="No returns awaiting inspection" />
           ) : (
             returns.map((r) => (
-              <>
-                <tr key={r.id} className="border-b border-brand-gray/10 hover:bg-brand-stripe/50">
+              <Fragment key={r.id}>
+                <tr className="border-b border-brand-gray/10 hover:bg-brand-stripe/50">
                   <td className="px-4 py-2 text-brand-black font-medium">{r.returnNumber}</td>
                   <td className="px-4 py-2 text-brand-gray">{r.orderno}</td>
                   <td className="px-4 py-2 text-brand-gray">{r.customerName}</td>
@@ -408,7 +387,7 @@ function InspectionTable({
                     </td>
                   </tr>
                 )}
-              </>
+              </Fragment>
             ))
           )}
         </tbody>

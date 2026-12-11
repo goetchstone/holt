@@ -9,7 +9,7 @@
 // /api/warehouse/awaiting-delivery REST endpoint; the AwaitingDeliveryOrder
 // response type is imported from that (untouched) API route.
 
-import { useState, useEffect, useMemo } from "react";
+import { Fragment, useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import axios from "axios";
 import { ChevronDown, Loader2 } from "lucide-react";
@@ -27,12 +27,6 @@ function formatDate(s: string | null) {
 }
 
 function AgeBadge({ days }: { days: number }) {
-  if (days > 365)
-    return (
-      <span className="inline-block px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">
-        {Math.floor(days / 30)}mo
-      </span>
-    );
   if (days > 90)
     return (
       <span className="inline-block px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">
@@ -222,9 +216,8 @@ export function AwaitingDeliveryView() {
                 {filtered.slice(0, 200).map((order, i) => {
                   const isExpanded = expandedId === order.id;
                   return (
-                    <>
+                    <Fragment key={order.id}>
                       <tr
-                        key={order.id}
                         onClick={() => setExpandedId(isExpanded ? null : order.id)}
                         className={`border-b border-brand-gray/10 cursor-pointer hover:bg-brand-linen/50 transition ${i % 2 === 1 && !isExpanded ? "bg-brand-stripe" : ""}`}
                       >
@@ -343,7 +336,7 @@ export function AwaitingDeliveryView() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
                 {filtered.length > 200 && (

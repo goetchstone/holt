@@ -1,6 +1,6 @@
 // /app/src/components/ui/tabs.tsx
 
-import { useState, createContext, useContext, ReactNode, ReactElement } from "react";
+import { useState, createContext, useContext, ReactNode } from "react";
 
 interface TabsContextType {
   value: string;
@@ -33,7 +33,11 @@ export function TabsList({
   children: ReactNode;
   className?: string;
 }) {
-  return <div className={`flex gap-2 mb-4 border-b ${className}`}>{children}</div>;
+  return (
+    <div role="tablist" className={`flex gap-2 mb-4 border-b ${className}`}>
+      {children}
+    </div>
+  );
 }
 
 export function TabsTrigger({ children, value }: { children: ReactNode; value: string }) {
@@ -41,11 +45,13 @@ export function TabsTrigger({ children, value }: { children: ReactNode; value: s
   if (!ctx) throw new Error("TabsTrigger must be used within Tabs");
 
   const isActive = ctx.value === value;
-  const handleClick = () => ctx.setValue(value);
 
   return (
     <button
-      onClick={handleClick}
+      type="button"
+      role="tab"
+      aria-selected={isActive}
+      onClick={() => ctx.setValue(value)}
       className={`px-4 py-2 text-sm font-medium rounded-t border-t border-r border-l ${
         isActive
           ? "bg-brand-linen text-brand-blue border-brand-gray"
@@ -57,10 +63,12 @@ export function TabsTrigger({ children, value }: { children: ReactNode; value: s
   );
 }
 
-export function TabsContent({ children, tabValue }: { children: ReactNode; tabValue: string }) {
+export function TabsContent({ children, value }: { children: ReactNode; value: string }) {
   const ctx = useContext(TabsContext);
   if (!ctx) throw new Error("TabsContent must be used within Tabs");
-  return ctx.value === tabValue ? (
-    <div className="p-4 border rounded-b bg-white">{children}</div>
+  return ctx.value === value ? (
+    <div role="tabpanel" className="p-4 border rounded-b bg-white">
+      {children}
+    </div>
   ) : null;
 }

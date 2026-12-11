@@ -115,7 +115,6 @@ export function ReceivingListView() {
       <TableWithFilters<ReceivingRow>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="receiving-filters"
         total={total}
         page={page}

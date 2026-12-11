@@ -158,7 +158,6 @@ export function TransfersView() {
       <TableWithFilters<TransferRow>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="warehouse-transfers-filters"
         total={total}
         page={page}

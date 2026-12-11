@@ -122,7 +122,6 @@ export function DepartmentsView() {
       <TableWithFilters<Department>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="departments"
         total={total}
         page={page}

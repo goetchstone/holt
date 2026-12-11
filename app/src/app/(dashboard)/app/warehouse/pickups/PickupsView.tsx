@@ -153,16 +153,12 @@ export function PickupsView() {
   const handleComplete = async (id: number) => {
     setCompleting(id);
     try {
-      await axios.put(`/api/returns/${id}/status`, { status: "PICKUP_COMPLETED" });
+      // One request: the server records the pickup and the receipt together.
       await axios.put(`/api/returns/${id}/status`, { status: "RECEIVED" });
       toast.success("Pickup marked complete");
       await loadData();
     } catch (error: unknown) {
-      const message =
-        axios.isAxiosError(error) && error.response?.data?.error
-          ? error.response.data.error
-          : "Failed to update pickup status";
-      toast.error(message);
+      toast.error(getErrorMessage(error, "Couldn't mark the pickup complete."));
     } finally {
       setCompleting(null);
     }
