@@ -25,13 +25,16 @@ import { getErrorMessage } from "@/lib/toastError";
 import type { LandedCostSplit } from "@/lib/purchasing/landedCostShared";
 import { LandedChargesPanel, TakeBackModal, type PoCharge } from "./LandedCharges";
 import { EdiPanel } from "./EdiPanel";
+import { ReturnToVendorModal } from "./ReturnToVendor";
 
 interface ReceivingDetail {
   id: number;
   quantityReceived: number;
   receivedDate: string;
   destinationLocation?: string;
-  invoiceNumber?: string;
+  /** The delivery it came in with, and that delivery's invoice; null on an imported receipt. */
+  rlNumber: string | null;
+  invoiceReference: string | null;
   // Cost fields are present only for a viewer holding "View cost".
   lineCost?: number | null;
   landedUnitCost?: number | null;
@@ -206,6 +209,7 @@ export function PurchaseOrderDetailView({
     (ReceivingDetail & { partNo?: string; productName?: string }) | null
   >(null);
   const [emailing, setEmailing] = useState(false);
+  const [returning, setReturning] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
   const [po, setPo] = useState<PODetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -305,7 +309,9 @@ export function PurchaseOrderDetailView({
   }
 
   const showCost = po.costVisible === true;
-  const totalCost = po.lineItems.reduce((sum, item) => sum + (item.lineTotal ?? 0), 0);
+  // A return to the vendor is a negative PO: its goods and money went the other way.
+  const sign = po.isReturn ? -1 : 1;
+  const totalCost = sign * po.lineItems.reduce((sum, item) => sum + (item.lineTotal ?? 0), 0);
   const totalOrdered = po.lineItems.reduce((sum, item) => sum + item.orderedQuantity, 0);
   const totalReceived = po.lineItems.reduce((sum, item) => sum + item.totalReceived, 0);
 
@@ -426,6 +432,14 @@ export function PurchaseOrderDetailView({
             {duplicating ? "Duplicating..." : "Duplicate"}
           </Button>
         )}
+        {canWrite &&
+          !po.isReturn &&
+          !po.dropShipTo &&
+          po.lineItems.some((l) => l.totalReceived > 0) && (
+            <Button variant="secondary" onClick={() => setReturning(true)}>
+              Return to vendor
+            </Button>
+          )}
       </div>
 
       {/* The PO as an EDI file, and the vendor's files about it (docs/domains/edi.md) */}
@@ -484,10 +498,11 @@ export function PurchaseOrderDetailView({
               <strong>Line Items:</strong> {po.lineItems.length}
             </p>
             <p>
-              <strong>Units Ordered:</strong> {totalOrdered}
+              <strong>Units Ordered:</strong> {sign * totalOrdered}
             </p>
             <p>
-              <strong>Units Received:</strong> {totalReceived} / {totalOrdered}
+              <strong>{po.isReturn ? "Units sent back" : "Units Received"}:</strong>{" "}
+              {sign * totalReceived} / {sign * totalOrdered}
             </p>
           </div>
         </div>
@@ -601,18 +616,20 @@ export function PurchaseOrderDetailView({
                         </span>
                       )}
                     </td>
-                    <td className="p-2 border-b">{item.orderedQuantity}</td>
+                    <td className="p-2 border-b">{sign * item.orderedQuantity}</td>
                     {showCost && (
                       <>
                         <td className="p-2 border-b">{formatCurrency(item.unitCost ?? 0)}</td>
-                        <td className="p-2 border-b">{formatCurrency(item.lineTotal ?? 0)}</td>
+                        <td className="p-2 border-b">
+                          {formatCurrency(sign * (item.lineTotal ?? 0))}
+                        </td>
                         <td className="p-2 border-b">
                           {item.landedUnitCost != null ? formatCurrency(item.landedUnitCost) : "--"}
                         </td>
                       </>
                     )}
                     <td className="p-2 border-b">
-                      {item.totalReceived} / {item.orderedQuantity}
+                      {sign * item.totalReceived} / {sign * item.orderedQuantity}
                     </td>
                     <td className="p-2 border-b">
                       <span className={`text-xs px-2 py-0.5 rounded ${status.style}`}>
@@ -654,7 +671,8 @@ export function PurchaseOrderDetailView({
                   {showCost && <th className="p-2 border-b">Cost</th>}
                   {showCost && <th className="p-2 border-b">Landed unit</th>}
                   <th className="p-2 border-b">Destination</th>
-                  <th className="p-2 border-b">Invoice #</th>
+                  <th className="p-2 border-b">RL #</th>
+                  <th className="p-2 border-b">Invoice</th>
                   {canAdjust && <th className="p-2 border-b" />}
                 </tr>
               </thead>
@@ -666,7 +684,7 @@ export function PurchaseOrderDetailView({
                     </td>
                     <td className="p-2 border-b">{r.externalPorNo || "--"}</td>
                     <td className="p-2 border-b">{r.partNo || "--"}</td>
-                    <td className="p-2 border-b">{r.quantityReceived}</td>
+                    <td className="p-2 border-b">{sign * r.quantityReceived}</td>
                     {showCost && (
                       <td className="p-2 border-b">
                         {r.lineCost != null ? formatCurrency(r.lineCost) : "--"}
@@ -678,7 +696,8 @@ export function PurchaseOrderDetailView({
                       </td>
                     )}
                     <td className="p-2 border-b">{r.destinationLocation || "--"}</td>
-                    <td className="p-2 border-b">{r.invoiceNumber || "--"}</td>
+                    <td className="p-2 border-b">{r.rlNumber || "--"}</td>
+                    <td className="p-2 border-b">{r.invoiceReference || "--"}</td>
                     {canAdjust && (
                       <td className="p-2 border-b">
                         {!r.imported && (
@@ -698,6 +717,27 @@ export function PurchaseOrderDetailView({
             </table>
           </div>
         </div>
+      )}
+
+      {returning && (
+        <ReturnToVendorModal
+          poId={po.id}
+          vendorName={po.vendor.name}
+          defaultStoreId={po.shipTo?.id ?? null}
+          lines={po.lineItems
+            .filter((l) => l.totalReceived > 0)
+            .map((l) => ({
+              id: l.id,
+              label: l.productName || l.partNo || `Line ${l.id}`,
+              totalReceived: l.totalReceived,
+            }))}
+          onClose={() => setReturning(false)}
+          onDone={(returnPoId, message) => {
+            setReturning(false);
+            toast.success(message);
+            router.push(`/app/purchasing/orders/${returnPoId}`);
+          }}
+        />
       )}
 
       {takingBack && (

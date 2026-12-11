@@ -169,8 +169,8 @@ home page's cards, the `[area]` route and the coverage test all read it.
   browser's Back, don't ask. Checked in a headless browser on 2026-12-01: the
   app's menu, the settings menu and a form's link each asked, "Keep editing"
   kept the change, and closing the tab raised the browser's prompt.
-  An area that only matters with a module (Gift cards, Online booking, Low
-  stock alert, Landed cost, EDI with vendors) says when that module is off and
+  An area that only matters with a module (Online booking, Low stock alert,
+  Landed cost, EDI with vendors) says when that module is off and
   links to Modules. A slug that isn't an area but is an enabled module with a
   page is redirected to `/admin/settings/modules/<key>`, that page's address
   before 2026-12-01; anything else 404s.

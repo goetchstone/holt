@@ -177,8 +177,6 @@ describe("the per-entry export dates each journal by the store's business day", 
     // 1:30 AM on May 2 in Tokyo is 16:30 on May 1 in UTC.
     ["AR_PAYMENT", "2026-05-01T16:30:00.000Z", "Asia/Tokyo", "05/02/2026"],
     ["AR_PAYMENT", "2026-05-01T15:00:00.000Z", STORE_ZONE, "05/01/2026"],
-    // Nothing writes a purchasing journal; a DateTime holds an instant.
-    ["PURCHASING", "2026-05-02T01:30:00.000Z", STORE_ZONE, "05/01/2026"],
   ] as const)(
     "an instant: %s posted at %s is dated by the day in %s",
     (type, posted, zone, date) => {
@@ -190,6 +188,14 @@ describe("the per-entry export dates each journal by the store's business day", 
     "a day marker: a sales journal for May 1 is dated May 1 in %s",
     (zone) => {
       expect(dateOf(journal("SALES", "2026-05-01T00:00:00.000Z"), zone)).toBe("05/01/2026");
+    },
+  );
+
+  // A purchase journal's date is its vendor invoice's day (purchaseJournal.ts).
+  test.each([STORE_ZONE, "Asia/Tokyo", "America/Los_Angeles", "UTC"])(
+    "a day marker: a purchase journal for an invoice dated May 1 is dated May 1 in %s",
+    (zone) => {
+      expect(dateOf(journal("PURCHASING", "2026-05-01T00:00:00.000Z"), zone)).toBe("05/01/2026");
     },
   );
 

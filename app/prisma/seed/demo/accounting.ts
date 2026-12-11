@@ -82,7 +82,11 @@ export async function seedAccounting(prisma: PrismaClient): Promise<AccountingSe
   await upsertGl("5-5900", "Cash Over/Short", "EXPENSE");
   await upsertGl("5-5005", "Transfers (Between Stores)", "EXPENSE");
   await upsertGl("5-5010", "Shrinkage / Write-offs", "EXPENSE");
-  await upsertGl("5-5300", "Purchase Invoice Accrual / Freight", "LIABILITY");
+  // The purchase journal's other two accounts (lib/purchasing/purchaseJournal.ts):
+  // what a delivery's vendor is owed, and the freight on its invoice, booked on
+  // its own line and never onto the goods' cost.
+  await upsertGl("2-2000", "Accounts Payable", "LIABILITY");
+  await upsertGl("5-5300", "Freight on Purchases", "EXPENSE");
 
   // --- Per-department inventory / sales / COGS ------------------------
   const accountGroupIdByDepartment = new Map<string, number>();
@@ -171,6 +175,10 @@ export async function seedAccounting(prisma: PrismaClient): Promise<AccountingSe
   await upsertMapping("POS_TRANSACTIONS", "Over/Short", "5-5900");
   await upsertMapping("POS_TRANSACTIONS", "Restocking Fee", "4-4950");
   await upsertMapping("POS_TRANSACTIONS", "Delivery Fee", "4-4960");
+
+  // --- SystemGLMapping: INVENTORY_TRANSACTIONS -------------------------
+  await upsertMapping("INVENTORY_TRANSACTIONS", "Accounts Payable", "2-2000");
+  await upsertMapping("INVENTORY_TRANSACTIONS", "Freight", "5-5300");
 
   // --- Tax setup (one district, Standard Retail at SEED_TAX_RATE, 3 exempt reasons) --
   const district = await prisma.taxDistrict.upsert({

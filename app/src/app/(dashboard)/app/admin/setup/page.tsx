@@ -56,6 +56,12 @@ const ITEMS: CardGridItem[] = [
     href: "/app/admin/accounting/journal-entries",
   },
   {
+    title: "Purchase Journal",
+    description:
+      "Match each delivery to the vendor's invoice, then post and export the purchase journal.",
+    href: "/app/admin/accounting/purchase-journal",
+  },
+  {
     title: "Payment Types",
     description:
       "Add the ways customers pay beyond the built-in ones: finance companies, Zelle, trade-ins.",

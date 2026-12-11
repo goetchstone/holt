@@ -458,8 +458,9 @@ question, how long since a product last sold, and the two disagree on purpose.
   report assumes the oldest sold first: what's still here is the newest in
   (`layersOnHand`). `AGE_EFFECT` says what each journal reason does, one line per
   reason, so a new reason can't compile without saying. A receipt, return, opening
-  balance, import or a count that found more starts an age. A move between places
-  or an undone delivery doesn't. A receipt taken back cancels the receipt.
+  balance, import or a count that found more starts an age. A move between places,
+  an undone delivery or a return to the vendor (`VENDOR_RETURN`) doesn't. A receipt
+  taken back cancels the receipt.
 - **How far the claim goes (principle 5).** An opening balance or import only says
   when Holt first heard of the stock, so those are "at least" that old
   (`atLeastUnits`). Units no arrival accounts for are `noRecordUnits`, in no bucket.

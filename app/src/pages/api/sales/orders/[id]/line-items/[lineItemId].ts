@@ -5,8 +5,8 @@ import {
   CancelOrderError,
   overpaidAfterLineChange,
   refundOverpayment,
+  refuseLiveCardLine,
   settleLineChange,
-  takeBackLineCard,
 } from "@/lib/sales/cancelOrder";
 import { RefundError, RefundProcessorError } from "@/lib/paymentService";
 import { isRefundDestination } from "@/lib/returns/refundReturn";
@@ -104,13 +104,13 @@ export async function handler(
       // cancelling the whole sale does (DECISIONS 52). `refused` means it has answered.
       // `settleIn` runs first in the change's own transaction: it locks the order, checks the
       // line's status, quantity, price and tax are as read, and settles what's over then (lib/sales/cancelOrder.ts
-      // settleLineChange), so a change sent twice settles once. It returns whether it credited.
+      // settleLineChange), so a change sent twice settles once.
       const settleOverpayment = async (
         newLineTotal: number,
         why: string,
       ): Promise<
         | { refused: true }
-        | { refused: false; settleIn: (tx: Prisma.TransactionClient) => Promise<boolean> }
+        | { refused: false; settleIn: (tx: Prisma.TransactionClient) => Promise<void> }
       > => {
         const settleIn =
           (credit: { customerId: number } | null) => (tx: Prisma.TransactionClient) =>
@@ -337,11 +337,9 @@ export async function handler(
         if (money.refused) return;
 
         const result = await prisma.$transaction(async (tx) => {
-          const credited = await money.settleIn(tx);
-          // A live gift card's value comes back off it with the line's money (gated above). A
-          // refund before this took it already; a credit here takes it now, and refuses a card
-          // already taken back, so a cancel sent twice can't credit twice.
-          await takeBackLineCard(tx, itemId, changedBy, !credited);
+          await money.settleIn(tx);
+          // Its gift card didn't go live since the gate above (gift cards aren't refunded).
+          await refuseLiveCardLine(tx, itemId);
           const updated = await tx.orderLineItem.update({
             where: { id: itemId },
             data: { lineItemStatus: "CANCELLED", cancelReason: reason },

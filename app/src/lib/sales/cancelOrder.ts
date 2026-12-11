@@ -11,8 +11,9 @@
 //   2. Everything else, in one transaction: STORE_CREDIT, the lines, the stock, the POs,
 //      the schedule, draft transfers, consignment pieces and open stock exceptions.
 //
-// A live gift card's value comes back off the card (takeBackCards) in the transaction of the
-// first money that goes back: the first refund's, or this one's when the money is credited.
+// A sale with a live gift card isn't cancelled: gift cards aren't refunded (giftCardLines.ts).
+// cancelProblem refuses one, and each transaction that gives money back asks again
+// (refuseLiveCards), for a card a payment issued meanwhile.
 //
 // What this refuses, and why, is in cancelProblem. Revenue and sales tax are booked from
 // invoices (lib/journalEntry.ts, lib/reports/taxSummary.ts), so a live invoice has to be
@@ -37,7 +38,7 @@ import { signedPaymentAmount } from "@/lib/paymentBalance";
 import { type RefundDestination } from "@/lib/returns/refundReturn";
 import { dropPoLines, keepPoAsStock, poOutcome, readSalePos, type SalePo } from "./salePos";
 import { type PoDecision } from "./salePosShared";
-import { giftCardLineChangeProblem, takeBackCardLine } from "@/lib/sales/giftCardLines";
+import { giftCardLineChangeProblem, giftCardLineEditProblem } from "@/lib/sales/giftCardLines";
 import { syncOrderLedger } from "./orderLedger";
 
 /** A cancel refused before anything moved; `status` is what the route answers. */
@@ -177,11 +178,10 @@ async function cancelProblem(
   ) {
     return "Part of this order has already gone to the customer. Cancel the lines that haven't, and do a return for the rest.";
   }
-  // A live gift card comes back off its card only where the store refunds cards and it's unused:
-  // otherwise refunding the sale under it would pay twice.
+  // Gift cards aren't refunded, so a sale with a live one isn't cancelled.
   for (const line of order.lineItems) {
     if (line.lineItemStatus !== "ACTIVE") continue;
-    const card = await giftCardLineChangeProblem(db, line, "cancel");
+    const card = giftCardLineChangeProblem(line, "cancel");
     if (card) return card;
   }
   const money = await moneyProblem(order, db);
@@ -360,7 +360,7 @@ export async function cancelOrder(orderId: number, input: CancelInput): Promise<
         amount: payment.amount,
         reason,
         createdBy: input.actor ?? undefined,
-        guard: (tx) => takeBackCards(tx, orderId, input.actor),
+        guard: (tx) => refuseLiveCards(tx, orderId),
       });
       await logRefund(payment.amount);
     }
@@ -380,23 +380,19 @@ export async function cancelOrder(orderId: number, input: CancelInput): Promise<
 }
 
 /**
- * Every live gift card on the sale comes back off its card, in the caller's transaction (the
- * money's), once: lib/sales/giftCardLines.ts takeBackCardLine.
+ * In each transaction that gives a cancelled sale's money back (a refund's, and the cancel's
+ * own): with the order locked, no card on it has gone live since the cancel was checked. The
+ * payment that issues a card holds the same lock (issuePaidGiftCards), so one that paid the
+ * sale off meanwhile is seen here, and nothing goes back.
  */
-async function takeBackCards(tx: Db, orderId: number, actor: string | null): Promise<void> {
-  const lines = await tx.orderLineItem.findMany({
+async function refuseLiveCards(tx: Db, orderId: number): Promise<void> {
+  await lockOrder(tx, orderId);
+  const live = await tx.orderLineItem.findFirst({
     where: { salesOrderId: orderId, lineItemStatus: "ACTIVE", giftCardId: { not: null } },
-    select: { id: true },
+    select: { giftCardNumber: true, giftCardId: true },
   });
-  for (const line of lines) {
-    // Finishing: the payments' own cap keeps a whole-sale cancel's refunds to what was paid, so
-    // a card its first refund took back is no reason to refuse the next.
-    const problem = await takeBackCardLine(tx, line.id, actor, {
-      action: "cancel",
-      finishing: true,
-    });
-    if (problem) throw new CancelOrderError(problem);
-  }
+  const problem = live && giftCardLineChangeProblem(live, "cancel");
+  if (problem) throw new CancelOrderError(problem);
 }
 
 function poChangeReason(
@@ -439,8 +435,8 @@ async function closeTheSale(
     },
   });
 
-  // A live card's value, if no refund took it back already.
-  await takeBackCards(tx, orderId, actor);
+  // No card went live since the refunds.
+  await refuseLiveCards(tx, orderId);
   // The lines go too, so nothing is owed on it and no one can be asked to pay.
   await tx.orderLineItem.updateMany({
     where: { salesOrderId: orderId, lineItemStatus: "ACTIVE" },
@@ -710,16 +706,14 @@ export async function refundOverpayment(
     await log(pending.amount);
   }
   if (destination !== "ORIGINAL_PAYMENT") return;
-  for (const [i, payment] of over.payments.entries()) {
+  for (const payment of over.payments) {
     await processRefund(payment.paymentId, {
       amount: payment.amount,
       reason,
       createdBy: actor ?? undefined,
       guard: async (tx) => {
         await stillOverpaid(tx, orderId, lineItemId, asRead, over.lineTotal, payment.amount);
-        // A live gift card being cancelled comes back off its card with its money: the first
-        // refund's. A card already back refuses it, so a cancel sent twice can't refund twice.
-        if (i === 0) await takeBackLineCard(tx, lineItemId, actor);
+        await refuseLiveCardLine(tx, lineItemId);
       },
     });
     await log(payment.amount);
@@ -734,7 +728,7 @@ export async function refundOverpayment(
  * worked out from the old line nor settles its money again. What's over now goes on the
  * account when that's where the caller may put it (`credit`), written here with the change.
  * Any other way the refunds went before this transaction, so anything still over means money
- * came in meanwhile, and the change is refused, to try again. Returns whether it credited.
+ * came in meanwhile, and the change is refused, to try again.
  */
 export async function settleLineChange(
   tx: Db,
@@ -750,7 +744,7 @@ export async function settleLineChange(
     reason: string;
     actor: string | null;
   },
-): Promise<boolean> {
+): Promise<void> {
   await lockOrder(tx, change.orderId);
   await assertLineAsRead(tx, change.lineItemId, change.asRead);
   const over = await overpaidAfterLineChange(
@@ -759,7 +753,7 @@ export async function settleLineChange(
     change.lineTotal,
     tx,
   );
-  if (!over || over.toSettle <= 0) return false;
+  if (!over || over.toSettle <= 0) return;
   if (!change.credit) {
     throw new CancelOrderError(
       "More money came in on this order while the line was changing. Try again.",
@@ -773,21 +767,16 @@ export async function settleLineChange(
     change.reason,
     change.actor,
   );
-  return true;
 }
 
 /**
- * A cancelled card line's value comes back off its card, in the caller's transaction: the first
- * refund's, or the one that cancels the line. Nothing for any other line. A card already taken
- * back refuses, unless `finishing` (the cancel's own last step, moving no money of its own).
+ * In each transaction that gives a line change's money back (a refund's, or the change's own),
+ * after the order's lock: the line's gift card hasn't gone live since the request was checked,
+ * issued by a payment that paid the sale off meanwhile (issuePaidGiftCards takes the same lock).
+ * Gift cards aren't refunded. Nothing for a line that isn't a card.
  */
-export async function takeBackLineCard(
-  tx: Db,
-  lineItemId: number,
-  actor: string | null,
-  finishing = false,
-): Promise<void> {
-  const problem = await takeBackCardLine(tx, lineItemId, actor, { action: "cancel", finishing });
+export async function refuseLiveCardLine(tx: Db, lineItemId: number): Promise<void> {
+  const problem = await giftCardLineEditProblem(tx, lineItemId, "cancel");
   if (problem) throw new CancelOrderError(problem);
 }
 

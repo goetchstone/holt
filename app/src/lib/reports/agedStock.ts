@@ -68,6 +68,7 @@ export const AGE_EFFECT: Record<MovementReason, "starts" | "cancels" | "none"> =
   DELIVER: "none",
   UNDELIVER: "none",
   WRITE_OFF: "none",
+  VENDOR_RETURN: "none",
   DAMAGE: "none",
   TRANSFER: "none",
 };

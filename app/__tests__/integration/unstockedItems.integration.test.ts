@@ -177,7 +177,9 @@ describe("receiving an item whose category keeps no stock", () => {
     ]);
 
     expect(res.statusCode).toBe(200);
-    expect(res.body.message).toBe(`2 item(s) received. Recorded only: ${NOT_STOCKED}`);
+    expect(res.body.message).toBe(
+      `2 item(s) received on ${res.body.receivingLog.number}. Recorded only: ${NOT_STOCKED}`,
+    );
     expect(res.body.newStatus).toBe("RECEIVED_FULL");
     expect(res.body.printItems).toEqual([{ productId: w.sofa.id, quantity: 1 }]);
     expect(await held(w.sofa.id)).toBe(1);
