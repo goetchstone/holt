@@ -289,6 +289,101 @@ through their gates), `__tests__/lib/purchasing/landedCostShared.test.ts` and
 `cartPricingEndToEnd.integration.test.ts`, and the count reports' side in
 `viewCostInventory.integration.test.ts`.
 
+## The purchase journal (receiving logs, since 2026-12-11)
+
+The owner's decision, 2026-12-11 (`docs/DECISIONS.md` 64): the purchase
+journal is the receiving logs, each matched to the vendor's invoice.
+
+- **A receiving log (RL) is one delivery.** Whatever one call to
+  `receivePurchaseOrder` takes in shares one `ReceivingLog`, opened by its
+  first receipt (`openReceivingLog`, `lib/purchasing/purchaseJournal.ts`), so a
+  call that receives nothing leaves no empty RL. The Receive PO screen and the
+  handheld both answer with it (`receivingLog: { id, number }`). Its number is
+  `RL` and its id, six digits at least (`rlNumber`,
+  `lib/purchasing/purchaseJournalShared.ts`), so there is no number to store or
+  collide. Imported receipts (the POS import's GIP/POR) have none.
+- **The invoice is entered on the RL.** `PUT
+  /api/purchasing/receiving-logs/[id]/invoice` takes the invoice number or a
+  reference (such as how it was paid, 60 characters at most), its date, and its
+  freight (`parseInvoiceMatch`). It takes "Write purchase orders" and "View
+  cost", as a landed charge does. The RL row is locked for the transaction.
+  `ReceivingRecord.invoiceNumber` was dropped in the same migration: nothing
+  wrote it, and the RL is the invoice's one home.
+- **Entering it writes the RL's journal** (`writePurchaseJournal`), a
+  `PURCHASING` `JournalEntry` numbered `PJ-<RL>`, dated the invoice's day (a day
+  marker, as a sales journal's is), linked by `JournalEntry.receivingLogId`
+  (unique). One line per account (`buildPurchaseJournal`, pure):
+  - each account group's goods, at quantity times the receipt's landed unit cost
+    (else the PO line's unit cost), summed per inventory account and rounded
+    once, debited to the group's inventory account. Stocked, unstocked and
+    drop-shipped lines alike: the sales journal takes them out of the same
+    account whatever their stock (`lib/journalEntry.ts`);
+  - the invoice's freight, debited to the `INVENTORY_TRANSACTIONS` / `Freight`
+    mapping. It never lands on the goods' cost: a PO charge is what does, and it
+    is already in the goods' line;
+  - the total, credited to `INVENTORY_TRANSACTIONS` / `Accounts Payable`.
+- **Refused, never booked to no account** (rule 63): a receipt whose product
+  has no account group, or whose group has no inventory account, is named; an
+  unmapped payable refuses any invoice, an unmapped freight account any invoice
+  with freight. Both mappings are inserted unmapped by migration
+  `20261211120000_receiving_logs_and_purchase_journal`. A delivery with no cost
+  at all writes no journal.
+- **A draft follows the delivery; a posted journal locks it.** Every path that
+  changes what an RL is worth calls `writePurchaseJournal` in its own
+  transaction (rule 42): entering the invoice again, taking a receipt back
+  (`settleReceivingLog`, which also removes an RL left with no receipts and no
+  invoice), and a landed charge added or removed (`rewriteJournalsForReceipts`
+  from `respreadReceipts`). A `DRAFT` journal is rewritten; a posted or
+  exported one throws a 409, and the whole change rolls back. Proven: with the
+  lock disabled, the two "once posted" tests in
+  `purchaseJournal.integration.test.ts` fail.
+- **The screen** is Setup › Purchase Journal
+  (`/app/admin/accounting/purchase-journal`, "View accounting", as Journal
+  Entries is). Awaiting invoice lists RLs with receipts and no invoice, oldest
+  first; Journal lists the RLs whose invoices are dated in a range, one row per
+  account. Data: `GET /api/accounting/purchase-journal?view=awaiting|journal`.
+- **Posting and the file.** `POST /api/accounting/purchase-journal/post`
+  ("Post journals") posts every draft in a range of invoice dates through
+  `transitionJournalEntry`, which checks each one's lines balance. `GET
+  .../export` ("View accounting") writes the posted ones only, as tab-separated
+  text in the vendor-bill import layout (`vendorBillRows`): vendor, two blanks,
+  invoice date (MM/DD/YYYY), invoice or reference, `RL# <number>`, a blank,
+  account code, signed amount; one row per account, the payable left out, since
+  the bill is what is owed. `X-Drafts-Left-Out` says how many drafts the range
+  held, and each export writes a `DATA_EXPORTED` audit row. The payable lives in
+  the store's accounting system.
+- **The demo** groups its seeded receipts into RLs, enters most invoices (some
+  with freight, some "Paid by card"), leaves the newest few awaiting, sends one
+  unit back to a vendor, and posts journals older than a fortnight
+  (`prisma/seed/demo/purchaseJournal.ts`).
+
+Tested by `__tests__/integration/purchaseJournal.integration.test.ts` (real
+routes and gates) and `__tests__/lib/purchasing/purchaseJournalShared.test.ts`.
+
+## Returns to the vendor (since 2026-12-11)
+
+A return is a negative PO and a negative RL (`lib/purchasing/vendorReturn.ts`,
+`POST /api/purchasing/orders/[id]/return-to-vendor`, "Write purchase orders";
+the PO screen's **Return to vendor**). In one transaction:
+
+- The goods must be catalog products that keep stock, free (not committed to a
+  sale) at the chosen place; otherwise it is refused with how many are there.
+  A drop-shipped PO has nothing in stock to send back.
+- A return PO to the same vendor (`isReturn`, `RECEIVED_FULL`, the vendor's RMA
+  in `vendorReference`), one line per product at the original line's unit cost,
+  numbered by `nextPoNumber`; the route numbers it again if another PO took the
+  number meanwhile.
+- An RL with `isReturn` recorded on it (rule 60). Its receipts hold the units
+  sent back as positive quantities, as the stock journal does; the RL says which
+  way they went, and every amount the screens and the journal show is negative.
+- The units leave stock now (`VENDOR_RETURN`), and their cost leaves the
+  product's average at the unit cost (`averageOutReceipt`).
+
+The vendor's credit memo is entered on the RL like an invoice; its journal
+credits inventory (and freight) and debits payables. A return PO is not
+received (`receivePurchaseOrder` refuses it), its receipts are not taken back
+(`unreceive` refuses), and it takes no charges or edits, as before.
+
 ## An item bought from more than one vendor (GAP-22, since 2026-11-02)
 
 The owner, 2026-11-01: the store doesn't tell a brand from the company it buys
@@ -627,6 +722,7 @@ for one vendor in a file used to make two POs.
 - `lib/purchasing/stockPurchaseOrder.ts`, `purchaseOrderShared.ts`, `poNumber.ts`, `purchaseOrderDocument.ts`, `purchaseOrderPdf.ts` -- stock POs written by hand: create, change, duplicate, number, print and email (section above)
 - `lib/edi/`, `pages/api/purchasing/edi/`, `pages/api/purchasing/orders/[id]/edi.ts`, `orders/[id]/EdiPanel.tsx` -- a PO as an EDI file and a vendor's file read back (`docs/domains/edi.md`)
 - `lib/purchasing/landedCost.ts`, `landedCostShared.ts`, `unreceive.ts` -- landed charges, the average landed cost, and taking a receipt back (GAP-02, section above)
+- `lib/purchasing/purchaseJournal.ts`, `purchaseJournalShared.ts`, `vendorReturn.ts`, `pages/api/purchasing/receiving-logs/`, `pages/api/accounting/purchase-journal/`, `orders/[id]/return-to-vendor.ts` -- receiving logs, the vendor invoice, the purchase journal and its file, and returns to the vendor (sections above)
 - `app/(dashboard)/app/purchasing/orders/PurchaseOrderEditor.tsx` -- the New and Edit PO screen
 - `lib/purchasing/productSources.ts`, `productSourcesShared.ts`, `pages/api/products/[id]/sources/` -- an item's other vendors and `buyingTerms`, the rule for what a PO's vendor may order (GAP-22, section above)
 - `lib/purchasing/scannedOrder.ts`, `pages/api/scan/order.ts`, `app/(dashboard)/app/scan/order/` -- a reorder scanned on the handheld, filed on each vendor's open draft (GAP-19, section above)

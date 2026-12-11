@@ -4,11 +4,10 @@
 // change is transactional and on a ledger, nothing appears or vanishes, and a card's value is a
 // liability until it's spent). The sales journal moves the money paid for a card line from the
 // deposit (or receivable) it was paid into to 2-2127 on the day the card is issued, from the
-// card's own ledger row, and the daily reconciliation agrees. A live card comes back only where
-// the store refunds cards ("Most places will not refund a giftcard ... this should be a config
-// and then only if unused"): its value comes off the card in the transaction of the money that
-// goes back, through a whole-sale cancel, cancelling its line, or its return. Real routes, real
-// database.
+// card's own ledger row, and the daily reconciliation agrees. A live card is never refunded
+// (owner, 2026-12-11: "I don't think anyone would ever refund a gift card"): cancelling its line,
+// cancelling the whole sale and returning it are each refused, and neither the card nor the money
+// moves. Real routes, real database.
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { Session } from "next-auth";
@@ -21,7 +20,7 @@ import {
   recordPayment,
   recordPendingPayment,
 } from "@/lib/paymentService";
-import { issueCard, replaceCard, spendFromCard } from "@/lib/giftCardLedger";
+import { issueCard, replaceCard } from "@/lib/giftCardLedger";
 import { cancelOrder, overpaidAfterLineChange, refundOverpayment } from "@/lib/sales/cancelOrder";
 import { markHandedOver } from "@/lib/fulfilment/handover";
 import { refundReturn } from "@/lib/returns/refundReturn";
@@ -98,14 +97,6 @@ const cardLineOf = (orderId: number) =>
   prisma.orderLineItem.findFirstOrThrow({
     where: { salesOrderId: orderId, giftCardNumber: { not: null } },
   });
-
-async function refundsCards(on: boolean) {
-  await prisma.appSettings.update({
-    where: { organizationId: DEFAULT_ORG_ID },
-    data: { giftCardsRefundable: on },
-  });
-  invalidateAppSettingsCache();
-}
 
 /** Its history adds up to its balance, and each row's before + amount = after. */
 async function expectHistoryAddsUp(barcode: string) {
@@ -335,124 +326,37 @@ describe("the sales journal moves a card sold on a sale into the gift card liabi
   });
 });
 
-describe("cancelling or returning a live card", () => {
-  it("is refused while the store doesn't refund cards, naming the setting, and nothing moves", async () => {
-    const order = await sold([sofaLine(), card("GC-OFF", 100)]);
+describe("a live card is never refunded", () => {
+  /** A sofa and a $100 card, paid in full: the card is live. */
+  async function liveCardSale(number: string) {
+    const order = await sold([sofaLine(), card(number, 100)]);
     await cash(order.id, 1160);
     const line = await cardLineOf(order.id);
+    expect(line.giftCardId).not.toBeNull();
+    return { order, line };
+  }
 
-    const cancelled = await cancelLine(order.id, line.id, {
-      action: "cancel",
-      reason: "Changed mind",
-      destination: "ORIGINAL_PAYMENT",
-    });
-    expect(cancelled.statusCode).toBe(409);
-    expect(cancelled.body.error).toContain("GC-OFF is live");
-    expect(cancelled.body.error).toContain("Refund unused gift cards");
-    await expect(
-      cancelOrder(order.id, {
-        reason: "Changed mind",
-        destination: "ORIGINAL_PAYMENT",
-        actor: ACTOR,
-      }),
-    ).rejects.toThrow("Refund unused gift cards");
-    const returned = await startReturn(order.id, line.id);
-    expect(returned.statusCode).toBe(409);
-    expect(returned.body.error).toContain("Refund unused gift cards");
-
-    expect(await prisma.payment.count({ where: { isRefund: true } })).toBe(0);
-    expect(await prisma.return.count()).toBe(0);
-    const live = await expectHistoryAddsUp("GC-OFF");
-    expect(Number(live.currentBalance)).toBe(100);
-  });
-
-  it("cancelling an unused card's line takes it to $0 and refunds its money, and the day balances", async () => {
-    await refundsCards(true);
-    const order = await sold([sofaLine(), card("GC-LINE", 100)]);
-    await cash(order.id, 1160);
-    const line = await cardLineOf(order.id);
-
-    const res = await cancelLine(order.id, line.id, {
-      action: "cancel",
-      reason: "Changed mind",
-      destination: "ORIGINAL_PAYMENT",
-    });
-    expect(res.statusCode).toBe(200);
-
-    const after = await expectHistoryAddsUp("GC-LINE");
-    expect(Number(after.currentBalance)).toBe(0);
-    expect(after.status).toBe("REDEEMED");
-    expect(after.transactions.map((t) => [t.transactionType, Number(t.amount)])).toEqual([
+  /** The card holds what was paid for it, with only its ISSUANCE row, and no money went back. */
+  async function expectNothingMoved(number: string, orderId: number) {
+    const card = await expectHistoryAddsUp(number);
+    expect(Number(card.currentBalance)).toBe(100);
+    expect(card.status).toBe("ACTIVE");
+    expect(card.transactions.map((t) => [t.transactionType, Number(t.amount)])).toEqual([
       ["ISSUANCE", 100],
-      ["REFUND", -100],
     ]);
-    expect(after.transactions.every((t) => t.orderLineItemId === line.id)).toBe(true);
-    const refunds = await prisma.payment.findMany({ where: { isRefund: true } });
-    expect(refunds.map((r) => Number(r.paymentAmount))).toEqual([100]);
-    expect((await cardLineOf(order.id)).lineItemStatus).toBe("CANCELLED");
-
-    // In and out the same day: 2-2127 nets to nothing, and the sofa's money waits in deposits.
-    const { marker } = await dayMarker();
-    const je = await journalFor(marker);
-    expect(creditsOn([je], gl.giftCards)).toBe(0);
-    expect(creditsOn([je], gl.deposits)).toBe(1060);
-    expect(creditsOn([je], gl.cash)).toBe(-1060);
-  });
-
-  it("cancelling the whole sale takes an unused card to $0 in the refund's transaction", async () => {
-    await refundsCards(true);
-    const order = await sold([card("GC-WHOLE", 100)]);
-    await cash(order.id, 100);
-
-    const result = await cancelOrder(order.id, {
-      reason: "Changed mind",
-      destination: "ORIGINAL_PAYMENT",
-      actor: ACTOR,
-    });
-    expect(result.refunded).toBe(100);
-
-    const after = await expectHistoryAddsUp("GC-WHOLE");
-    expect(Number(after.currentBalance)).toBe(0);
-    expect(after.transactions.map((t) => t.transactionType)).toEqual(["ISSUANCE", "REFUND"]);
-    expect((await prisma.salesOrder.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(
+    expect(await prisma.giftCardTransaction.count({ where: { transactionType: "REFUND" } })).toBe(
+      0,
+    );
+    expect(await prisma.payment.count({ where: { isRefund: true } })).toBe(0);
+    expect(await prisma.customerCreditTransaction.count()).toBe(0);
+    expect((await cardLineOf(orderId)).lineItemStatus).toBe("ACTIVE");
+    expect((await prisma.salesOrder.findUniqueOrThrow({ where: { id: orderId } })).status).not.toBe(
       "CANCELLED",
     );
-  });
+  }
 
-  it("a cancelled reload leaves the card at its balance from before the reload", async () => {
-    await refundsCards(true);
-    await prisma.$transaction((tx) =>
-      issueCard(tx, { barcode: "GC-RELOAD", amount: 30, createdBy: ACTOR }),
-    );
-    const order = await sold([card("GC-RELOAD", 50)]);
-    await cash(order.id, 50);
-    const line = await cardLineOf(order.id);
-
-    const res = await cancelLine(order.id, line.id, {
-      action: "cancel",
-      reason: "Changed mind",
-      destination: "ORIGINAL_PAYMENT",
-    });
-    expect(res.statusCode).toBe(200);
-
-    const after = await expectHistoryAddsUp("GC-RELOAD");
-    expect(Number(after.currentBalance)).toBe(30);
-    expect(after.status).toBe("ACTIVE");
-    expect(after.transactions.map((t) => [t.transactionType, Number(t.amount)])).toEqual([
-      ["ISSUANCE", 30],
-      ["RELOAD", 50],
-      ["REFUND", -50],
-    ]);
-  });
-
-  it("is refused once anything has been spent from the card since its line issued it", async () => {
-    await refundsCards(true);
-    const order = await sold([card("GC-SPENT", 100)]);
-    await cash(order.id, 100);
-    const line = await cardLineOf(order.id);
-    await prisma.$transaction((tx) =>
-      spendFromCard(tx, { cardId: line.giftCardId as number, amount: 10, createdBy: ACTOR }),
-    );
+  it("cancelling its line is refused, and nothing moves", async () => {
+    const { order, line } = await liveCardSale("GC-LINE");
 
     const res = await cancelLine(order.id, line.id, {
       action: "cancel",
@@ -460,25 +364,28 @@ describe("cancelling or returning a live card", () => {
       destination: "ORIGINAL_PAYMENT",
     });
     expect(res.statusCode).toBe(409);
-    expect(res.body.error).toContain("GC-SPENT has been used");
+    expect(res.body.error).toContain("GC-LINE is live");
+    expect(res.body.error).toContain("gift cards aren't refunded");
+
+    await expectNothingMoved("GC-LINE", order.id);
+  });
+
+  it("cancelling the whole sale is refused, and nothing moves", async () => {
+    const { order } = await liveCardSale("GC-WHOLE");
+
     await expect(
       cancelOrder(order.id, {
         reason: "Changed mind",
         destination: "ORIGINAL_PAYMENT",
         actor: ACTOR,
       }),
-    ).rejects.toThrow("GC-SPENT has been used");
+    ).rejects.toThrow("gift cards aren't refunded");
 
-    expect(await prisma.payment.count({ where: { isRefund: true } })).toBe(0);
-    const after = await expectHistoryAddsUp("GC-SPENT");
-    expect(Number(after.currentBalance)).toBe(90);
+    await expectNothingMoved("GC-WHOLE", order.id);
   });
 
-  it("a return of an unused card on an invoiced sale takes it to $0 when it's booked, refunds it, and the day balances", async () => {
-    await refundsCards(true);
-    const order = await sold([sofaLine(), card("GC-RETURN", 100)]);
-    const payment = await cash(order.id, 1160);
-    // Delivered: the sale is invoiced after it was paid.
+  it("returning it is refused on an invoiced sale, and nothing moves", async () => {
+    const { order, line } = await liveCardSale("GC-RETURN");
     await prisma.invoice.create({
       data: {
         invoiceNo: `INV-${order.id}`,
@@ -487,88 +394,107 @@ describe("cancelling or returning a live card", () => {
         salesOrderId: order.id,
       },
     });
-    const line = await cardLineOf(order.id);
 
-    const started = await startReturn(order.id, line.id);
-    expect(started.statusCode).toBe(201);
-    await refundReturn(started.body.id, {
-      destination: "ORIGINAL_PAYMENT",
-      paymentId: payment.id,
-      amount: 100,
-      createdBy: ACTOR,
-    });
+    const res = await startReturn(order.id, line.id);
+    expect(res.statusCode).toBe(409);
+    expect(res.body.error).toContain("gift cards aren't refunded");
+    expect(await prisma.return.count()).toBe(0);
 
-    const after = await expectHistoryAddsUp("GC-RETURN");
-    expect(Number(after.currentBalance)).toBe(0);
-    expect(after.transactions.map((t) => [t.transactionType, Number(t.amount)])).toEqual([
-      ["ISSUANCE", 100],
-      ["REFUND", -100],
-    ]);
-    // The return's own line is a card line: it reverses no revenue.
-    const ret = await prisma.return.findUniqueOrThrow({ where: { id: started.body.id } });
-    const returnLine = await prisma.orderLineItem.findFirstOrThrow({
-      where: { salesOrderId: ret.returnOrderId as number },
-    });
-    expect(returnLine.giftCardNumber).toBe("GC-RETURN");
-    expect(Number(returnLine.netPrice)).toBe(-100);
-    const refunds = await prisma.payment.findMany({ where: { isRefund: true } });
-    expect(refunds.map((r) => Number(r.paymentAmount))).toEqual([100]);
-
-    // Sold, delivered and returned in one day: the card nets out of 2-2127 and out of AR.
-    const { marker } = await dayMarker();
-    const je = await journalFor(marker);
-    expect(creditsOn([je], gl.giftCards)).toBe(0);
-    expect(creditsOn([je], gl.ar)).toBe(0);
-    expect(creditsOn([je], gl.deposits)).toBe(0);
-    expect(creditsOn([je], gl.sales)).toBe(1000);
-    expect(creditsOn([je], gl.cash)).toBe(-1060);
+    await expectNothingMoved("GC-RETURN", order.id);
   });
 
-  it("a card on a sale not yet invoiced is cancelled, not returned", async () => {
-    await refundsCards(true);
-    const order = await sold([card("GC-NOINV", 100)]);
-    await cash(order.id, 100);
-    const line = await cardLineOf(order.id);
+  it("a return already on its line is refused when it's paid out, and nothing moves", async () => {
+    const { order, line } = await liveCardSale("GC-BOOK");
+    const payment = await prisma.payment.findFirstOrThrow({ where: { salesOrderId: order.id } });
+    // Written straight to the table: no route starts a return on a card line.
+    const ret = await prisma.return.create({
+      data: {
+        returnNumber: "RET-GC-BOOK",
+        reason: "CUSTOMER_CHANGED_MIND",
+        salesOrderId: order.id,
+        lineItemId: line.id,
+      },
+    });
 
-    const returned = await startReturn(order.id, line.id);
-    expect(returned.statusCode).toBe(409);
-    expect(returned.body.error).toContain("cancel its line instead");
+    await expect(
+      refundReturn(ret.id, {
+        destination: "ORIGINAL_PAYMENT",
+        paymentId: payment.id,
+        amount: 100,
+        createdBy: ACTOR,
+      }),
+    ).rejects.toThrow("gift cards aren't refunded");
+
+    expect((await prisma.return.findUniqueOrThrow({ where: { id: ret.id } })).returnOrderId).toBe(
+      null,
+    );
+    expect(await prisma.salesOrder.count({ where: { status: "RETURNED" } })).toBe(0);
+    await expectNothingMoved("GC-BOOK", order.id);
+  });
+
+  it("a line cancel worked out before its card went live is refused inside the refund's transaction", async () => {
+    const order = await sold([card("GC-LATE", 100)]);
+    await cash(order.id, 50);
+    const asRead = await cardLineOf(order.id);
+    expect(asRead.giftCardId).toBeNull();
+    // The cancel read the sale while half was paid: cancelling the line leaves 50 to give back.
+    const over = await overpaidAfterLineChange(order.id, asRead.id, 0);
+    expect(over?.toSettle).toBe(50);
+
+    // The rest is paid meanwhile, and the card goes live.
+    await cash(order.id, 50);
+    expect((await cardLineOf(order.id)).giftCardId).not.toBeNull();
+
+    await expect(
+      refundOverpayment(
+        order.id,
+        asRead.id,
+        asRead,
+        over!,
+        "ORIGINAL_PAYMENT",
+        "Changed mind",
+        ACTOR,
+      ),
+    ).rejects.toThrow("GC-LATE is live");
+
+    expect(await prisma.payment.count({ where: { isRefund: true } })).toBe(0);
+    const after = await expectHistoryAddsUp("GC-LATE");
+    expect(Number(after.currentBalance)).toBe(100);
+    expect(after.transactions.map((t) => t.transactionType)).toEqual(["ISSUANCE"]);
   });
 });
 
 describe("money for a card moves only with the card", () => {
-  it("a direct refund of a payment that paid for a live card is refused, whatever the setting", async () => {
-    for (const on of [false, true]) {
-      await refundsCards(on);
-      const number = `GC-DIRECT-${on}`;
-      const order = await sold([card(number, 50)]);
-      const payment = await cash(order.id, 50);
+  it("a direct refund of a payment that paid for a live card is refused", async () => {
+    const order = await sold([card("GC-DIRECT", 50)]);
+    const payment = await cash(order.id, 50);
 
-      const res = makeRes();
-      await refundsRoute(
-        {
-          method: "POST",
-          query: { id: String(order.id) },
-          body: { paymentId: payment.id, amount: 50 },
-        } as unknown as NextApiRequest,
-        res,
-        session,
-      );
-      expect(res.statusCode).toBe(400);
-      expect(res.body.error).toContain("Cancel its line, or return it");
-      expect(await prisma.payment.count({ where: { isRefund: true } })).toBe(0);
-      expect(Number((await expectHistoryAddsUp(number)).currentBalance)).toBe(50);
-    }
+    const res = makeRes();
+    await refundsRoute(
+      {
+        method: "POST",
+        query: { id: String(order.id) },
+        body: { paymentId: payment.id, amount: 50 },
+      } as unknown as NextApiRequest,
+      res,
+      session,
+    );
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toContain("GC-DIRECT on this sale is live");
+    expect(res.body.error).toContain("cancel or return that line");
+    expect(await prisma.payment.count({ where: { isRefund: true } })).toBe(0);
+    expect(Number((await expectHistoryAddsUp("GC-DIRECT")).currentBalance)).toBe(50);
   });
 
-  it("a cancel sent twice refunds the card once: the second is refused inside the lock", async () => {
-    await refundsCards(true);
+  it("a cancel sent twice of a card line not yet issued refunds once: the second is refused inside the lock", async () => {
     const order = await sold([sofaLine(), card("GC-TWICE", 50)]);
-    await cash(order.id, 1110);
+    // Short of the $1,110 owed, so the card waits; cancelling its line leaves $40 over.
+    await cash(order.id, 1100);
     const line = await cardLineOf(order.id);
+    expect(line.giftCardId).toBeNull();
     // The second request read the order before the first refunded anything.
     const stale = await overpaidAfterLineChange(order.id, line.id, 0);
-    expect(stale?.toSettle).toBe(50);
+    expect(stale?.toSettle).toBe(40);
 
     const first = await cancelLine(order.id, line.id, {
       action: "cancel",
@@ -576,25 +502,26 @@ describe("money for a card moves only with the card", () => {
       destination: "ORIGINAL_PAYMENT",
     });
     expect(first.statusCode).toBe(200);
-    // Refused by the refund's own guard, under the order's lock, before the card's (which
-    // would refuse it too): the line is no longer as the second request read it.
+    // Refused by the refund's own guard, under the order's lock: the line is no longer as the
+    // second request read it.
     await expect(
       refundOverpayment(order.id, line.id, line, stale!, "ORIGINAL_PAYMENT", "Changed mind", ACTOR),
     ).rejects.toThrow("This line changed while this was on its way");
 
     const refunds = await prisma.payment.findMany({ where: { isRefund: true } });
-    expect(refunds.map((r) => Number(r.paymentAmount))).toEqual([50]);
-    expect(Number((await expectHistoryAddsUp("GC-TWICE")).currentBalance)).toBe(0);
+    expect(refunds.map((r) => Number(r.paymentAmount))).toEqual([40]);
+    expect(await prisma.giftCard.count({ where: { barcode: "GC-TWICE" } })).toBe(0);
   });
 
-  it("a handed-over sale's card line isn't marked fulfilled, and can still be cancelled", async () => {
-    await refundsCards(true);
-    const order = await sold([card("GC-HANDED", 100)]);
-    await cash(order.id, 100);
+  it("a handed-over sale's card line isn't marked fulfilled, and can be cancelled before its card is issued", async () => {
+    const order = await sold([sofaLine(), card("GC-HANDED", 100)]);
+    // Short of the $1,160 owed, so the card waits.
+    await cash(order.id, 1100);
     await prisma.$transaction((tx) =>
       markHandedOver(tx, { salesOrderId: order.id, at: new Date(), method: "TAKEN", actor: ACTOR }),
     );
     const line = await cardLineOf(order.id);
+    expect(line.giftCardId).toBeNull();
     expect(Number(line.fulfilledQty)).toBe(0);
 
     const res = await cancelLine(order.id, line.id, {
@@ -603,9 +530,10 @@ describe("money for a card moves only with the card", () => {
       destination: "ORIGINAL_PAYMENT",
     });
     expect(res.statusCode).toBe(200);
-    expect(Number((await expectHistoryAddsUp("GC-HANDED")).currentBalance)).toBe(0);
+    expect((await cardLineOf(order.id)).lineItemStatus).toBe("CANCELLED");
     const refunds = await prisma.payment.findMany({ where: { isRefund: true } });
-    expect(refunds.map((r) => Number(r.paymentAmount))).toEqual([100]);
+    expect(refunds.map((r) => Number(r.paymentAmount))).toEqual([40]);
+    expect(await prisma.giftCard.count({ where: { barcode: "GC-HANDED" } })).toBe(0);
   });
 });
 

@@ -19,6 +19,7 @@ import { getAppSettings } from "@/lib/appSettings";
 import { logError } from "@/lib/logger";
 import { parseCharge } from "@/lib/purchasing/landedCostShared";
 import { ChargeError, addCharge } from "@/lib/purchasing/landedCost";
+import { PurchaseJournalError } from "@/lib/purchasing/purchaseJournal";
 
 /** Exported for integration tests. */
 export async function handler(
@@ -48,6 +49,9 @@ export async function handler(
     return res.status(201).json(added);
   } catch (err) {
     if (err instanceof ChargeError) return res.status(err.status).json({ error: err.message });
+    if (err instanceof PurchaseJournalError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     logError("Error adding a landed charge", err);
     return res.status(500).json({ error: "Failed to add the charge." });
   }

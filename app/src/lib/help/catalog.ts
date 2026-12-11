@@ -32,6 +32,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
     screens: ["/app/sales/orders/[id]"],
   },
   {
+    slug: "purchase-journal",
+    title: "The purchase journal",
+    summary:
+      "Match each delivery to the vendor's invoice, post its journal and export it for your books, and send goods back to a vendor.",
+    screens: ["/app/admin/accounting/purchase-journal"],
+  },
+  {
     slug: "build-your-own-reports",
     title: "Building your own reports",
     summary:

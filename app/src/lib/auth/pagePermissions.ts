@@ -42,6 +42,7 @@ export const PAGE_ACCESS: Record<string, PageAccess> = {
   "/app/account": { permission: "staff.self" },
   "/app/admin": { permission: "admin.settings" },
   "/app/admin/accounting/journal-entries": { permission: "accounting.read" },
+  "/app/admin/accounting/purchase-journal": { permission: "accounting.read" },
   "/app/admin/audit": { permission: "admin.audit" },
   "/app/admin/automations": { permission: "admin.automations" },
   "/app/admin/automations/axper-traffic": { permission: "admin.settings" },

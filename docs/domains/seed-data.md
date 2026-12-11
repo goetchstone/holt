@@ -323,6 +323,7 @@ npm run seed:demo -- --reset         # wipe an existing seeded DB and reseed
 | 19   | `buyerDrafts.ts`       | One `CLOSED` `BuyerDraftBuy` rebuilt from three received stock orders through `lib/historicalPoImport.ts`: `BuyerDraftPurchaseOrder`, `BuyerDraftItem`, `BuyerDraftPoRealPoLink`. Runs after `tradePricing.ts`, no RNG draws (see "Rows the page sweep opens") |
 | 20   | `authoredInvoices.ts`  | One `DRAFT` authored `Invoice` with three `InvoiceLineItem`s, through `createDraftInvoice`. Never issued; no RNG draws |
 | 21   | `returnLinks.ts`       | One `INITIATED` `Return` with a portal token and its order's `RETURN_INITIATED` `OrderChangeLog` row, the rows the return-link endpoint writes. No RNG draws |
+| 22   | `purchaseJournal.ts`   | The seeded receipts grouped into `ReceivingLog`s (one per PO, day and store), vendor invoices entered on most through `matchInvoice` (some with freight, the newest few left awaiting one), one unit sent back to a vendor through `returnToVendor` with its credit memo, and journals for invoices older than a fortnight posted. Runs after the customer ledgers, on its own RNG stream (`hashSeedString("purchase-journal")`), so nothing earlier shifts |
 
 Everything is realistic-but-clearly-fake: invented names, `@example.com` emails, made-up
 single-state addresses (synthetic towns in `prisma/seed/demo/names.ts`), invented furniture-trade vendor names. No real people, no real

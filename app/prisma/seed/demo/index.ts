@@ -333,6 +333,19 @@ async function main(): Promise<void> {
   // written above. After all of them, with no RNG draws.
   const ledgerResult = await seedCustomerLedgers(prisma);
 
+  // Receiving logs, their vendor invoices and purchase journals, and a return
+  // to a vendor. Last, on its own RNG stream, so nothing above shifts.
+  const { seedPurchaseJournal } = await import("./purchaseJournal");
+  const purchaseJournalResult = await seedPurchaseJournal(prisma, window.now);
+  console.log(
+    `Purchase journal: ${purchaseJournalResult.receivingLogs} receiving logs, ` +
+      `${purchaseJournalResult.invoicesEntered} invoices entered ` +
+      `(${purchaseJournalResult.withFreight} with freight), ` +
+      `${purchaseJournalResult.awaitingInvoice} awaiting one, ` +
+      `${purchaseJournalResult.vendorReturns} vendor return(s), ` +
+      `${purchaseJournalResult.journalsPosted} journals posted`,
+  );
+
   // Before saying it is done: is what was written right? (verify.ts)
   const { assertSeedIsSound } = await import("./verify");
   await assertSeedIsSound(prisma);

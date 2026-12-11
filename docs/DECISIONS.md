@@ -1711,7 +1711,7 @@ Rejected:
 
 → `docs/domains/commission.md` "Protection-plan plans"
 
-## 57. A gift card is sold as a line on a sale, is a liability until spent, and is refunded only if the store says so and it's unused (2026-11-12)
+## 57. A gift card is sold as a line on a sale, is a liability until spent, and is never refunded (2026-11-12, amended 2026-12-11)
 
 **Decided:** The owner, 2026-11-11: "everything must be transactional, be on a ledger", and "if we can void
 something and the money disappears, that is not good accounting practice". A card is sold "as a line on a sale",
@@ -1742,6 +1742,28 @@ Rejected:
   an unused card; a used card's value has already been given.
 
 → `docs/domains/pos.md` "Gift cards", `docs/domains/accounting.md` "Gift cards sold on a sale"
+
+**Amended 2026-12-11 (owner): a gift card is never refunded.** From the owner's testing notes: "I don't think
+anyone would ever refund a gift card I am not sure that should be an option at all". The setting is gone:
+`AppSettings.giftCardsRefundable` is dropped (migration `20261211120000_receiving_logs_and_purchase_journal`)
+with its Settings area, Gift cards. This replaces the "Refunding a live card is a setting" bullet above, and
+"Refunding any card" stays rejected with no exception for an unused one.
+
+- **Once a card line's card is issued, the line is never cancelled or returned**, and neither is the sale under
+  it: the line route's cancel, a whole-sale cancel, a new return and booking a return are each refused by
+  `giftCardLineChangeProblem` (`lib/sales/giftCardLines.ts`), and the card keeps its value for the customer to
+  spend. Each transaction that gives a cancel's money back asks again under the order's lock, so a card a
+  payment issued meanwhile is seen and nothing goes back (`cancelOrder.ts` `refuseLiveCards`,
+  `refuseLiveCardLine`). A direct refund of a payment on a sale with a live card stays refused
+  (`directRefundProblem`); the sale's other lines give their money back through their own cancel or return.
+- **A card line whose card isn't issued yet** (the sale not yet paid in full) can still be cancelled, and its
+  money goes back like any line's.
+- **Nothing takes a sale line's value back off its card** (`takeBackFromCard` is gone). The sales journal and the
+  daily reconciliation still read any negative `REFUND` row tied to a line that was written before
+  (`SALE_LINE_CARD_ROW`).
+
+Enforced by: `giftCardSaleBooks.integration.test.ts` ("a live card is never refunded": each refusal, with the
+card's balance, its rows and the money checked unmoved) and `giftCardSale.integration.test.ts`.
 
 ## 58. A product's retail has one writer and a ledger; a lock stops what's automatic, and markup and rounding are the store's (2026-11-14)
 
@@ -2029,6 +2051,41 @@ the function or says why it has no need to) and `__tests__/integration/orderLedg
 ending at the daily balance check).
 
 → `docs/domains/sales-orders.md` ("An order on its customer's account"), `docs/domains/accounts-receivable.md`
+
+## 64. The purchase journal is the receiving logs, each matched to its vendor invoice; a return to the vendor is a negative PO and RL (2026-12-11)
+
+**Decided (owner, 2026-12-11):** "Purchase journal would be our receiving logs ... and we should be able to return
+to vendor / a negative po and rl", and "We should be able to match the rl to a vendor invoice so we should be able
+to enter that, and then a simple journal like this I guess where is the vendor, date, the invoice or ref #,
+the rl #, the account group and the cogs", with a vendor-bill import from their books as the layout. Built
+2026-12-11.
+
+- **A receiving log (RL) is one delivery,** whatever one receive takes in. Staff enter the vendor's invoice on it:
+  the number or a reference, its date, its freight.
+- **The journal is one line per RL per account:** each account group's goods to its inventory account, the
+  invoice's freight to the freight account, the total to accounts payable. The file for the books leaves the
+  payable out: the store's accounting system holds what is owed, so the export is a vendor-bill import.
+- **Invoice freight is booked on its own line and never lands on the goods' cost.** Landed cost (26) puts a PO's
+  charges into the product's cost, and a sale's cost of goods is taken at that cost, so freight already landed is
+  in the goods' line. Freight also landed and booked to the freight account would be counted twice, once at
+  purchase and again at each sale. A charge on the PO is how freight lands; freight entered with the invoice is
+  expensed, as the owner's books did.
+- **A journal is a draft until it is posted,** and while it is one it follows the delivery: a corrected invoice, a
+  receipt taken back, a landed charge. Posted, the delivery is locked, and a change to it is refused, as a posted
+  sales journal is never regenerated. Only posted journals go in the file.
+- **A return to the vendor is a negative PO and a negative RL,** written together as the goods leave. The vendor's
+  credit memo is entered on its RL like an invoice, and its journal books everything the other way.
+
+Rejected: crediting a "goods received, not invoiced" account at receipt and clearing it from the bill. It is the
+textbook shape, but the store books purchases from the goods received and the invoice for them, in one step.
+Also rejected: storing a return's quantities as negative numbers. The stock journal refuses them (its quantities
+are positive, with a direction), so the RL records which way the goods went (rule 60) and the screens and the
+journal show the sign.
+
+**Enforced by:** `__tests__/integration/purchaseJournal.integration.test.ts` (the lines, the lock, the refusals,
+a return, the file) and `__tests__/lib/purchasing/purchaseJournalShared.test.ts` (the arithmetic and the layout).
+
+→ `docs/domains/purchasing.md` ("The purchase journal", "Returns to the vendor"), `docs/domains/accounting.md`
 
 ## Adding an entry
 

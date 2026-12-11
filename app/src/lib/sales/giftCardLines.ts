@@ -12,27 +12,17 @@
 // owes), completePayment (a processor's webhook), and each change that lowers what's owed (the
 // line route's cancel, update, replace and remove, and a delivery fee changed). See pos.md.
 //
-// Taking a live card back is the store's call (AppSettings.giftCardsRefundable, off by default;
-// owner: "Most places will not refund a giftcard ... this should be a config and then only if
-// unused"). giftCardLineChangeProblem is the one gate, and takeBackCardLine moves the value off
-// the card in the transaction of the money that goes back: a whole-sale cancel, cancelling the
-// line, or booking its return.
+// A gift card is never refunded (DECISIONS 57): once its card is issued, a card line isn't
+// cancelled or returned, and its value stays on the card for the customer to spend.
+// giftCardLineChangeProblem is the one gate.
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { computeBalance } from "@/lib/paymentBalance";
 import { round2 } from "@/lib/money";
 import { COUNTED_LINE_FILTER, isCountedLine } from "@/lib/salesOrderRevenue";
-import {
-  creditToCard,
-  GiftCardError,
-  isClosedCard,
-  issueCard,
-  parseCardAmount,
-  takeBackFromCard,
-} from "@/lib/giftCardLedger";
+import { creditToCard, GiftCardError, issueCard, parseCardAmount } from "@/lib/giftCardLedger";
 import { isModuleEnabled } from "@/lib/modules/requireModule";
-import { getAppSettings } from "@/lib/appSettings";
 import { logError } from "@/lib/logger";
 import {
   GIFT_CARD_LINE_NAME,
@@ -126,98 +116,29 @@ function cardLineAmount(value: unknown): number | string {
   return amount;
 }
 
-/** Where a store turns refunding cards on, named in every refusal it causes. */
-const REFUND_SETTING = 'Settings › Gift cards, "Refund unused gift cards"';
-
 /**
  * Why a card line can't take this change, or null (a line that isn't a card, or a change that's
  * fine). A card line is a card's number and the money paid for it, so its price, quantity and
- * product don't change, or the card would hold what nobody paid for: it's cancelled (or taken off
- * a quote) and sold again at the register. Once its card is issued it can be cancelled or
- * returned only where the store refunds cards, and only while the card is unused
- * (liveCardRefundProblem). A note can always go on. `action` is the line route's (`cancel`,
- * `update`, `note`...), or `remove` for taking it off a quote, or `return`. The line route, a
- * whole-sale cancel, a new return and takeBackCardLine all ask (rule 42).
+ * product don't change, or the card would hold what nobody paid for: before its card is issued
+ * it's cancelled (or taken off a quote) and sold again at the register. Once its card is issued,
+ * only a note goes on: gift cards aren't refunded, so a live card's line is never cancelled or
+ * returned. `action` is the line route's (`cancel`, `update`, `note`...), or `remove` for taking
+ * it off a quote, or `return`. The line route, a whole-sale cancel, a new return, booking a
+ * return, and the transactions that give a cancel's money back all ask (rule 42).
  */
-export async function giftCardLineChangeProblem(
-  db: Tx | typeof prisma,
-  line: { id: number; giftCardNumber: string | null; giftCardId: number | null },
+export function giftCardLineChangeProblem(
+  line: { giftCardNumber: string | null; giftCardId: number | null },
   action: string,
-): Promise<string | null> {
-  if (!line.giftCardNumber || action === "note") return null;
+): string | null {
+  const number = line.giftCardNumber;
+  if (!number || action === "note") return null;
   if (line.giftCardId != null) {
-    if (action === "cancel" || action === "return") {
-      return liveCardRefundProblem(db, line.id, action);
-    }
-    return `Gift card ${line.giftCardNumber} is live, so its line can't be changed. Cancel or return it instead.`;
+    return action === "cancel" || action === "return"
+      ? `Gift card ${number} is live, and gift cards aren't refunded: its value stays on the card for the customer to spend.`
+      : `Gift card ${number} is live, so its line can't be changed.`;
   }
   if (action === "cancel" || action === "remove") return null;
   return "A gift card line is the card's number and amount, so it can't be changed. Cancel it and sell the card again at the register.";
-}
-
-/**
- * Why a live card's line can't be cancelled or returned, or null. The store has to refund cards,
- * and the card has to be unused: it still holds the line's whole amount and nothing has left it
- * since this line issued or reloaded it. A return is for a sale that was invoiced, as with goods;
- * before that the line is cancelled, and its money goes back from the deposit it sits in.
- */
-async function liveCardRefundProblem(
-  db: Tx | typeof prisma,
-  lineItemId: number,
-  action: "cancel" | "return",
-): Promise<string | null> {
-  const line = await db.orderLineItem.findUniqueOrThrow({
-    where: { id: lineItemId },
-    select: {
-      giftCardNumber: true,
-      giftCardId: true,
-      netPrice: true,
-      salesOrder: {
-        select: { invoices: { where: { status: { not: "VOID" } }, select: { id: true }, take: 1 } },
-      },
-      giftCardTransactions: {
-        select: { id: true, transactionType: true, amount: true },
-        orderBy: { id: "asc" },
-      },
-    },
-  });
-  const number = line.giftCardNumber;
-  const cardId = line.giftCardId;
-  if (cardId == null) return null;
-  if (!(await getAppSettings()).giftCardsRefundable) {
-    return `Gift card ${number} is live, and this store doesn't refund gift cards (${REFUND_SETTING}).`;
-  }
-  // Its value already came off the card: a cancel that refunded and then didn't finish. Cancelling
-  // again finishes it; a return would pay it back a second time.
-  if (line.giftCardTransactions.some((t) => Number(t.amount) < 0)) {
-    return action === "cancel"
-      ? null
-      : `Gift card ${number}'s value has already come back off the card. Cancel its line to finish.`;
-  }
-  if (action === "return" && line.salesOrder.invoices.length === 0) {
-    return `Gift card ${number}'s sale hasn't been invoiced, so cancel its line instead of returning it.`;
-  }
-  const issued = line.giftCardTransactions.find(
-    (t) => t.transactionType === "ISSUANCE" || t.transactionType === "RELOAD",
-  );
-  const card = await db.giftCard.findUniqueOrThrow({
-    where: { id: cardId },
-    select: { status: true, currentBalance: true },
-  });
-  const spentSince = issued
-    ? await db.giftCardTransaction.count({
-        where: { giftCardId: cardId, id: { gt: issued.id }, amount: { lt: 0 } },
-      })
-    : 0;
-  if (
-    !issued ||
-    spentSince > 0 ||
-    isClosedCard(card.status) ||
-    Number(card.currentBalance) < Number(line.netPrice)
-  ) {
-    return `Gift card ${number} has been used since it was sold, so it can't be refunded.`;
-  }
-  return null;
 }
 
 /** giftCardLineChangeProblem for a line by its id; null for a line that isn't there. */
@@ -228,70 +149,18 @@ export async function giftCardLineEditProblem(
 ): Promise<string | null> {
   const line = await db.orderLineItem.findUnique({
     where: { id: lineItemId },
-    select: { id: true, giftCardNumber: true, giftCardId: true },
+    select: { giftCardNumber: true, giftCardId: true },
   });
-  return line ? giftCardLineChangeProblem(db, line, action) : null;
-}
-
-/**
- * Take a live card line's value back off its card, in the caller's transaction: the one that
- * returns its money (a refund's, or the credit's, or the cancel's or return's own). Returns why it
- * can't (the gate's answer, for the caller to throw as its own error), or null once the value is
- * off the card. Nothing for a line that isn't a live card.
- *
- * The line and its card are locked, so of two at once the second sees the first's REFUND row,
- * and refuses: its money went back with the first, so a second refund would pay for the card
- * twice (a double-submitted cancel). `finishing` is the one exception, for a caller whose
- * transaction moves no money for the card: a whole-sale cancel's later refunds, where the
- * payments' own cap keeps the total to what was paid, or the cancel's last step after its own
- * refund took the value off, or a cancel finishing one that refunded and then stopped.
- */
-export async function takeBackCardLine(
-  tx: Tx,
-  lineItemId: number,
-  actor: string | null,
-  opts: { action: "cancel" | "return"; reference?: string; at?: Date; finishing?: boolean },
-): Promise<string | null> {
-  await tx.$queryRaw`SELECT id FROM "OrderLineItem" WHERE id = ${lineItemId} FOR UPDATE`;
-  const line = await tx.orderLineItem.findUnique({
-    where: { id: lineItemId },
-    select: {
-      id: true,
-      giftCardNumber: true,
-      giftCardId: true,
-      netPrice: true,
-      lineItemStatus: true,
-      salesOrder: { select: { id: true, orderno: true } },
-      giftCardTransactions: { where: { amount: { lt: 0 } }, select: { id: true } },
-    },
-  });
-  if (!line?.giftCardNumber || line.giftCardId == null) return null;
-  if (opts.action === "cancel" && line.giftCardTransactions.length > 0) {
-    if (opts.finishing && isCountedLine(line.lineItemStatus)) return null;
-    return `Gift card ${line.giftCardNumber}'s value has already been taken back off the card, and its money with it.`;
-  }
-  await tx.$queryRaw`SELECT id FROM "GiftCard" WHERE id = ${line.giftCardId} FOR UPDATE`;
-  const problem = await giftCardLineChangeProblem(tx, line, opts.action);
-  if (problem) return problem;
-  const order = line.salesOrder;
-  await takeBackFromCard(tx, {
-    cardId: line.giftCardId,
-    amount: Number(line.netPrice),
-    orderLineItemId: line.id,
-    createdBy: actor,
-    reference: opts.reference ?? (order.orderno ? `Order ${order.orderno}` : `Order #${order.id}`),
-    at: opts.at,
-  });
-  return null;
+  return line ? giftCardLineChangeProblem(line, action) : null;
 }
 
 /**
  * Why money can't go back on this order straight from a payment (the refunds route), or null.
- * A live card's money goes back only with its card: cancelling or returning its line, which
- * ask the store's refund setting and whether the card is unused (giftCardLineChangeProblem). A
- * direct refund asks neither, so the customer would have the money and the card. A card line
- * whose value has already come off its card isn't live. Run inside the refund's transaction
- * (processRefund's guard), so a card issued meanwhile is seen.
+ * Gift cards aren't refunded, so a sale with a live card line gives none of its payments back
+ * directly: the customer would have the money and the card. Its other lines' money goes back by
+ * cancelling or returning them. A line whose value has come off its card (a negative row tied to
+ * it) isn't live. Run inside the refund's transaction (processRefund's guard), so a card issued
+ * meanwhile is seen.
  */
 export async function directRefundProblem(
   db: Tx | typeof prisma,
@@ -307,7 +176,7 @@ export async function directRefundProblem(
     select: { giftCardNumber: true },
   });
   if (!live) return null;
-  return `Gift card ${live.giftCardNumber} on this sale is live, and its money goes back only with the card. Cancel its line, or return it, instead of refunding the payment.`;
+  return `Gift card ${live.giftCardNumber} on this sale is live, and gift cards aren't refunded, so this sale's payments can't be refunded directly. To give back the money for anything else on it, cancel or return that line.`;
 }
 
 /** Advisory-lock key space for issuing one card number; see STOCK_LOCK_SPACE in inventory/ledger.ts. */

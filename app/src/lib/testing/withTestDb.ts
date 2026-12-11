@@ -185,6 +185,7 @@ const ALL_TABLES = [
   "PurchaseOrderCharge",
   "PurchaseOrderItem",
   "RateLimitWindow",
+  "ReceivingLog",
   "ReceivingRecord",
   "Reconciliation",
   "ReferralSource",

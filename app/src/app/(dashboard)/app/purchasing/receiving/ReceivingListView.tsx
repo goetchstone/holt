@@ -27,6 +27,9 @@ interface ReceivingRow {
   quantityReceived: number;
   receivedDate: string;
   destinationLocation?: string;
+  /** The delivery it came in with; null on an imported receipt. */
+  rlNumber: string | null;
+  invoiceReference: string | null;
   // Present only for a viewer holding "View cost" (the response says which).
   lineCost?: number | null;
   purchaseOrderId: number;
@@ -78,6 +81,13 @@ export function ReceivingListView() {
         row.receivedDate ? format(new Date(row.receivedDate), "PPP") : "N/A",
     },
     { key: "poNumber", label: "PO #", accessor: "poNumber", width: "140px" },
+    {
+      key: "rlNumber",
+      label: "RL #",
+      accessor: "rlNumber",
+      width: "110px",
+      render: (row: ReceivingRow) => row.rlNumber || "—",
+    },
     { key: "vendorName", label: "Vendor", accessor: "vendorName" },
     { key: "partNo", label: "Part #", accessor: "partNo", width: "130px" },
     {
@@ -106,6 +116,13 @@ export function ReceivingListView() {
       accessor: "destinationLocation",
       width: "120px",
       render: (row: ReceivingRow) => row.destinationLocation || "—",
+    },
+    {
+      key: "invoiceReference",
+      label: "Invoice",
+      accessor: "invoiceReference",
+      width: "130px",
+      render: (row: ReceivingRow) => row.invoiceReference || "—",
     },
   ];
 

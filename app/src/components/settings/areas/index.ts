@@ -7,7 +7,6 @@
 import { BrandingForm, GeneralForm, NumberingForm, RegionForm } from "./BusinessAreas";
 import {
   DiscountsForm,
-  GiftCardsForm,
   PricingForm,
   QuoteHoldsForm,
   SalesTaxForm,
@@ -35,7 +34,6 @@ export const AREA_FORMS: Readonly<Record<string, AreaFormEntry>> = {
   discounts: { Form: DiscountsForm },
   pricing: { Form: PricingForm },
   "split-sales": { Form: SplitSalesForm },
-  "gift-cards": { Form: GiftCardsForm },
   "follow-ups": { Form: FollowUpsForm },
   "client-info": { Form: ClientInfoForm },
   "customer-links": { Form: CustomerLinksForm },

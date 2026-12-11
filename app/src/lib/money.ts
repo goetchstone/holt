@@ -41,6 +41,16 @@ export function formatUSD(value: DecimalLike): string {
   return num.toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
+/**
+ * A money amount as it should be written to a Decimal column: exact cents, as
+ * text. A plain number written to a Decimal with no scale is stored at 17
+ * significant digits, so 904.56 lands as 904.5599999999999
+ * (purchaseJournal.integration.test.ts pins it; ROADMAP "money columns").
+ */
+export function moneyText(n: number): string {
+  return round2(n).toFixed(2);
+}
+
 // Converts a Decimal field to a rounded number in one step.
 // Typical usage in API responses: `netPrice: toMoney(item.netPrice)`
 export function toMoney(value: DecimalLike): number {

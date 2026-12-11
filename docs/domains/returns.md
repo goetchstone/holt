@@ -69,16 +69,15 @@ neither page reads it. The request route used to answer with the whole `Return` 
 
 **New return is the third writer, and it does not ask `returnLineProblem`**, so this is
 not one guard on every path (CLAUDE.md rule 42). `POST /api/returns` takes the
-`lineItemId` from the body, finds the line within the order, refuses the delivery fee
-(`deliveryFeeLineEditProblem`) and defers a gift card to the store's "Refund unused gift
-cards" setting (`giftCardLineEditProblem`). It checks neither the line's status nor its
+`lineItemId` from the body, finds the line within the order, and refuses the delivery fee
+(`deliveryFeeLineEditProblem`) and a gift card line (`giftCardLineEditProblem`: a gift card
+is never refunded, DECISIONS 57). It checks neither the line's status nor its
 quantity, so staff holding `sales.return` can start a return on a cancelled or replaced
 line, and `bookReturn` values it at that line's price when it is paid out (cancel and
 replace keep the line's price and quantity). A zero-quantity line is taken too, though
 `computeReturnValue` refuses to value it. An unknown reason there is still a 500.
-Moving it onto `returnLineProblem` needs care: that function refuses every gift card,
-where New return honours the store's setting (`giftCardSaleBooks.integration.test.ts`
-returns an unused card through it). Listed under "Known gaps" below.
+Listed under "Known gaps" below. `bookReturn` refuses a gift card line as well, for a
+return that reached one some other way.
 
 ## Returned stock: the piece, not the paperwork (since 2026-10-17)
 
@@ -190,9 +189,9 @@ Every state transition writes to `OrderChangeLog` for the linked `salesOrderId`.
 ## Known gaps (master plan)
 
 - **New return takes a cancelled, replaced or zero-quantity line** (found 2026-11-21).
-  `POST /api/returns` should refuse what `returnLineProblem` refuses, except that a gift
-  card line stays the store's choice (`giftCardLineEditProblem`), and a reason outside
-  `ReturnReason` should be a 400. "The return's line" above has the detail.
+  `POST /api/returns` should refuse what `returnLineProblem` refuses (both refuse a gift
+  card line), and a reason outside `ReturnReason` should be a 400. "The return's line"
+  above has the detail.
 - ✅ **Pickups on a delivery run.** "Add to run" on the pickup schedule makes the pickup a run stop; completing it sets PICKUP_COMPLETED (`lib/fulfilment/returnPickup.ts`, `docs/domains/service-dispatch.md` → "Run stop outcomes"). The run planner does not suggest pickups by zone yet.
 - **Vendor return path** for damaged items (consignment-specific in `docs/domains/consignment.md`; non-consignment vendor returns have no formal workflow)
 

@@ -142,9 +142,8 @@ async function handlePost(req: NextApiRequest, res: NextApiResponse, changedBy: 
             "A delivery fee isn't goods to return. Until the order is handed over, change or remove it under Delivery fee on the order.",
         });
       }
-      // A gift card's money is on the card: it comes back only where the store
-      // refunds cards, from an unused card (lib/sales/giftCardLines.ts), and
-      // its value comes off the card when the return is booked.
+      // A gift card line isn't returned: gift cards aren't refunded
+      // (lib/sales/giftCardLines.ts).
       const cardLine = await giftCardLineEditProblem(prisma, lineItem.id, "return");
       if (cardLine) return res.status(409).json({ error: cardLine });
     }

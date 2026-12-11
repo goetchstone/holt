@@ -40,6 +40,7 @@ src/lib/secureUpload.ts | excluded: upload accept-list (inbound), and sendUpload
 src/lib/toolFileUtils.ts | excluded: downloadCsv wraps a finished string in a Blob and has no caller; the string is built elsewhere
 src/pages/api/accounting/export-journal.ts | helper
 src/pages/api/accounting/journal-entries/[id]/export.ts | helper
+src/pages/api/accounting/purchase-journal/export.ts | excluded: tab-separated text for the accounting package's vendor-bill import, like the per-entry journal export's tab default (accounting.md): a formula prefix would be imported as part of the cell
 src/pages/api/admin/buyer-drafts/export/items.ts | excluded: emits through lib/buyerDraftExport.ts (listed above)
 src/pages/api/admin/buyer-drafts/export/pos.ts | excluded: emits through lib/buyerDraftExport.ts (listed above)
 src/pages/api/admin/buyer-drafts/export/workbook.ts | excluded: xlsx workbook response, no CSV

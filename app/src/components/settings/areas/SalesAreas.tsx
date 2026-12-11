@@ -3,7 +3,7 @@
 // /app/src/components/settings/areas/SalesAreas.tsx
 //
 // The forms of the "Sales" group of Settings: Sales tax, Sales with no payment,
-// Quote holds, Discounts, Pricing, Split sales, Gift cards.
+// Quote holds, Discounts, Pricing, Split sales.
 
 import { useState } from "react";
 import Link from "next/link";
@@ -357,34 +357,5 @@ export function SplitSalesForm({ values, set }: Readonly<AreaFormProps>) {
         />
       </Field>
     </SettingsCard>
-  );
-}
-
-// Whether a gift card sold on a sale can be refunded (AppSettings.giftCardsRefundable,
-// DECISIONS 57). Owner: "this should be a config and then only if unused". Off to start.
-export function GiftCardsForm({ values, set }: Readonly<AreaFormProps>) {
-  return (
-    <>
-      <SettingsCard>
-        <Toggle
-          id="gift-cards-refundable"
-          label="Refund unused gift cards"
-          description="When this is on, a gift card sold on a sale can be cancelled or returned while nothing has been spent from it: its value comes off the card and the money goes back like any refund. When it's off, a card that's live stays sold."
-          checked={values.giftCardsRefundable === true}
-          onChange={(next) => set("giftCardsRefundable", next)}
-        />
-      </SettingsCard>
-      <p className="text-sm text-brand-gray">
-        The amounts offered at the register are set in{" "}
-        <Link href="/app/admin/setup/gift-cards" className={linkClass}>
-          Gift card amounts
-        </Link>
-        , and cards are looked up in{" "}
-        <Link href="/app/admin/gift-cards" className={linkClass}>
-          Gift Cards
-        </Link>
-        .
-      </p>
-    </>
   );
 }

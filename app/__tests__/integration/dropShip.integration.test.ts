@@ -401,7 +401,7 @@ describe("receiving a drop-shipped PO", () => {
     ]);
     expect(res.statusCode).toBe(200);
     expect(res.body.message).toBe(
-      "1 item(s) received. Recorded only: The vendor shipped it straight to the customer, so nothing goes into stock. The sale is now handed over.",
+      `1 item(s) received on ${res.body.receivingLog.number}. Recorded only: The vendor shipped it straight to the customer, so nothing goes into stock. The sale is now handed over.`,
     );
 
     expect(await stockOf(w.sofa.id)).toBe(0);

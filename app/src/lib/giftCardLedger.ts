@@ -11,9 +11,8 @@
 // condition, so two spends of one balance can't both pass, and a closed card is never touched.
 // There's no Void and no Adjust; a card is retired by moving its balance to a new one
 // (replaceCard), which leaves it REPLACED at $0 with its history. A card comes into being only
-// with money too: issueCard, when the sale it's sold on is paid in full. A card line cancelled or
-// returned takes its value back off the card (takeBackFromCard) only where the store refunds
-// cards, and the money goes back through the sale's own refund or credit.
+// with money too: issueCard, when the sale it's sold on is paid in full. A gift card is never
+// refunded, so nothing here takes a sale line's value back off its card (DECISIONS 57).
 
 import type { GiftCardStatus, GiftCardTransactionType, Prisma } from "@prisma/client";
 import { round2 } from "@/lib/money";
@@ -167,45 +166,6 @@ export async function creditToCard(
     createdBy: input.createdBy,
     orderLineItemId: input.orderLineItemId,
   });
-}
-
-/**
- * Take a card line's value back off its card: the line was cancelled or returned and the store
- * refunds cards (lib/sales/giftCardLines.ts decides whether it may). A negative REFUND row tied to
- * the line, in the caller's transaction, which also returns the money. Refuses a closed card and a
- * balance short of the amount, so value that was spent is never paid back. A card emptied is
- * REDEEMED, as one spent to $0 is. `at` dates the row when the caller dated the money it moves with.
- */
-export async function takeBackFromCard(
-  tx: Tx,
-  input: {
-    cardId: number;
-    amount: number;
-    orderLineItemId: number;
-    createdBy: string | null;
-    reference?: string | null;
-    at?: Date;
-  },
-): Promise<{ balanceBefore: number; balanceAfter: number }> {
-  const amount = parseCardAmount(input.amount);
-  const moved = await tx.giftCard.updateMany({
-    where: { id: input.cardId, status: { in: OPEN_STATUSES }, currentBalance: { gte: amount } },
-    data: { currentBalance: { decrement: amount }, updatedBy: input.createdBy },
-  });
-  if (moved.count === 0) return explainRefusal(tx, input.cardId, amount);
-  const change = await recordChange(tx, {
-    cardId: input.cardId,
-    type: "REFUND",
-    amount: -amount,
-    reference: input.reference,
-    createdBy: input.createdBy,
-    orderLineItemId: input.orderLineItemId,
-    at: input.at,
-  });
-  if (change.balanceAfter === 0) {
-    await tx.giftCard.update({ where: { id: input.cardId }, data: { status: "REDEEMED" } });
-  }
-  return change;
 }
 
 /**

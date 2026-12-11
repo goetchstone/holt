@@ -33,6 +33,7 @@ import {
   type LandedCostSplit,
 } from "@/lib/purchasing/landedCostShared";
 import { round2 } from "@/lib/money";
+import { rewriteJournalsForReceipts } from "@/lib/purchasing/purchaseJournal";
 
 type Tx = Prisma.TransactionClient;
 
@@ -192,9 +193,11 @@ export async function averageOutReceipt(
 /**
  * After the PO's charges change: move each receipt to its line's landed unit
  * cost now, and land the difference on its product's average over what is on
- * hand. Returns what could not land because the product has none on hand.
+ * hand. The deliveries those receipts came in with have their purchase
+ * journals rewritten, which refuses the change once one is posted. Returns
+ * what could not land because the product has none on hand.
  */
-async function respreadReceipts(tx: Tx, poId: number): Promise<number> {
+async function respreadReceipts(tx: Tx, poId: number, actor: string | null): Promise<number> {
   const landed = await poLandedUnitCosts(tx, poId);
   const records = await tx.receivingRecord.findMany({
     where: { purchaseOrderId: poId, landedUnitCost: { not: null } },
@@ -207,6 +210,7 @@ async function respreadReceipts(tx: Tx, poId: number): Promise<number> {
     },
   });
   const deltaByProduct = new Map<number, number>();
+  const moved: number[] = [];
   for (const r of records) {
     const productId = r.purchaseOrderItem.productId;
     const now = landed.get(r.purchaseOrderItemId);
@@ -214,8 +218,10 @@ async function respreadReceipts(tx: Tx, poId: number): Promise<number> {
     const delta = toQty(r.quantityReceived) * (now - Number(r.landedUnitCost));
     if (Math.abs(delta) < 0.00005) continue;
     await tx.receivingRecord.update({ where: { id: r.id }, data: { landedUnitCost: now } });
+    moved.push(r.id);
     deltaByProduct.set(productId, (deltaByProduct.get(productId) ?? 0) + delta);
   }
+  await rewriteJournalsForReceipts(tx, moved, actor);
 
   // The callers locked every product on the PO before reading anything.
   let unabsorbed = 0;
@@ -273,13 +279,13 @@ export async function addCharge(
     },
     select: { id: true },
   });
-  return { id: charge.id, unabsorbed: await respreadReceipts(tx, args.poId) };
+  return { id: charge.id, unabsorbed: await respreadReceipts(tx, args.poId, args.actor) };
 }
 
 /** Remove a charge from a PO and take it back off what has arrived. */
 export async function removeCharge(
   tx: Tx,
-  args: { poId: number; chargeId: number },
+  args: { poId: number; chargeId: number; actor?: string | null },
 ): Promise<{ unabsorbed: number }> {
   const charge = await tx.purchaseOrderCharge.findFirst({
     where: { id: args.chargeId, purchaseOrderId: args.poId },
@@ -292,5 +298,5 @@ export async function removeCharge(
     lines.map((l) => l.productId),
   );
   await tx.purchaseOrderCharge.delete({ where: { id: charge.id } });
-  return { unabsorbed: await respreadReceipts(tx, args.poId) };
+  return { unabsorbed: await respreadReceipts(tx, args.poId, args.actor ?? null) };
 }

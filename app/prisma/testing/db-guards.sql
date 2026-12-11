@@ -344,3 +344,8 @@ ALTER TABLE "OrderLineItem" DROP CONSTRAINT IF EXISTS "OrderLineItem_tradeDiscou
 ALTER TABLE "OrderLineItem" ADD CONSTRAINT "OrderLineItem_tradeDiscountPercent_range" CHECK (
   "tradeDiscountPercent" IS NULL OR ("tradeDiscountPercent" > 0 AND "tradeDiscountPercent" <= 100)
 );
+
+-- 20261211120000_receiving_logs_and_purchase_journal
+-- Freight is what the invoice charged; a return's journal turns it around.
+ALTER TABLE "ReceivingLog" DROP CONSTRAINT IF EXISTS "ReceivingLog_freight_not_negative";
+ALTER TABLE "ReceivingLog" ADD CONSTRAINT "ReceivingLog_freight_not_negative" CHECK ("freight" >= 0);

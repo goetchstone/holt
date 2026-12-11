@@ -91,6 +91,7 @@ export const MOVEMENT_REASONS = {
   DELIVER: "Left with the customer",
   UNDELIVER: "Back on the books: a handover recorded by mistake, undone",
   RETURN: "Returned by a customer",
+  VENDOR_RETURN: "Sent back to the supplier",
   WRITE_OFF: "Written off: out of the books",
   DAMAGE: "Set aside as damaged",
   TRANSFER: "Moved between places",

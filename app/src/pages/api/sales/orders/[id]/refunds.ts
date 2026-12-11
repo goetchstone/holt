@@ -54,8 +54,8 @@ export async function handler(req: NextApiRequest, res: NextApiResponse, session
       tillId: tillId ? Number.parseInt(tillId) : undefined,
       staffMemberId: staffMemberId ? Number.parseInt(staffMemberId) : undefined,
       createdBy: session.user?.email || undefined,
-      // A live gift card's money goes back only with the card, through its line's cancel or
-      // return, which ask the store's refund setting (lib/sales/giftCardLines.ts).
+      // Gift cards aren't refunded, so a sale with a live one gives no payment back directly
+      // (lib/sales/giftCardLines.ts directRefundProblem).
       guard: async (tx) => {
         const problem = await directRefundProblem(tx, orderId);
         if (problem) throw new RefundError(problem);

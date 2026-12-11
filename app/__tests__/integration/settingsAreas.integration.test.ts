@@ -148,7 +148,6 @@ describe("each area's Save", () => {
       discounts: () => ({ discountLimitPercent: 12 }),
       pricing: (v) => ({ pricing: { ...(v.pricing as object), retailRounding: "END_99" } }),
       "split-sales": () => ({ defaultSplitPercent: 60 }),
-      "gift-cards": () => ({ giftCardsRefundable: true }),
       "follow-ups": (v) => ({ ...v, followUpEmailHour: 7, outreachMinLifetimeSpend: 5000 }),
       "customer-links": () => ({ portalTokenTtlHours: 72 }),
       "online-booking": (v) => ({

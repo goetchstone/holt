@@ -9,12 +9,10 @@
 // returnLineProblem: the customer portal's return request (a token holder, no
 // session) and the staff return-link endpoint, so the link and the request
 // cannot disagree. The third does not: POST /api/returns (staff New return)
-// finds the line within the order, refuses the delivery fee and defers a gift
-// card to the store's "Refund unused gift cards" setting, but takes a
-// cancelled, replaced or zero-quantity line. So this is not yet one guard on
-// every path (CLAUDE.md rule 42); docs/domains/returns.md, "Known gaps",
-// tracks it. Moving New return onto this function needs care: it refuses
-// every gift card, where New return honours the store's setting.
+// finds the line within the order and refuses the delivery fee and a gift
+// card, but takes a cancelled, replaced or zero-quantity line. So this is not
+// yet one guard on every path (CLAUDE.md rule 42); docs/domains/returns.md,
+// "Known gaps", tracks it.
 //
 // A line may be the return's when it is:
 //

@@ -197,7 +197,7 @@ export async function markHandedOver(tx: Tx, input: HandoverInput): Promise<Hand
     select: { id: true, orderedQuantity: true, lineItemStatus: true, giftCardNumber: true },
   });
   // A gift card line isn't goods, so nothing of it is handed over: marking it fulfilled would
-  // read as the card gone to the customer, and refuse its cancel where the store refunds cards.
+  // read as the card gone to the customer, and refuse the cancel of a line whose card isn't issued.
   for (const line of open.filter(isCountedItemLine)) {
     await tx.orderLineItem.update({
       where: { id: line.id },
