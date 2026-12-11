@@ -30,10 +30,10 @@ rebuilds) at `/`, and the authenticated **back-office** at `/app`. Which modules
 deployment exposes is configured per-organization via feature flags
 (Admin → Settings → Modules).
 
-Holt is **open-core**, and every business runs its own deployment: its own
-database and its own containers, on a cloud account, a VPS or a server on site.
-Many businesses means many deployments, never a shared database. One deployment
-serves a business across all its stores. Where to host it and how big a server
+Holt is **open source** under the AGPL, and every business runs its own
+deployment: its own database and its own containers, on a cloud account, a VPS
+or a server on site. Many businesses means many deployments, never a shared
+database. One deployment serves a business across all its stores. Where to host it and how big a server
 it needs is in [docs/HOSTING.md](docs/HOSTING.md).
 
 Branding, integration credentials, and import mappings are configured in the
@@ -194,14 +194,16 @@ Everything else is configured at **Admin → Settings**:
 
 See `env.example` for the full environment template.
 
-## Editions
+## Modules
 
-- **Core** — catalog, pricing engine, sales, purchasing, customers, reporting,
-  the CMS storefront (pages + navigation; blog is an optional module), and public
-  booking with standard-calendar (.ics) invites + a staff iCal feed.
-- **Premium (tiered)** — warehousing, dispatch and delivery planning,
-  consignment, and the marketing/customer-intelligence suite. Premium modules
-  are gated by the organization's plan.
+Every part of Holt is in this repository under the one licence: there is no paid
+edition, and nothing is held back for a plan. Catalog and pricing, sales,
+customers and reporting are always on. The rest are modules each deployment
+switches on or off at **Admin → Settings → Modules**: purchasing, POS,
+warehousing, dispatch and delivery planning, consignment, accounting, the CMS
+storefront and blog, online booking, marketing and enrichment, and more. The
+module manifest, `app/src/lib/modules/registry.ts`, is the full list with each
+one's default ([modules runbook](docs/domains/modules.md)).
 
 ## Development
 

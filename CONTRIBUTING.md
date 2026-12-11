@@ -147,40 +147,12 @@ Prettier handles formatting. Run `npm run format` to auto-fix. Configuration:
 | Styling | Tailwind CSS 4 + shadcn/ui |
 | Testing | Jest + ts-jest |
 
-### Key Directories
+### Where code goes
 
-```
-app/src/
-  pages/          # Next.js pages + API routes
-    api/
-      consignment/  # Consignment receipts, items, payments, stats
-      service/      # Service dispatch, installers, delivery zones
-      sales/        # HD proposal import
-    sales/          # Sales pages, HD proposal import page
-    inventory/
-      consignment/  # Consignment tracking UI
-    service/        # Dispatch queue, house calls
-  components/     # React components
-  lib/            # Shared business logic and utilities
-    pricing/
-      hdProposalParser.ts   # Hunter Douglas proposal PDF parser (server-only)
-    consignment.ts      # Consignment pricing and status mapping
-    githubApp.ts        # GitHub App auth for feedback
-    storeLocationResolver.ts  # Bridge string store names to FK
-    requestLog.ts       # Request logging middleware
-    rateLimit.ts        # Rate limiting for portal routes
-  hooks/          # Custom React hooks
-```
-
-### Patterns
-
-- **API routes**: Auth check, method check, try/catch with Prisma operations
-- **Pages**: Client-side data fetching with `useEffect` + `fetch`/`axios`
-- **Shared logic**: Lives in `src/lib/`, not in API routes or components
-- **Prisma**: All models have `created`, `updated`, `createdBy`, `updatedBy` audit fields
-- **Transactions**: Use `prisma.$transaction()` with `TX_TIMEOUT` constants for multi-table writes
-- **Rate limiting**: Portal routes use `lib/rateLimit.ts` to prevent abuse
-- **Feedback**: In-app `FeedbackButton` posts to GitHub Issues via GitHub App JWT auth
+[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) is the one description of how
+Holt is built: Application Structure (pages, the REST API and tRPC, where logic
+lives), File Organization, and Adding a feature, step by step. Read it before a
+first change; this guide doesn't repeat it, so the two can't disagree.
 
 ## Database
 

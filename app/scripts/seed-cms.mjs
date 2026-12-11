@@ -87,7 +87,7 @@ async function main() {
           { value: "All-in-one", label: "POS + ERP + storefront" },
           { value: "Own it", label: "Export your data anytime" },
           { value: "White-label", label: "Your brand, your domain" },
-          { value: "Open-core", label: "No vendor lock-in" },
+          { value: "Open source", label: "No vendor lock-in" },
         ],
       },
       {
@@ -178,7 +178,7 @@ async function main() {
           },
           {
             title: "No lock-in",
-            body: "Open-core and self-hostable. Stay because it is good, not because you are trapped.",
+            body: "Open source and self-hostable. Stay because it is good, not because you are trapped.",
           },
         ],
       },
