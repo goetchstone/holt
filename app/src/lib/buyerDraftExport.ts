@@ -27,6 +27,7 @@
 // the POS's import wizard exactly.
 
 import { csvRow } from "./csvExport";
+import { round2 } from "@/lib/money";
 
 // ─── Input shapes ──────────────────────────────────────────────────────
 //
@@ -203,7 +204,7 @@ function formatDim(value: number | null): string {
   // Trim trailing zeros after the decimal point ("30.00" → "30", "33.50" →
   // "33.5"). Round to 2 decimals first, then let parseFloat drop the noise.
   // Avoids a backtracking regex (Sonar S5852: super-linear runtime / DoS).
-  return String(Number.parseFloat(value.toFixed(2)));
+  return String(round2(value));
 }
 
 // Re-export csvCell so a future test or caller can use the same escaping.

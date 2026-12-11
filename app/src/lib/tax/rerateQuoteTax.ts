@@ -27,8 +27,7 @@ import {
   resolveTaxDistrict,
 } from "@/lib/tax/resolveTaxRate";
 import { COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
+import { round2 } from "@/lib/money";
 
 export async function rerateQuoteTax(tx: PrismaTx, orderId: number): Promise<void> {
   const order = await tx.salesOrder.findUniqueOrThrow({

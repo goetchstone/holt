@@ -18,6 +18,7 @@ import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import { useMoneyFormatter } from "@/components/branding/BrandingProvider";
 import { getErrorMessage } from "@/lib/toastError";
+import { round2 } from "@/lib/money";
 
 interface StoreLocationOption {
   id: number;
@@ -139,8 +140,8 @@ export function ReceiveView() {
 
           const size = buildSize(row, keys);
 
-          const anchorPrice = Math.round(cost * 7 * 100) / 100;
-          const retailPrice = Math.round(((cost * 7) / 2) * 100) / 100;
+          const anchorPrice = round2(cost * 7);
+          const retailPrice = round2((cost * 7) / 2);
 
           return {
             rowNumber: i + 1,

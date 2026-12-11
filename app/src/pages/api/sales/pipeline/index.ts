@@ -44,6 +44,7 @@ import {
   daysBetween as daysBetweenKeys,
   dbDateToDayKey,
 } from "@/lib/reports/businessDay";
+import { round2 } from "@/lib/money";
 
 export interface PipelineQuote {
   id: number;
@@ -286,7 +287,7 @@ function mapQuote(
     salesperson: q.salesperson ?? null,
     storeLocation: q.storeLocation ?? null,
     lineItemSummary: lines.summary,
-    totalAmount: Math.round(totalAmount * 100) / 100,
+    totalAmount: round2(totalAmount),
     lastInteractionAt: lastContactAt?.toISOString() ?? null,
     daysSinceCreated,
     daysSinceContact,
@@ -539,7 +540,7 @@ async function handler(
           displayName: s.displayName,
           storeLocation: s.activeStoreLocation?.name ?? s.defaultStore ?? null,
           quoteCount: m?.quoteCount ?? 0,
-          totalValue: Math.round((m?.totalValue ?? 0) * 100) / 100,
+          totalValue: round2(m?.totalValue ?? 0),
           dueCount: m?.dueCount ?? 0,
           overdueCount: m?.overdueCount ?? 0,
           leadCount: staffLeadCounts.get(s.id) ?? 0,
@@ -562,7 +563,7 @@ async function handler(
       unassigned: {
         clientCount: unassignedClientIds.size,
         quoteCount: unassignedQuoteCount,
-        totalValue: Math.round(unassignedValue * 100) / 100,
+        totalValue: round2(unassignedValue),
       },
     });
   }

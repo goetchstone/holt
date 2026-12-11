@@ -63,6 +63,7 @@ import {
   type GiftCardCartLine,
 } from "@/lib/sales/giftCardLineShared";
 import { RegisterLookup } from "./RegisterLookup";
+import { round2 } from "@/lib/money";
 
 interface Register {
   id: number;
@@ -464,8 +465,6 @@ interface PaymentSummary {
 // Types), held in `tender`; the server records it under the tender's kind.
 type PaymentMethodType = "CASH" | "CHECK" | "CARD" | "GIFT_CARD" | "STORE_CREDIT" | "TENDER";
 type DeliveryMethod = "TAKEN" | "PICKUP" | "DELIVERY";
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 const PAYMENT_METHODS = ["CASH", "CHECK", "CARD", "GIFT_CARD"] as const;
 
@@ -1255,9 +1254,7 @@ export function PosView({
       void loadStoreCredit(selectedCustomer?.id);
 
       const change =
-        paymentMethod === "CASH"
-          ? Math.round((Number.parseFloat(tenderedAmount) - amount) * 100) / 100
-          : undefined;
+        paymentMethod === "CASH" ? round2(Number.parseFloat(tenderedAmount) - amount) : undefined;
       afterPaymentRecorded(
         amount,
         paymentMethod === "TENDER" ? (tender?.name ?? "") : METHOD_DISPLAY[paymentMethod],
@@ -2076,7 +2073,7 @@ function TakePaymentPanel({
   const payingNow = payAmount.trim() === "" ? balanceDue : Number.parseFloat(payAmount) || 0;
   const cashChange =
     tenderedAmount && Number.parseFloat(tenderedAmount) >= payingNow
-      ? Math.round((Number.parseFloat(tenderedAmount) - payingNow) * 100) / 100
+      ? round2(Number.parseFloat(tenderedAmount) - payingNow)
       : null;
   const choiceLabel =
     paymentMethod === "TENDER"

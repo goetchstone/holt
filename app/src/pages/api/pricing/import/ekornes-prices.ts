@@ -14,6 +14,7 @@ import { upsertCollectionIds } from "@/lib/pricing/upsertCollectionIds";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { logError } from "@/lib/logger";
 import { auditActor, auditLog } from "@/lib/audit";
+import { round2 } from "@/lib/money";
 export const config = {
   api: {
     bodyParser: {
@@ -50,7 +51,7 @@ const WOOD_FINISH_OPTIONS = [
 
 function safeDecimal(val: number | null): number | null {
   if (val == null || !isFinite(val)) return null;
-  return Math.round(val * 100) / 100;
+  return round2(val);
 }
 
 export default requirePermission(

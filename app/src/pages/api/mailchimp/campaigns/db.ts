@@ -14,6 +14,7 @@ import {
 } from "@/lib/campaignAttribution";
 import { SALES_REVENUE_STATUSES, COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
 import { logError } from "@/lib/logger";
+import { round2 } from "@/lib/money";
 
 const ATTRIBUTION_WINDOW_DAYS = 30;
 // Walk-ins frequently get added to the Mailchimp list on their first
@@ -178,8 +179,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
           purchasers: r?.purchasers ?? 0,
           orderCount: r?.orderCount ?? 0,
           revenue: r?.revenue ?? 0,
-          revenuePerSend:
-            emailsSent > 0 && r ? Math.round((r.revenue / emailsSent) * 100) / 100 : 0,
+          revenuePerSend: emailsSent > 0 && r ? round2(r.revenue / emailsSent) : 0,
           openConversionPct: r?.openConversionPct ?? 0,
           clickConversionPct: r?.clickConversionPct ?? 0,
         });

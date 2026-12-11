@@ -24,6 +24,7 @@
 //     discount on a price, not a new retail.
 
 import { toCents } from "@/lib/pricing/rounding";
+import { round2 } from "@/lib/money";
 
 /** A tier as it is read: Prisma's Decimal arrives as a Decimal, a string, or a number. */
 export interface TradeTierLike {
@@ -92,7 +93,7 @@ export function tradeTierPercent(
   if (!tier) return null;
   const raw = Number(tier.discountPercent.toString());
   if (!Number.isFinite(raw)) return null;
-  const percent = Math.round(raw * 100) / 100;
+  const percent = round2(raw);
   return percent > 0 && percent <= 100 ? percent : null;
 }
 
@@ -155,7 +156,7 @@ export function entitledUnitPrice(input: {
 
 /** "Trade 20%": what a screen shows beside a tier-priced line. */
 export function tradeLabel(percent: number): string {
-  return `Trade ${Number(percent.toFixed(2))}%`;
+  return `Trade ${round2(percent)}%`;
 }
 
 /**

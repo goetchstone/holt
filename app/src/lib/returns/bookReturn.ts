@@ -31,7 +31,7 @@
 import type { Prisma } from "@prisma/client";
 import { appendEntry } from "@/lib/customerLedger";
 import { POS_TRANSACTIONS_SECTION, RESTOCKING_FEE_MAPPING_LABEL } from "@/lib/glMapping";
-import { roundMoney as round2 } from "@/lib/money";
+import { round2 } from "@/lib/money";
 import { toQty } from "@/lib/inventory/quantity";
 import { takeBackCardLine } from "@/lib/sales/giftCardLines";
 import {

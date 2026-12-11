@@ -11,6 +11,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/logger";
+import { round2 } from "@/lib/money";
 
 export default requirePermission(
   "admin.data",
@@ -88,14 +89,14 @@ export default requirePermission(
         const sale = existingSale
           ? await prisma.consignmentSale.update({
               where: { transactionId: txId },
-              data: { totalCost: Math.round(totalCost * 100) / 100 },
+              data: { totalCost: round2(totalCost) },
             })
           : await prisma.consignmentSale.create({
               data: {
                 transactionId: txId,
                 customerLastName: customerName,
                 saleDate,
-                totalCost: Math.round(totalCost * 100) / 100,
+                totalCost: round2(totalCost),
               },
             });
 
@@ -158,7 +159,7 @@ export default requirePermission(
         linesSkipped,
         itemsMarkedPaid,
         outstandingItemCount: outstanding.length,
-        outstandingTotal: Math.round(outstandingTotal * 100) / 100,
+        outstandingTotal: round2(outstandingTotal),
       });
     } catch (err) {
       logError("Consignment rebuild of POS sales failed", err);

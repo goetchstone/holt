@@ -32,6 +32,7 @@ import { METHOD_DISPLAY } from "@/lib/paymentMethodDisplay";
 import { computeTotalPaid, countedPaymentWhere } from "@/lib/paymentBalance";
 import { businessDayRange } from "@/lib/reports/businessDay";
 import { SALE_LINE_CARD_ROW } from "@/lib/giftCardLedger";
+import { round2 } from "@/lib/money";
 
 export const RECONCILIATION_TOLERANCE = 0.01;
 
@@ -174,10 +175,6 @@ export function compareReconciliation(
  */
 function markerUtcMidnight(d: Date): Date {
   return new Date(`${d.toISOString().slice(0, 10)}T00:00:00.000Z`);
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 function dateStr(d: Date): string {

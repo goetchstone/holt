@@ -15,7 +15,7 @@
 
 import type { CustomerCreditTransaction, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { roundMoney as round2 } from "@/lib/money";
+import { round2 } from "@/lib/money";
 
 type Tx = Prisma.TransactionClient;
 

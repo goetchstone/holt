@@ -3,6 +3,8 @@
 // Pure helpers for the sales-by-salesperson report. Math only -- no
 // Prisma, no I/O. A-grade tested in __tests__/marginMath.test.ts.
 
+import { round2 } from "@/lib/money";
+
 /**
  * Single line item's contribution to a row in the report. The shape is
  * intentionally narrow: exactly the fields needed for retail/cost/margin
@@ -36,9 +38,6 @@ const ZERO_ROW: MarginRow = {
 /**
  * Round to 2 decimal places. Avoids float drift across many additions.
  */
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
 
 /**
  * Reduces an array of MarginLine into a single MarginRow.

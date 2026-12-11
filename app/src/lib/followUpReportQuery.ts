@@ -11,6 +11,7 @@ import { COUNTED_QUOTE_LINE, fetchLastContactByCustomer } from "@/lib/pipelineCl
 import { getClientFollowUp, getFollowUpState, needsAttention } from "@/lib/pipelineFollowUp";
 import { prisma } from "@/lib/prisma";
 import { businessDayKey, daysBetween, dbDateToDayKey } from "@/lib/reports/businessDay";
+import { round2 } from "@/lib/money";
 
 function fullName(customer: { firstName: string | null; lastName: string | null }): string {
   return `${customer.firstName ?? ""} ${customer.lastName ?? ""}`.trim() || "No name";
@@ -115,7 +116,7 @@ export async function loadFollowUpRows(now: Date): Promise<FollowUpRow[]> {
         phone: callablePhone(profile.customer.phone),
         email: mailableEmail(profile.customer.email),
         openQuotes: totals?.count ?? 0,
-        openQuoteValue: Math.round((totals?.value ?? 0) * 100) / 100,
+        openQuoteValue: round2(totals?.value ?? 0),
         lifetimeSpend: Number(profile.customer.lifetimeSpend ?? 0),
         closeLikelihood: profile.closeLikelihood,
         projectTimeline: profile.projectTimeline,

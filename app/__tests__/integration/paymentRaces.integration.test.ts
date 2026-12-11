@@ -63,10 +63,10 @@ import {
   processRefund,
   RefundProcessorError,
   startHostedCheckout,
-  sweepStalePendingPayments,
   voidPendingPayment,
   VoidError,
 } from "@/lib/paymentService";
+import { sweepStalePendingPayments } from "@/lib/payments/stalePendingSweep";
 import {
   createDraftInvoice,
   deleteDraftInvoice,

@@ -9,6 +9,8 @@
 // cut below its zone's. It is measured per line, so one deep cut can't hide in
 // a large sale.
 
+import { round2 } from "@/lib/money";
+
 /** A line as the policy sees it. */
 export interface DiscountLine {
   /** The unit price it is listed at; null when it has none (nothing to discount from). */
@@ -17,8 +19,6 @@ export interface DiscountLine {
   /** What the whole line sells for, after every discount. */
   netPrice: number;
 }
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 /** How far below its list price a line sells, as a percent of that list (0-100). */
 export function lineDiscountPercent(line: DiscountLine): number {

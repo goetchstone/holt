@@ -2,6 +2,7 @@
 
 import type { ConsignmentItemStatus } from "@prisma/client";
 import { toVendorNumber, type VendorPrefixRule } from "@/lib/vendorNumbering";
+import { round2 } from "@/lib/money";
 
 // Vendor number prefixes used to be hardcoded here -- isMarjanRug,
 // toMarjanBarcode, toMarjanCustomerNumber -- encoding ONE consignment vendor's
@@ -69,8 +70,8 @@ export function calculateRugPricing(cost: number): {
   anchorPrice: number;
   retailPrice: number;
 } {
-  const anchorPrice = Math.round(cost * 7 * 100) / 100;
-  const retailPrice = Math.round((anchorPrice / 2) * 100) / 100;
+  const anchorPrice = round2(cost * 7);
+  const retailPrice = round2(anchorPrice / 2);
   return { anchorPrice, retailPrice };
 }
 

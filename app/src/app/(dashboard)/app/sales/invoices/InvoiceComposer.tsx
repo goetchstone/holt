@@ -15,6 +15,7 @@ import { Trash2, Plus } from "lucide-react";
 import { useMoneyFormatter } from "@/components/branding/BrandingProvider";
 import { useCustomerSearch, type CustomerSearchResult } from "@/hooks/useCustomerSearch";
 import { api } from "@/lib/trpc/client";
+import { round2 } from "@/lib/money";
 
 export interface ComposerInitial {
   id: number;
@@ -72,13 +73,13 @@ export function InvoiceComposer({ initial }: { initial?: ComposerInitial }) {
       const qty = Number(l.quantity);
       const price = Number(l.unitPrice);
       if (Number.isFinite(qty) && Number.isFinite(price) && qty > 0 && price >= 0) {
-        subtotal += Math.round(qty * price * 100) / 100;
+        subtotal += round2(qty * price);
       }
     }
-    subtotal = Math.round(subtotal * 100) / 100;
+    subtotal = round2(subtotal);
     const rate = Number(taxPct) / 100;
-    const tax = Number.isFinite(rate) && rate > 0 ? Math.round(subtotal * rate * 100) / 100 : 0;
-    return { subtotal, tax, total: Math.round((subtotal + tax) * 100) / 100 };
+    const tax = Number.isFinite(rate) && rate > 0 ? round2(subtotal * rate) : 0;
+    return { subtotal, tax, total: round2(subtotal + tax) };
   }, [lines, taxPct]);
 
   const setLine = (i: number, patch: Partial<LineRow>) => {

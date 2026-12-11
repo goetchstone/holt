@@ -28,8 +28,8 @@ import {
   completePayment,
   recordPendingPayment,
   startHostedCheckout,
-  sweepStalePendingPayments,
 } from "@/lib/paymentService";
+import { sweepStalePendingPayments } from "@/lib/payments/stalePendingSweep";
 
 interface FakeIntent {
   id: string;

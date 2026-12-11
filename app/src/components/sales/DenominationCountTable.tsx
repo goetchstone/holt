@@ -6,6 +6,7 @@
 // owns the state; this component only renders and emits change events.
 
 import { useMemo } from "react";
+import { round2 } from "@/lib/money";
 
 export interface DenominationDef {
   label: string;
@@ -44,14 +45,14 @@ export function calcTotal(counts: Record<string, number>): number {
   for (const d of DENOMINATIONS) {
     total += (counts[d.label] || 0) * d.value;
   }
-  return Math.round(total * 100) / 100;
+  return round2(total);
 }
 
 export function toCountEntries(counts: Record<string, number>): DenominationCountEntry[] {
   return DENOMINATIONS.map((d) => ({
     denomination: d.label,
     quantity: counts[d.label] || 0,
-    amount: Math.round((counts[d.label] || 0) * d.value * 100) / 100,
+    amount: round2((counts[d.label] || 0) * d.value),
   }));
 }
 
@@ -74,7 +75,7 @@ export default function DenominationCountTable({
       <tbody>
         {DENOMINATIONS.map((d) => {
           const qty = counts[d.label] || 0;
-          const amount = Math.round(qty * d.value * 100) / 100;
+          const amount = round2(qty * d.value);
           return (
             <tr key={d.label} className="border-b border-brand-gray/5">
               <td className="py-2 pr-4 text-brand-black">{d.label}</td>

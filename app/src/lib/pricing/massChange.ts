@@ -30,6 +30,7 @@ import {
   type MassChangeSkip,
   wasAboveRetail,
 } from "@/lib/pricing/massChangeShared";
+import { round2 } from "@/lib/money";
 
 /** The products a filter matches. Active products only: a mass change prices what sells. */
 export function massChangeWhere(filter: MassChangeFilter): Prisma.ProductWhereInput {
@@ -130,7 +131,7 @@ export function planWas(
   if (operation.was === "CLEAR") return null;
   // A markdown: the price it is at now becomes the price it was.
   if (operation.was === "FROM_CURRENT" && fromRetail !== null && fromRetail > 0) {
-    return Math.round(fromRetail * 100) / 100;
+    return round2(fromRetail);
   }
   return fromWas;
 }

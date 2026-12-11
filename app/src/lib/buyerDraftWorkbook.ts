@@ -21,6 +21,7 @@
 
 import * as XLSX from "xlsx";
 import { parseShipMonth } from "@/lib/buyPerformanceWindow";
+import { round2 } from "@/lib/money";
 
 // ─── Input shapes ──────────────────────────────────────────────────────
 
@@ -525,8 +526,4 @@ export function sanitizeSheetName(raw: string): string {
   const trimmed = raw.trim() || "Vendor";
   const replaced = trimmed.replaceAll(/[:\\/?*[\]]/g, "_");
   return replaced.length > 31 ? replaced.slice(0, 31) : replaced;
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }

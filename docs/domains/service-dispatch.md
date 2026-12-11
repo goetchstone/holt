@@ -325,7 +325,7 @@ Held by `serviceRouteKeys.integration.test.ts`.
 
 - `lib/serviceDispatchService.ts` -- transitions, number generation, auto-sync
 - `lib/deliveryService.ts` -- delivery zone resolution, assignOrderToRun(), findOrCreatePlanningRun(), `generatePickList()` (a run's or an order's pick list, written from the pull list in `lib/fulfilment/pullList.ts`: active lines only, the order's own committed stock at the place it sits, what is already staged or at the pickup place left off, units at another store flagged), `pickListForClient()` (every pick-list response goes through it: a line's quantity is Decimal, a part roll, and is sent as a number)
-- `lib/paymentService.ts` -- `computeBalance()` used by dispatch board for balance due
+- `lib/paymentBalance.ts` -- `computeBalance()` used by dispatch board for balance due
 - `pages/api/dispatch/` -- dispatch API endpoints (orders-by-zone, ready-to-deliver, delivery-planner, pencil-in, runs, stops, vehicles, assign-order)
 - `app/(dashboard)/app/dispatch/` -- dispatch pages (board, ready-to-deliver, planner, run, pick list, driver), all on `warehouse.operate`
 - `pages/api/service/` -- service appointment API endpoints

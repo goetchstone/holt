@@ -162,7 +162,7 @@ describe("signForType", () => {
     // REFUND_ISSUED INCREASES balance: a refund reverses a prior
     // payment, so the customer's balance owed climbs back to whatever
     // the underlying sale still requires. Mirrors
-    // paymentService.computeBalance's refund handling (refund subtracts
+    // paymentBalance.computeBalance's refund handling (refund subtracts
     // from totalPaid → adds to balanceDue). Easy to get backwards: a
     // refund is money out the door, but the customer's balance goes UP.
     expect(signForType("REFUND_ISSUED")).toBe(1);
@@ -205,7 +205,7 @@ describe("computeSourceBalance", () => {
   });
 
   it("excludes PENDING payments from the recomputed balance", () => {
-    // Mirrors computeBalance's PENDING fix (paymentService.ts): a hosted
+    // Mirrors computeBalance's PENDING fix (paymentBalance.ts): a hosted
     // checkout that hasn't been confirmed by a webhook isn't money in hand,
     // so it must not reduce the customer's recomputed AR balance either —
     // this function feeds both the daily AR-drift cron and the backfill

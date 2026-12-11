@@ -191,7 +191,7 @@ UI shows progress + drift detection.
 - A partial-failure mid-customer leaves zero entries for that customer (the writes happen as one `createMany` per customer). Re-running picks the customer up fresh, not from the failing event.
 - Bypasses the forward-flow `appendEntry()` (which would do query + insert + update per row) — instead computes the full chronological run in JS and writes via `createMany`. Trades the per-row safety net for speed.
 
-Reconciles ledger total against `paymentService.computeBalance` per customer at the end. Drifted customers are TAGGED in the result, not auto-corrected. Per the file's own contract comment: "neither side is the unconditional truth — the POS has produced wrong numbers before."
+Reconciles ledger total against `paymentBalance.computeBalance` per customer at the end. Drifted customers are TAGGED in the result, not auto-corrected. Per the file's own contract comment: "neither side is the unconditional truth — the POS has produced wrong numbers before."
 
 See `docs/domains/accounting.md` for the AR ledger architecture.
 

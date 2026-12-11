@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { verifyPortalToken } from "@/lib/portalToken";
 import { rateLimit } from "@/lib/rateLimit";
 import { logError } from "@/lib/logger";
-import { computeBalance } from "@/lib/paymentService";
+import { computeBalance } from "@/lib/paymentBalance";
 import { isCountedLine } from "@/lib/salesOrderRevenue";
 import { isPaymentExcludedFromBalance, signedPaymentAmount } from "@/lib/paymentBalance";
 

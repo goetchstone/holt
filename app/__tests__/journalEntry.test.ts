@@ -2,7 +2,7 @@
 //
 // PLACEHOLDER TEST — Grade: A (pure helpers + source-text tripwire).
 // The Prisma mock below is an isolation shim — the imports below
-// (round2, toNum, formatJournalNumber, buildJournalLines, assertBalanced)
+// (toNum, formatJournalNumber, buildJournalLines, assertBalanced)
 // are all pure functions taking literal input objects. No SQL is
 // exercised in this file.
 //
@@ -13,7 +13,6 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
 import {
-  round2,
   toNum,
   formatJournalNumber,
   buildJournalLines,
@@ -26,6 +25,7 @@ import {
   SalesLineForJournal,
   ReturnForJournal,
 } from "../src/lib/journalEntry";
+import { round2 } from "../src/lib/money";
 
 // Arbitrary GL account IDs for test fixtures
 const GL = {
@@ -120,20 +120,6 @@ function build(
 }
 
 // ─── Utility functions ──────────────────────────────────────────
-
-describe("round2", () => {
-  it("rounds to two decimal places", () => {
-    expect(round2(1.256)).toBe(1.26);
-    expect(round2(1.254)).toBe(1.25);
-    expect(round2(100)).toBe(100);
-    expect(round2(0.1 + 0.2)).toBe(0.3);
-  });
-
-  it("handles negative values", () => {
-    expect(round2(-1.256)).toBe(-1.26);
-    expect(round2(-0.006)).toBe(-0.01);
-  });
-});
 
 describe("toNum", () => {
   it("returns 0 for null and undefined", () => {

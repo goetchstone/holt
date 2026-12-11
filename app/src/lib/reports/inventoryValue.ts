@@ -34,6 +34,7 @@ import { getBusinessTimeZone } from "@/lib/appSettings";
 import { productCostSql } from "@/lib/purchasing/landedCost";
 import { businessDayKey, businessDayRange, isDayKey } from "@/lib/reports/businessDay";
 import { type InventoryPivot } from "@/lib/reports/inventoryHealth";
+import { round2 } from "@/lib/money";
 
 const UNIT_COST = Prisma.raw(productCostSql("p"));
 
@@ -68,7 +69,6 @@ export class InventoryValueInputError extends Error {
   }
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 const NO_TOTALS: InventoryValueTotals = {

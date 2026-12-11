@@ -16,6 +16,7 @@
 // cards, and the money goes back through the sale's own refund or credit.
 
 import type { GiftCardStatus, GiftCardTransactionType, Prisma } from "@prisma/client";
+import { round2 } from "@/lib/money";
 
 type Tx = Prisma.TransactionClient;
 
@@ -34,10 +35,6 @@ const OPEN_STATUSES: GiftCardStatus[] = ["ACTIVE", "REDEEMED"];
 
 export function isClosedCard(status: string): boolean {
   return status === "VOIDED" || status === "REPLACED";
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 /** A positive amount in cents, from a number or a numeric string; anything else is refused. */

@@ -8,7 +8,8 @@
 
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { toQty } from "@/lib/inventory/quantity";
-import { computeBalance, computeRefundable, REFUND_RETRY_WINDOW_MS } from "@/lib/paymentService";
+import { computeRefundable, REFUND_RETRY_WINDOW_MS } from "@/lib/paymentService";
+import { computeBalance } from "@/lib/paymentBalance";
 import { feeAccountMapped } from "./bookReturn";
 import type { ReturnDetail, ReturnMoney, ReturnRefund } from "./returnDetailContract";
 import {
@@ -18,6 +19,7 @@ import {
   ReturnMoneyError,
   type ReturnValue,
 } from "./returnMoney";
+import { round2 } from "@/lib/money";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -194,7 +196,7 @@ async function moneyOf(db: Db, ret: ReturnRow): Promise<ReturnMoney> {
     refunds,
     refundedTotal: refunded,
     originalOwes,
-    refundable: cancelled ? 0 : Math.max(0, Math.round((refundable - originalOwes) * 100) / 100),
+    refundable: cancelled ? 0 : Math.max(0, round2(refundable - originalOwes)),
     payments: ret.salesOrder.payments
       .filter((p) => !p.isRefund && p.status === "COMPLETED")
       .map((p) => ({

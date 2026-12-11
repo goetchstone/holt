@@ -23,6 +23,8 @@
 // netPrice is already a line total (CLAUDE.md netPrice invariant) -- do not
 // multiply by quantity.
 
+import { round2 } from "@/lib/money";
+
 export interface EngagementEvent {
   campaignId: string;
   customerId: number;
@@ -138,10 +140,6 @@ function groupOrdersByCustomer(orders: AttributableOrder[]): Map<number, Attribu
 function pct(n: number, d: number): number {
   if (d <= 0) return 0;
   return Math.round((n / d) * 1000) / 10;
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 const UNKNOWN_DEPT = "(unassigned)";

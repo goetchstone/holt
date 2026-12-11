@@ -1,26 +1,7 @@
 // /app/__tests__/paymentService.test.ts
 
-import { round2, computeBalance, computeRefundable } from "@/lib/paymentService";
-
-describe("round2", () => {
-  it("rounds to two decimal places", () => {
-    expect(round2(1.006)).toBe(1.01);
-    expect(round2(1.004)).toBe(1);
-    expect(round2(99.999)).toBe(100);
-    expect(round2(0)).toBe(0);
-    expect(round2(-5.556)).toBe(-5.56);
-    expect(round2(49.995)).toBe(50);
-  });
-
-  it("handles whole numbers", () => {
-    expect(round2(100)).toBe(100);
-    expect(round2(0)).toBe(0);
-  });
-
-  it("handles floating point edge cases", () => {
-    expect(round2(0.1 + 0.2)).toBe(0.3);
-  });
-});
+import { computeRefundable } from "@/lib/paymentService";
+import { computeBalance } from "@/lib/paymentBalance";
 
 describe("computeBalance", () => {
   // Rule 33's line-level sister: cancelling or replacing a line keeps its price

@@ -12,6 +12,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { SALES_REVENUE_STATUSES } from "@/lib/salesOrderRevenue";
 import { countedItemLineSql } from "@/lib/reports/revenueScope";
+import { round2 } from "@/lib/money";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -64,7 +65,7 @@ interface TotalsRow {
   revenue: string;
 }
 
-const money = (v: string) => Math.round(Number(v) * 100) / 100;
+const money = (v: string) => round2(Number(v));
 
 export async function getReferralReport(
   db: Db,

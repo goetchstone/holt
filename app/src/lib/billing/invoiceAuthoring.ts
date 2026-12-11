@@ -12,6 +12,7 @@
 
 import { businessDayStamp } from "@/lib/reports/businessDay";
 import { assertBalanced, type JournalLine } from "@/lib/journalEntry";
+import { round2 } from "@/lib/money";
 
 export interface DraftLineInput {
   description: string;
@@ -28,10 +29,6 @@ export interface InvoiceTotals {
 }
 
 export class InvoiceValidationError extends Error {}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
 
 /**
  * Validate composer lines and compute totals. taxRate is a fraction

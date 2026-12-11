@@ -64,8 +64,7 @@ import {
   isGiftCardCartLine,
   type GiftCardCartLine,
 } from "@/lib/sales/giftCardLineShared";
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
+import { round2 } from "@/lib/money";
 
 interface CartItem {
   type?: "PRODUCT" | "CONFIGURED" | "CUSTOM";

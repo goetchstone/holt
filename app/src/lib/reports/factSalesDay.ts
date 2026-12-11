@@ -16,6 +16,7 @@
 
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { revenueStatusSql, countedItemLineSql } from "@/lib/reports/revenueScope";
+import { round2 } from "@/lib/money";
 
 export interface FactSalesDayRow {
   date: string;
@@ -31,8 +32,6 @@ interface RawRow {
   total_sales: number;
   num_transactions: number;
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export async function getFactSalesDay(prisma: PrismaClient): Promise<FactSalesDayRow[]> {
   // orderDate is stored UTC (Prisma timestamp), so to_char gives the same Y-M-D

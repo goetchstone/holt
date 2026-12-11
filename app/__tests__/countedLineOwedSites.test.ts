@@ -36,7 +36,7 @@ const OWED: Record<string, string> = {
     "the SALE amount in the AR ledger backfill, which payments offset; the customer owes for a card line",
   "src/lib/delivery/deliveryFee.ts":
     "after a fee change it recomputes the order's own totalTax from every owed line; the pieces for the truck use COUNTED_ITEM_LINE",
-  "src/lib/paymentService.ts":
+  "src/lib/paymentBalance.ts":
     "computeBalance, the total due at checkout, on a payment link and in the portal; a card line is owed",
   "src/lib/reports/balanceAging.ts":
     "the balance due on open orders, the order total less payments; a card line is owed",

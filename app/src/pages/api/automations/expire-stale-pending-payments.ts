@@ -12,7 +12,7 @@
 // nobody can tell an abandoned checkout from one still genuinely open
 // without checking the timestamp by hand.
 //
-// Wraps `sweepStalePendingPayments` from lib/paymentService.ts, which marks
+// Wraps `sweepStalePendingPayments` from lib/payments/stalePendingSweep.ts, which marks
 // every PENDING row older than PENDING_SESSION_LIFETIME_MS (24h — Stripe's
 // own checkout-session lifetime) FAILED. No ledger entry is touched:
 // recordPendingPayment never posts one for a PENDING row, so there's
@@ -27,7 +27,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { Session } from "next-auth";
 import { guardAutomation } from "@/lib/automations/guardAutomation";
-import { sweepStalePendingPayments } from "@/lib/paymentService";
+import { sweepStalePendingPayments } from "@/lib/payments/stalePendingSweep";
 import { logError, logger } from "@/lib/logger";
 
 async function run(req: NextApiRequest, res: NextApiResponse, session: Session | null) {

@@ -25,6 +25,7 @@ import DateRangeFilter from "@/components/form/DateRangeFilter";
 import { useMoneyFormatter } from "@/components/branding/BrandingProvider";
 import { api } from "@/lib/trpc/client";
 import type { TaxSummaryResponse } from "@/lib/reports/taxSummary";
+import { round2 } from "@/lib/money";
 
 ChartJS.register(CategoryScale, LinearScale, LineElement, PointElement, Title, Tooltip, Legend);
 
@@ -55,9 +56,7 @@ export function TaxSummaryView() {
   const byJurisdiction = data?.byJurisdiction ?? [];
 
   const avgPerInvoice =
-    totals && totals.invoiceCount > 0
-      ? Math.round((totals.taxCollected / totals.invoiceCount) * 100) / 100
-      : 0;
+    totals && totals.invoiceCount > 0 ? round2(totals.taxCollected / totals.invoiceCount) : 0;
 
   const monthColumns: ReportColumn<MonthRow>[] = [
     { key: "month", label: "Month", sortable: true },

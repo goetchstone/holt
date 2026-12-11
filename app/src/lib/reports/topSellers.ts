@@ -15,6 +15,7 @@
 import { Prisma } from "@prisma/client";
 import type { PrismaClient } from "@prisma/client";
 import { revenueStatusSql, countedItemLineSql } from "@/lib/reports/revenueScope";
+import { round2 } from "@/lib/money";
 
 export const TOP_SELLERS_METRICS = ["revenue", "units", "margin"] as const;
 export type TopSellersMetric = (typeof TOP_SELLERS_METRICS)[number];
@@ -59,8 +60,6 @@ export interface TopSellerRawRow {
   revenue: number;
   cost: number;
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 const METRIC_SQL: Record<TopSellersMetric, Prisma.Sql> = {
   revenue: Prisma.raw('SUM(li."netPrice")'),

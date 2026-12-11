@@ -33,6 +33,7 @@ import {
   zoneFee,
 } from "./deliveryFeeShared";
 import { COUNTED_LINE_FILTER, COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
+import { round2 } from "@/lib/money";
 
 export class DeliveryFeeError extends Error {
   constructor(
@@ -43,8 +44,6 @@ export class DeliveryFeeError extends Error {
     this.name = "DeliveryFeeError";
   }
 }
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 /** Orders whose fee may change: not yet handed over, cancelled or returned. */
 const FEE_EDITABLE_STATUSES: ReadonlySet<string> = new Set(["QUOTE", "ORDER"]);

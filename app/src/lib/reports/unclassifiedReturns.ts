@@ -33,6 +33,7 @@ import {
   type ReturnForJournal,
 } from "@/lib/journalEntry";
 import { COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
+import { round2 } from "@/lib/money";
 
 export interface UnclassifiedReturnRow {
   lineItemId: number;
@@ -76,8 +77,6 @@ export interface RawReturnOrderRow {
   }[];
   returns: ReturnForJournal[];
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function formatCustomerName(
   customer: { firstName: string | null; lastName: string | null } | null,

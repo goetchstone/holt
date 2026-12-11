@@ -20,7 +20,8 @@
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { computeBalance, round2 } from "@/lib/paymentService";
+import { computeBalance } from "@/lib/paymentBalance";
+import { round2 } from "@/lib/money";
 import { COUNTED_LINE_FILTER, isCountedLine } from "@/lib/salesOrderRevenue";
 import {
   creditToCard,
