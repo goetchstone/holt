@@ -316,7 +316,7 @@ npm run seed:demo -- --reset         # wipe an existing seeded DB and reseed
 | 12b  | `orderTools.ts`        | The invoice tools (GAP-07): five of the store's own `OrderFlag`s (one warns on opening, one switched off once an order carries it) and three `OrderDisclaimer`s, through `lib/sales/orderFlags.ts` and `lib/sales/orderDisclaimers.ts`. Flags go on the first six open orders and disclaimers on three (`SalesOrderFlag`, `SalesOrderDisclaimer`), each leaving the `OrderChangeLog` row staff's would, and notes on three of their lines. Orders taken by position, no RNG draws, so nothing else shifts |
 | 13   | `operations.ts`        | `Ticket` + `TicketMessage` (Helpdesk), `TimeEntry` + `StaffShift` (Time)                                                                                                                                                                                                                                              |
 | 14   | `commissionPayouts.ts` | Real `CommissionPayout` rows via `lib/runCommissionPayouts.ts`'s `commitPayoutsForPeriod`, locked and PAID month by month                                                                                                                                                                                             |
-| 15   | `journal.ts`           | Real `JournalEntry`/`JournalEntryLine` rows via `lib/journalEntry.ts`'s `generateSalesJournal`                                                                                                                                                                                                                        |
+| 15   | `journal.ts`           | Real `JournalEntry`/`JournalEntryLine` rows via `lib/journalEntry.ts`'s `generateSalesJournal`, one per business day with a payment                                                                                                                                                                                                                        |
 | 16   | `priceBooks.ts`        | Five invented vendors' price books through the real importers: three special-order lines (`VendorStyle`, `PriceList`, grade tiers and prices, per-style options) via `lib/pricing/importWholesaleBook.ts`, two flat lines (`Product`s, with case packs) via the generic product import; vendor and store-wide markups |
 | 17   | `productSources.ts`    | One invented supplier (`Brightwater Trade Supply`) as another vendor of six catalog items from two catalog vendors, with its own item numbers and costs, and one item listed with a second catalog vendor with no number or cost (`ProductSource`, GAP-22). Through `lib/purchasing/productSources.ts`; runs after the price books, with no RNG draws, so nothing else shifts|
 | 18   | `vendorMerge.ts`       | An invented misspelling of the supplier (`Brightwater Trade`), with a contact, merged into `Brightwater Trade Supply` through `lib/vendors/mergeVendor.ts`: the contact moves and the old spelling stays as an earlier name (`VendorAlias`, GAP-22). Runs after `productSources.ts`, no RNG draws|
@@ -466,7 +466,7 @@ Measured on a seeded scratch database (2026-11-28):
 | SALE / PAYMENT / REFUND_ISSUED entries | 424 / 403 / 21 | 5,963 / 5,610 / 353 |
 
 At both: every stored balance equal to its ledger's sum, every delivered order
-paid in full, no customer in credit, and the sampled journals balanced with no
+paid in full, no customer in credit, and every day's journal balanced with no
 over or short. The pure rule is tested in `__tests__/seedDeposits.test.ts`.
 
 **A sale rung up after seeding posts itself.** Since 2026-11-30 the application
@@ -642,7 +642,7 @@ is on a return order (`journalEntry.ts`, the `reversesPaymentId` guard; a return
 is one a `Return` points at), so every sampled day holding a refund took an Over/Short
 plug of exactly the refund ($49.61 and $13.04 at ci scale). Nothing noticed: the seed
 printed `balanced=` from the totals AFTER the plug, which can never be false.
-`seedJournalEntries` now fails the seed when any sampled journal needed a plug
+`seedJournalEntries` now fails the seed when any day's journal needed a plug
 (`generateSalesJournal` returns `overShort`), and CI's setup job runs this seed, so
 that is a gate.
 
@@ -800,7 +800,7 @@ This section previously said the window used `setHours` — **local** process ti
 was true until the business-day fix, and it was why `TZ=UTC` mattered so much: the
 journal silently followed whatever timezone the host happened to have.
 
-**The days the journal step samples are business days too (2026-11-01).**
+**The journal step's days are business days too (2026-11-01).**
 `journal.ts` picked its days from each payment's UTC date (`DATE("paymentDate")`) and
 asked `generateSalesJournal` for the business day of the same name. Showroom hours run
 to 19:59 New York time, which is before midnight UTC in summer but after it once the
@@ -845,9 +845,11 @@ Then check:
 - [ ] Row counts across every entity (the script prints a summary; or query directly —
       see the table above for what to expect at each scale).
 - [ ] `generateSalesJournal` produced BALANCED entries — the script itself asserts this
-      (it throws if `assertBalanced` fails) and prints `debits=X credits=X balanced=true`
-      for each sampled day. "Journal warnings: none" confirms no payment type or
-      account-group leg fell through unmapped.
+      (it throws if `assertBalanced` fails, or if any day needed an Over/Short plug).
+      It writes one entry for every business day with a payment. Its warnings name
+      only days whose sale and same-day refund offset to zero (no entry to post);
+      any other warning means a payment type or account-group leg fell through
+      unmapped.
 - [ ] No `Payment.paymentType` value outside the `METHOD_DISPLAY`
       (`src/lib/paymentMethodDisplay.ts`) set — e.g.
       `SELECT DISTINCT "paymentType" FROM "Payment";` should only ever show `Cash`,
