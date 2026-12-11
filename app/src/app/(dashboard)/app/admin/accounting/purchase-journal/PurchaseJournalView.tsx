@@ -118,20 +118,23 @@ function AwaitingList({
   // Set once the first answer is in, so an empty list isn't claimed before then.
   const [loaded, setLoaded] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const res = await axios.get("/api/accounting/purchase-journal", {
-        params: { view: "awaiting", page, search },
-      });
-      setRows(res.data.rows);
-      setTotal(res.data.total);
-      setPageSize(res.data.pageSize);
-    } catch (err) {
-      toast.error(getErrorMessage(err, "Couldn't load the deliveries awaiting an invoice."));
-    } finally {
-      setLoaded(true);
-    }
-  }, [page, search]);
+  // A promise chain rather than an awaited call, so the effect sets no state
+  // synchronously (react-hooks/set-state-in-effect).
+  const load = useCallback(
+    () =>
+      axios
+        .get("/api/accounting/purchase-journal", { params: { view: "awaiting", page, search } })
+        .then((res) => {
+          setRows(res.data.rows);
+          setTotal(res.data.total);
+          setPageSize(res.data.pageSize);
+        })
+        .catch((err: unknown) =>
+          toast.error(getErrorMessage(err, "Couldn't load the deliveries awaiting an invoice.")),
+        )
+        .finally(() => setLoaded(true)),
+    [page, search],
+  );
 
   useEffect(() => {
     void load();
@@ -243,19 +246,23 @@ function JournalList({
   const [posting, setPosting] = useState(false);
   const rangeOk = from !== "" && to !== "" && from <= to;
 
-  const load = useCallback(async () => {
-    if (!rangeOk) return;
-    try {
-      const res = await axios.get("/api/accounting/purchase-journal", {
-        params: { view: "journal", from, to, search },
-      });
-      setRows(res.data.rows);
-    } catch (err) {
-      toast.error(getErrorMessage(err, "Couldn't load the purchase journal."));
-    } finally {
-      setLoaded(true);
-    }
-  }, [from, to, search, rangeOk]);
+  // A promise chain rather than an awaited call, so the effect sets no state
+  // synchronously (react-hooks/set-state-in-effect).
+  const load = useCallback(
+    () =>
+      rangeOk
+        ? axios
+            .get("/api/accounting/purchase-journal", {
+              params: { view: "journal", from, to, search },
+            })
+            .then((res) => setRows(res.data.rows))
+            .catch((err: unknown) =>
+              toast.error(getErrorMessage(err, "Couldn't load the purchase journal.")),
+            )
+            .finally(() => setLoaded(true))
+        : Promise.resolve(),
+    [from, to, search, rangeOk],
+  );
 
   useEffect(() => {
     void load();
@@ -406,7 +413,7 @@ function JournalList({
         {rangeOk && posted > 0 && (
           <a
             className="text-brand-blue hover:underline"
-            href={`/api/accounting/purchase-journal/export?from=${from}&to=${to}`}
+            href={`/api/accounting/purchase-journal/export?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`}
           >
             Download the file for the books ({posted} posted)
           </a>
