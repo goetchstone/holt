@@ -4045,21 +4045,22 @@ model StaffShift {
   @@index([storeLocationId])
 }
 
+// Who is on a store's floor rotation now (lib/upboard.ts). Live state, not
+// history: the shift (StaffShift) is the record of who worked where.
 model UpBoardEntry {
-  id              Int            @id @default(autoincrement())
+  id              Int           @id @default(autoincrement())
   staffMemberId   Int
-  staffMember     StaffMember    @relation(fields: [staffMemberId], references: [id])
-  storeLocation   String // Board this entry belongs to
-  storeLocationId Int?
-  store           StoreLocation? @relation("BoardStore", fields: [storeLocationId], references: [id])
+  staffMember     StaffMember   @relation(fields: [staffMemberId], references: [id])
+  storeLocationId Int // The board: one per store
+  store           StoreLocation @relation("BoardStore", fields: [storeLocationId], references: [id])
   position        Int // Order in rotation (1 = next up)
-  status          UpBoardStatus  @default(AVAILABLE)
-  statusSince     DateTime       @default(now()) // When status last changed
+  status          UpBoardStatus @default(AVAILABLE)
+  statusSince     DateTime      @default(now()) // When status last changed
   customerNote    String? // Optional: who they're helping
 
-  @@unique([storeLocation, position]) // No two people at same position
-  @@unique([staffMemberId, storeLocation]) // One entry per person per board
-  @@index([storeLocation, status])
+  @@unique([storeLocationId, position]) // No two people at same position
+  @@unique([staffMemberId, storeLocationId]) // One entry per person per board
+  @@index([storeLocationId, status])
 }
 
 // ─── Signature Elements ──────────────────────────────────────────

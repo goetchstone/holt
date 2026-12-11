@@ -6,6 +6,9 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import axios from "axios";
+import { toast } from "react-toastify";
+import { getErrorMessage } from "@/lib/toastError";
 
 type StaffInfo = {
   id: number;
@@ -16,7 +19,7 @@ type StaffInfo = {
 type BoardEntry = {
   id: number;
   staffMemberId: number;
-  storeLocation: string;
+  storeLocationId: number;
   position: number;
   status: "UP" | "WITH_CUSTOMER" | "ON_BREAK" | "AVAILABLE";
   statusSince: string;
@@ -25,7 +28,8 @@ type BoardEntry = {
 };
 
 type UpBoardProps = {
-  store: string;
+  /** The StoreLocation id: the board is keyed by it. */
+  storeId: number;
   storeLabel: string;
 };
 
@@ -63,7 +67,7 @@ const STATUS_CONFIG: Record<
   },
 };
 
-export default function UpBoard({ store, storeLabel }: UpBoardProps) {
+export default function UpBoard({ storeId, storeLabel }: UpBoardProps) {
   const router = useRouter();
   const [entries, setEntries] = useState<BoardEntry[]>([]);
   const [allStaff, setAllStaff] = useState<StaffInfo[]>([]);
@@ -73,16 +77,18 @@ export default function UpBoard({ store, storeLabel }: UpBoardProps) {
   const [showClockIn, setShowClockIn] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const fetchBoard = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/upboard/${encodeURIComponent(store)}`);
-      if (res.ok) setEntries(await res.json());
-    } catch {
-      // ignore: board re-polls every 15s, transient fetch failures self-heal
-    } finally {
-      setLoading(false);
-    }
-  }, [store]);
+  // A promise chain, so the polling effect sets no state synchronously.
+  const fetchBoard = useCallback(
+    () =>
+      fetch(`/api/upboard/${storeId}`)
+        .then(async (res) => {
+          if (res.ok) setEntries(await res.json());
+        })
+        // The board re-polls every 15s, so a failed poll heals itself.
+        .catch(() => undefined)
+        .finally(() => setLoading(false)),
+    [storeId],
+  );
 
   useEffect(() => {
     fetchBoard();
@@ -99,36 +105,41 @@ export default function UpBoard({ store, storeLabel }: UpBoardProps) {
   };
 
   const clockIn = async (staffMemberId: number) => {
-    await fetch("/api/upboard/clock-in", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ staffMemberId, storeLocation: store }),
-    });
-    setShowClockIn(false);
-    fetchBoard();
+    try {
+      const res = await axios.post<{ board: BoardEntry[] }>("/api/upboard/clock-in", {
+        staffMemberId,
+        storeLocationId: storeId,
+      });
+      setEntries(res.data.board);
+      setShowClockIn(false);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Couldn't sign them in."));
+      fetchBoard();
+    }
   };
 
   const doAction = async (staffMemberId: number, action: string) => {
-    const res = await fetch("/api/upboard/action", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ staffMemberId, action }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setEntries(data.board);
-      if (data.interactionId) {
-        router.push(`/app/interactions/${data.interactionId}`);
+    try {
+      const res = await axios.post<{ board: BoardEntry[]; interactionId: number | null }>(
+        "/api/upboard/action",
+        { staffMemberId, action },
+      );
+      setEntries(res.data.board);
+      if (res.data.interactionId) {
+        router.push(`/app/interactions/${res.data.interactionId}`);
       }
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Couldn't move them on the board."));
+      fetchBoard();
     }
   };
 
   const clockOut = async (staffMemberId: number) => {
-    await fetch("/api/upboard/clock-out", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ staffMemberId }),
-    });
+    try {
+      await axios.post("/api/upboard/clock-out", { staffMemberId });
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Couldn't sign them out."));
+    }
     fetchBoard();
   };
 

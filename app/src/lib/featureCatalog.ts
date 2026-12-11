@@ -1,10 +1,10 @@
 // /app/src/lib/featureCatalog.ts
 //
-// Shared client/server contract (CLAUDE.md rule 7) for optional / tiered
+// Shared client/server contract (CLAUDE.md rule 7) for optional
 // modules. AppSettings.features is a { [key]: boolean } map; both the Settings
 // UI and any server-side gate validate keys against this list. Core modules
 // (catalog, sales, customers, reporting) are always on and are NOT listed here
-// -- only the modules a plan can switch off appear.
+// -- only the modules a deployment can switch off appear.
 //
 // This is now a thin back-compat shim over lib/modules/registry.ts, THE
 // module manifest (docs/domains/modules.md). FEATURES is derived from
