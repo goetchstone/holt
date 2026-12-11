@@ -224,7 +224,8 @@ a new key read by the route each failed it, and it passed once each was undone.
 the real route and database: what every area sends comes back as it went, a
 change in one area leaves every other area as it was, and a save made over a
 newer one is refused. Its isolation check failed against a route changed to reset
-the gift-card setting whenever a save didn't send it, and passed on the real one.
+the gift-card setting (a setting since removed) whenever a save didn't send it,
+and passed on the real one.
 
 **Adding a setting:** read it in the route, add its key to one area's `fields`
 (or a new area's), give that area's picker in `lib/settings/areaValues.ts` the
