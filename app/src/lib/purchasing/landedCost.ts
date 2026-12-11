@@ -32,6 +32,7 @@ import {
   type ChargeLine,
   type LandedCostSplit,
 } from "@/lib/purchasing/landedCostShared";
+import { round2 } from "@/lib/money";
 
 type Tx = Prisma.TransactionClient;
 
@@ -228,7 +229,7 @@ async function respreadReceipts(tx: Tx, poId: number): Promise<number> {
     await setAverage(tx, productId, before, spread.average);
     if (!spread.absorbed) unabsorbed += delta;
   }
-  return Math.round(unabsorbed * 100) / 100;
+  return round2(unabsorbed);
 }
 
 async function chargeablePo(tx: Tx, poId: number): Promise<void> {

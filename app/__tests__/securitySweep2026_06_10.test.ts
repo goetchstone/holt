@@ -36,6 +36,6 @@ describe("security sweep 2026-06-10 tripwires", () => {
 
   it("invoice print view rounds the derived unit price", () => {
     const code = src("app/print/invoice/[id]/InvoicePrintView.tsx");
-    expect(code).toMatch(/Math\.round\(\(li\.netPrice \/ li\.orderedQuantity\) \* 100\) \/ 100/);
+    expect(code).toMatch(/round2\(li\.netPrice \/ li\.orderedQuantity\)/);
   });
 });

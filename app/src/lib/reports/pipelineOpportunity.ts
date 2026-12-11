@@ -23,6 +23,7 @@ import { isNoteSource } from "@/lib/interactionSources";
 import { calculateLeadScore, type LeadTier } from "@/lib/leadScore";
 import { COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
 import { countedItemLineSqlText } from "@/lib/reports/revenueScope";
+import { round2 } from "@/lib/money";
 
 export interface PipelineRow {
   salesperson: string;
@@ -315,7 +316,7 @@ export async function getPipelineDetail(
       : 0;
 
     // netPrice is the LINE TOTAL, not unit price — do not multiply by quantity.
-    // See paymentService.ts computeBalance for the invariant.
+    // See computeBalance (lib/paymentBalance.ts) for the invariant.
     const quoteValue = q.lineItems.reduce((s, li) => s + Number(li.netPrice), 0);
 
     const customerName = q.customer
@@ -375,8 +376,8 @@ export async function getPipelineDetail(
           productName: li.productName,
           partNo: li.partNo,
           quantity: qty,
-          unitPrice: Math.round(unitPrice * 100) / 100,
-          lineTotal: Math.round(lineTotal * 100) / 100,
+          unitPrice: round2(unitPrice),
+          lineTotal: round2(lineTotal),
         };
       }),
       lastInteraction,

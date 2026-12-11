@@ -17,11 +17,10 @@ import { Button } from "@/components/ui/button";
 import { useMoneyFormatter } from "@/components/branding/BrandingProvider";
 import { getErrorMessage } from "@/lib/toastError";
 import type { ReturnDetail } from "@/lib/returns/returnDetailContract";
+import { round2 } from "@/lib/money";
 
 type FeeMode = "percent" | "amount";
 type Money = ReturnDetail["money"];
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The fee as the server would book it: fixed once booked, else typed here, within the goods' net. */
 function feeOf(money: Money, mode: FeeMode, value: number): number {

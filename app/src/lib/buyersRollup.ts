@@ -21,6 +21,8 @@
 // buyersSummaryForCaller (lib/reports/buyersReport.ts) drops them at the edge
 // for a viewer without "View cost" (BuyersNodeForCaller).
 
+import { round2 } from "@/lib/money";
+
 export type BuyersPivot = "department" | "vendor";
 
 export interface ProductFact {
@@ -295,12 +297,12 @@ function cellToNode(cell: AccumulatorCell, weeksInRange: number): BuyersNode {
     customerStock: cell.customerStock,
     onOrder: cell.onOrder,
     soldQty: cell.soldQty,
-    soldTotal: Math.round(cell.soldTotal * 100) / 100,
+    soldTotal: round2(cell.soldTotal),
     stockSoldQty: cell.stockSoldQty,
-    stockSoldTotal: Math.round(cell.stockSoldTotal * 100) / 100,
+    stockSoldTotal: round2(cell.stockSoldTotal),
     specialSoldQty: cell.specialSoldQty,
-    specialSoldTotal: Math.round(cell.specialSoldTotal * 100) / 100,
-    soldCost: Math.round(cell.soldCost * 100) / 100,
+    specialSoldTotal: round2(cell.specialSoldTotal),
+    soldCost: round2(cell.soldCost),
     avgMarginPct: marginPct(cell.soldTotal, cell.soldCost),
     costEstimated: cell.costEstimated,
     sellThroughPct: sellThroughPct(cell.soldQty, cell.onHand, cell.onOrder),
@@ -362,8 +364,8 @@ export function buildBuyersRollup(
     pivot,
     totals: {
       ...totals,
-      soldTotal: Math.round(totals.soldTotal * 100) / 100,
-      soldCost: Math.round(totals.soldCost * 100) / 100,
+      soldTotal: round2(totals.soldTotal),
+      soldCost: round2(totals.soldCost),
       avgMarginPct: marginPct(totals.soldTotal, totals.soldCost),
     },
     groups: nodes,

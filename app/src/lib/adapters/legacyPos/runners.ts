@@ -39,7 +39,7 @@ import {
   resolvePaymentMethod,
 } from "@/lib/adapters/legacyPos/shared";
 import { buildLocationMap } from "@/lib/storeLocationResolver";
-import { syncConsignmentReturns } from "@/lib/paymentService";
+import { syncConsignmentReturns } from "@/lib/consignmentSales";
 import { findDroppedBaseLineIds } from "@/lib/adapters/legacyPos/sameDayRewriteCleanup";
 import { POS_ITEM_ID_COLUMN } from "@/lib/adapters/legacyPos/storedNames";
 import { backfillLineItemProductLinks } from "@/lib/orderLineItemLinker";

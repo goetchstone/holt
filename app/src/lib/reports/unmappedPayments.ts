@@ -25,6 +25,7 @@
 
 import type { PrismaClient } from "@prisma/client";
 import { POS_PAYMENTS_SECTION } from "@/lib/glMapping";
+import { round2 } from "@/lib/money";
 
 export interface UnmappedPaymentsParams {
   /** YYYY-MM-DD, inclusive. Omit both for all time — the default, because the
@@ -58,8 +59,6 @@ export interface UnmappedPaymentsResult {
    *  rename away from being the same thing. */
   unusedMappingLabels: string[];
 }
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 export async function getUnmappedPayments(
   prisma: PrismaClient,

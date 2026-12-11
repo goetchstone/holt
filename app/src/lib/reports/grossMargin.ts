@@ -13,6 +13,7 @@
 
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { revenueStatusSql, countedItemLineSql } from "@/lib/reports/revenueScope";
+import { round2 } from "@/lib/money";
 
 export const GROSS_MARGIN_PIVOTS = ["department", "vendor"] as const;
 export type GrossMarginPivot = (typeof GROSS_MARGIN_PIVOTS)[number];
@@ -59,8 +60,6 @@ export interface GrossMarginRawRow {
   units: number;
   line_count: number;
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 const marginPct = (margin: number, revenue: number): number | null =>
   revenue > 0 ? round2((margin / revenue) * 100) : null;

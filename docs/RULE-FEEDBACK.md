@@ -659,3 +659,31 @@ is a change to *where* it is enforced, not to *what* it says
 - **Would a rule have caught it?** Only if enforced differently: nothing checked
   comment text. `__tests__/commentDrift.test.ts` now flags the shapes that rot;
   the rule text is proposed through `improve-rules`.
+
+### 2026-12-11 — an outside review found what diff-scoped gates cannot see
+
+- **Signal:** three outside reviews in two days (the schema, the architecture
+  doc, the payment code), each checked against the code.
+- **What happened:** The payment review named two import cycles, `as any` on
+  enum writes, and money kept in JavaScript numbers. Checking it found more
+  than it said: 40 local copies of `round2` and 104 inline
+  `Math.round(n * 100) / 100`, beside a `lib/money.ts` whose header said it had
+  ended them. All of them took 1.005 to 1.00 where Postgres stores 1.01, and
+  `__tests__/money.test.ts` asserted the 1.00, with a comment explaining the
+  float artifact as expected. Earlier the same day, `runbookPaths.test.ts`
+  scanned `docs/domains` while the stale paths were in `ARCHITECTURE.md`.
+- **Why our gates missed it:** each one reads a diff or a set someone listed
+  after an incident. Every copy of `round2` looked harmless in its own diff; no
+  incident ever named "rounding helpers" as a set; lint is warn-only, so a new
+  `any` adds one warning to 894 nobody reads; and a test written by reading the
+  code agreed with the code. Debt that sits in untouched files and causes no
+  visible incident is invisible to every gate here.
+- **Principle:** 6 (one home per fact) had no tripwire behind its stated home;
+  4 (an instrument that can disagree): the test pinned the implementation, not
+  Postgres; 3: a check's scope set by directory, not by what makes a file matter.
+- **Would a rule have caught it?** Rule 65 would have, had anyone listed the
+  set. Now `__tests__/roundingHome.test.ts` and `__tests__/importCycles.test.ts`
+  hold it. Candidate for `improve-rules`: a stated home (a file that says it is
+  the one place for X) gets a tripwire in the same PR, and a periodic
+  whole-tree review, since each outside review found in a day what diff review
+  had not.

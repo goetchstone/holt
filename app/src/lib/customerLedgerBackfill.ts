@@ -24,7 +24,7 @@
 //    docs/DECISIONS.md #4) the reconciliation can be tightened to throw
 //    — Holt owns the source data then, and any drift is a real bug.
 //
-//    The "source" here is `paymentService.computeBalance` summed
+//    The "source" here is `paymentBalance.computeBalance` summed
 //    across the customer's orders — i.e., OUR view of the data after
 //    all the import-runner fixes. That catches event-classification
 //    bugs in this backfill but won't catch import-side bugs (the
@@ -73,7 +73,7 @@
 //     isRefund=true. Amount = +|paymentAmount| (we paid customer back →
 //     balance climbs back up; mirrors computeBalance's refund handling).
 //
-// This mirrors `paymentService.computeBalance` exactly — same filters,
+// This mirrors `paymentBalance.computeBalance` exactly — same filters,
 // same sign conventions — which is why the reconciliation check passes
 // for every customer with clean data.
 //
@@ -98,8 +98,7 @@ import {
 } from "@/lib/customerLedger";
 import { isPaymentExcludedFromBalance } from "@/lib/paymentBalance";
 import { isCountedLine, isRevenueStatus } from "@/lib/salesOrderRevenue";
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
+import { round2 } from "@/lib/money";
 
 export interface BackfillResult {
   customerId: number;
@@ -376,7 +375,7 @@ export async function backfillCustomerLedger(customerId: number): Promise<Backfi
 
     // 5. Reconcile against the source-of-truth balance computed directly
     // from the order/payment data. Drift means the ledger sum disagrees
-    // with what `paymentService.computeBalance` would say — could be an
+    // with what `paymentBalance.computeBalance` would say — could be an
     // event-type misclassification, a sign flip, OR (more likely while
     // we're not SOR) imported-data inconsistencies (orphaned refunds
     // without originalPaymentId, etc.).

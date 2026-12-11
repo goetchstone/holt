@@ -43,6 +43,7 @@ import { QTY_EPSILON, roundQty } from "@/lib/inventory/quantity";
 import { productCostSql } from "@/lib/purchasing/landedCost";
 import { type InventoryPivot } from "@/lib/reports/inventoryHealth";
 import { businessDayKey, daysBetween } from "@/lib/reports/businessDay";
+import { round2 } from "@/lib/money";
 
 const UNIT_COST = Prisma.raw(productCostSql("p"));
 
@@ -181,8 +182,6 @@ export interface AgedStockResult {
 }
 
 export const AGED_PRODUCT_LIMIT = 100;
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function emptyGroup(): AgedStockGroup {
   return {

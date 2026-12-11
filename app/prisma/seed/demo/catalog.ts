@@ -12,7 +12,8 @@
 
 import type { PrismaClient } from "@prisma/client";
 import type { Rng } from "./rng";
-import { pick, randFloat, randInt, round2 } from "./rng";
+import { pick, randFloat, randInt } from "./rng";
+import { round2 } from "@/lib/money";
 import { CATEGORIES_BY_DEPARTMENT, DEPARTMENTS } from "./catalogTaxonomy";
 import { VENDOR_NAMES } from "./names";
 

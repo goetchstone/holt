@@ -39,6 +39,7 @@ import {
 } from "@/lib/salesBySalesperson";
 import { SALES_REVENUE_STATUSES } from "@/lib/salesOrderRevenue";
 import { creditShare, partnerShare, primaryShare } from "@/lib/commissionSplit";
+import { round2 } from "@/lib/money";
 
 export type { GroupBy } from "@/lib/salesBySalesperson";
 
@@ -679,9 +680,9 @@ function lineToItem(
     productName: li.productName,
     departmentName: li.product?.department?.name ?? null,
     qty,
-    retail: Math.round(halved.retail * 100) / 100,
-    cost: Math.round(halved.cost * 100) / 100,
-    margin: Math.round(margin * 100) / 100,
+    retail: round2(halved.retail),
+    cost: round2(halved.cost),
+    margin: round2(margin),
     marginPct,
     isSplit,
     salesPersonName,

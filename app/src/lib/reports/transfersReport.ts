@@ -22,6 +22,7 @@ import { getBusinessTimeZone } from "@/lib/appSettings";
 import { productCostSql } from "@/lib/purchasing/landedCost";
 import { TRANSFER_VIEWS, type TransferView } from "@/lib/reports/transfersReportShared";
 import { businessDayKey, businessDayRange, daysBetween, isDayKey } from "@/lib/reports/businessDay";
+import { round2 } from "@/lib/money";
 
 const UNIT_COST = Prisma.raw(productCostSql("p"));
 
@@ -76,7 +77,6 @@ export interface TransfersReportResult {
   inTransitNow: { transfers: number; units: number; oldestDays: number | null };
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 function statusesSql(view: TransferView): Prisma.Sql {

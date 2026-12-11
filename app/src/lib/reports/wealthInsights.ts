@@ -7,6 +7,7 @@
 
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { SALES_REVENUE_STATUSES, COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
+import { round2 } from "@/lib/money";
 
 export interface CustomerRow {
   id: number;
@@ -165,7 +166,7 @@ export async function getWealthInsights(
       netWorth: e.netWorth,
       wealthTier: e.wealthTier,
       orderCount: e.customer._count.salesOrders,
-      totalSpend: Math.round(totalSpend * 100) / 100,
+      totalSpend: round2(totalSpend),
       customerLevel: e.customer.customerLevel,
       peakCustomerLevel: e.customer.peakCustomerLevel,
       customerGroup: e.customer.customerGroup,

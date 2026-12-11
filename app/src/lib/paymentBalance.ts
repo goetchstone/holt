@@ -1,7 +1,7 @@
 // /app/src/lib/paymentBalance.ts
 //
 // Canonical "which payments count as money received toward a balance" rule,
-// shared by every balance computation in the app: paymentService.computeBalance
+// shared by every balance computation in the app: computeBalance below
 // (order balance), customerLedger.computeSourceBalance (customer AR
 // recompute), reports/balanceAging.getBalanceAging (AR aging report), and
 // OrderDetailView's client-side total. Before this file existed, each of
@@ -30,6 +30,8 @@
 // rows under `notIn`.
 
 import type { PaymentStatus } from "@prisma/client";
+import { round2 } from "@/lib/money";
+import { isCountedLine } from "@/lib/salesOrderRevenue";
 
 export const PAYMENT_STATUSES_EXCLUDED_FROM_BALANCE: readonly PaymentStatus[] = [
   "VOIDED",
@@ -85,4 +87,83 @@ export function countedPaymentWhere(): {
   return {
     OR: [{ status: null }, { status: { notIn: [...PAYMENT_STATUSES_EXCLUDED_FROM_BALANCE] } }],
   };
+}
+
+// Accept Prisma Decimal, string, or number -- Number() handles all three
+type Numeric = number | string | { toNumber(): number };
+
+interface LineItemForBalance {
+  netPrice: Numeric;
+  orderedQuantity: Numeric;
+  vatAmount?: Numeric | null;
+  /** Required, not optional: a caller that does not select it would silently
+   *  count cancelled and replaced lines (see COUNTED_LINE_STATUSES). */
+  lineItemStatus: string;
+}
+
+interface PaymentForBalance {
+  paymentAmount: Numeric;
+  status?: string | null;
+  isRefund: boolean;
+}
+
+// the POS rounding errors create micro-balances ($0.01, $0.02).
+// Balances at or below this threshold are treated as paid in full.
+const MICRO_BALANCE_THRESHOLD = 1.0;
+
+// Pure computation -- no database access, so the browser can run it too.
+//
+// REWRITE CHAIN NOTE: when a customer balance query spans a rewrite
+// chain (base SO-12345 + accounting return SR-12345 + rewrite SO-12345 - A),
+// all three orders stay active. Balance math over the chain works because the
+// payments import runner SKIPS the phantom "Gift Card" transfer that the POS
+// attaches to the rewrite (it represents a credit-note application of the
+// base's deposit, not a real second payment). With the phantom skipped, summing
+// the chain yields: base_total - card_deposit - return_total + rewrite_total
+// = rewrite_total - card_deposit. See docs/domains/import-pipeline.md
+// "Rewrites -- what the payments really mean".
+//
+// PENDING PAYMENTS: PENDING never counts toward totalPaid. recordPendingPayment
+// writes the row BEFORE the customer pays, so counting it reads an abandoned or
+// declined checkout as paid (a balance stuck at $0). Don't count it to block a
+// second checkout: that protection is `findActivePendingPayment`, an explicit
+// pre-checkout check in `startHostedCheckout`, and PENDING rows reach a
+// terminal state through the webhook's expiration handling and
+// `sweepStalePendingPayments`. The exclusion is isPaymentExcludedFromBalance in
+// @/lib/paymentBalance, which every balance computation shares with this
+// function so they can't drift apart.
+export function computeBalance(
+  lineItems: LineItemForBalance[],
+  payments: PaymentForBalance[],
+): { totalDue: number; totalPaid: number; balanceDue: number } {
+  // INVARIANT: OrderLineItem.netPrice stores the LINE TOTAL (unit price × qty),
+  // never the unit price. Both the POS imports and POS creation follow this model.
+  // Do NOT multiply by orderedQuantity here — that inflates totals for multi-qty
+  // line items (e.g. a rug pad sold by the square foot).
+  // Only lines the customer still owes. A cancelled or replaced line keeps its
+  // price on the row; summing every row charged customers for cancelled lines
+  // at checkout, on emailed payment links and in portal Pay, and charged a
+  // replaced line twice (the original and its replacement).
+  const totalDue = round2(
+    lineItems.reduce((sum, li) => {
+      if (!isCountedLine(li.lineItemStatus)) return sum;
+      const lineTotal = Number(li.netPrice);
+      const vat = Number(li.vatAmount ?? 0);
+      return sum + lineTotal + vat;
+    }, 0),
+  );
+
+  const totalPaid = round2(
+    payments.reduce((sum, p) => {
+      if (isPaymentExcludedFromBalance(p.status)) return sum;
+      const amt = Number(p.paymentAmount);
+      return sum + (p.isRefund ? -Math.abs(amt) : amt);
+    }, 0),
+  );
+
+  const rawBalance = round2(totalDue - totalPaid);
+  // Snap micro-balances to zero — the POS rounding artifacts
+  const balanceDue = Math.abs(rawBalance) <= MICRO_BALANCE_THRESHOLD ? 0 : rawBalance;
+
+  return { totalDue, totalPaid, balanceDue };
 }

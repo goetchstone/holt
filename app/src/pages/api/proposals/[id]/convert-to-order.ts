@@ -22,8 +22,7 @@ import { effectivePrefix } from "@/lib/numberingPrefix";
 import { toQty } from "@/lib/inventory/quantity";
 import { sellerColumns } from "@/lib/sales/orderSeller";
 import { syncOrderLedger } from "@/lib/sales/orderLedger";
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
+import { round2 } from "@/lib/money";
 
 export default requirePermission(
   "sales.proposal",

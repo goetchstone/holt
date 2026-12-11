@@ -33,7 +33,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       data: {
         displayName: staff.displayName,
         defaultStore: staff.defaultStore,
-        role: staff.role as any,
+        role: staff.role,
       },
     });
     created++;

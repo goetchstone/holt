@@ -40,14 +40,11 @@ import { INVOICE_PAYMENT_LABELS, type InvoicePaymentMethod } from "@/lib/billing
 import { METHOD_DISPLAY } from "@/lib/paymentMethodDisplay";
 import { resolveTenderPayment, TenderError } from "@/lib/payments/tenders";
 import { spendStoreCreditOnInvoice, StoreCreditError } from "@/lib/customerCredit";
+import { round2 } from "@/lib/money";
 
 type Tx = Prisma.TransactionClient;
 
 const PAID_TOLERANCE = 0.005;
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
 
 export interface CreateDraftInput {
   customerId: number;

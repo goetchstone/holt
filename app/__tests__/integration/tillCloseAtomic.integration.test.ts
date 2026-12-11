@@ -98,7 +98,7 @@ async function fixtures() {
 }
 
 const cash = (tillId: number, registerId: number, amount: number) => ({
-  method: "CASH",
+  method: "CASH" as const,
   amount,
   tillId,
   registerId,

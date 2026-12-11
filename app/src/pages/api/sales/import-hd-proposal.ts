@@ -18,6 +18,7 @@ import { ApiError } from "@/lib/apiResponse";
 import { logError } from "@/lib/logger";
 import { findOrCreateVendorId } from "@/lib/vendors/vendorByName";
 import { syncOrderLedger } from "@/lib/sales/orderLedger";
+import { round2 } from "@/lib/money";
 export const config = { api: { bodyParser: { sizeLimit: "10mb" } } };
 
 function splitCustomerName(fullName: string): { firstName: string; lastName: string } {
@@ -248,7 +249,7 @@ export default requirePermission(
               cost: 0,
               orderedQuantity: item.qty,
               vatRate: lineRate,
-              vatAmount: Math.round(sellingPrice * lineRate * 100) / 100,
+              vatAmount: round2(sellingPrice * lineRate),
             },
           });
         }

@@ -227,7 +227,7 @@ export const squareProvider: PaymentProvider = {
   // document, this provider leaves the method undefined; the webhook route
   // treats a missing extractExpiration as "this provider never signals
   // expiration" and relies entirely on the age-based sweeper
-  // (paymentService.sweepStalePendingPayments) to close out abandoned Square
+  // (stalePendingSweep.sweepStalePendingPayments) to close out abandoned Square
   // PENDING rows after PENDING_SESSION_LIFETIME_MS.
 
   async refund(req: RefundRequest): Promise<RefundResult> {

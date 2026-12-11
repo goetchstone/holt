@@ -10,6 +10,7 @@
 
 import type { PrismaClient } from "@prisma/client";
 import { countedItemLineSql } from "@/lib/reports/revenueScope";
+import { round2 } from "@/lib/money";
 
 export const RETURNS_PIVOTS = ["department", "vendor"] as const;
 export type ReturnsPivot = (typeof RETURNS_PIVOTS)[number];
@@ -59,7 +60,6 @@ export interface ReturnsRawProductRow {
   returned_units: number | null;
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const rate = (returns: number, gross: number): number | null =>
   gross > 0 ? round2((returns / gross) * 100) : null;
 

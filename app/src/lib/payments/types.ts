@@ -256,7 +256,7 @@ export interface PaymentProvider {
    * (see squareProvider.ts) and simply omits this method — callers must
    * treat a missing implementation as "this provider never signals
    * expiration," not as an error, and fall back to the age-based sweeper
-   * (paymentService.sweepStalePendingPayments) to close those rows out.
+   * (stalePendingSweep.sweepStalePendingPayments) to close those rows out.
    */
   extractExpiration?(event: VerifiedWebhookEvent): Promise<PaymentExpiration | null>;
   refund?(req: RefundRequest): Promise<RefundResult>;

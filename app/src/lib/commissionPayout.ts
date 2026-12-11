@@ -22,6 +22,7 @@ import {
   type RuleBreakdownEntry,
   type RulePriorState,
 } from "@/lib/commissionRuleEngine";
+import { round2 } from "@/lib/money";
 
 /**
  * Shape of one tier slice inside `tierBreakdown` JSON on a
@@ -212,10 +213,6 @@ export interface ComputeRulePayoutInput {
    */
   ytdSalesAtStart: number;
   ytdSalesAtEnd: number;
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 export function computeRulePayoutForRange(input: ComputeRulePayoutInput): ComputedRulePayout {

@@ -5,6 +5,8 @@
 // editor and the server (lib/purchasing/stockPurchaseOrder.ts), so both read
 // one set of rules. Client-safe: no Prisma here.
 
+import { round2 } from "@/lib/money";
+
 /** A PO can be changed in these statuses, until anything is received on it. */
 export const EDITABLE_PO_STATUSES: readonly string[] = ["DRAFT", "SUBMITTED", "CONFIRMED"];
 
@@ -232,7 +234,7 @@ export function parseNewPo(body: unknown): Parsed<NewPoInput> {
 
 /** A line's cost: quantity times unit cost, to the cent. */
 export function poLineTotal(quantity: number, unitCost: number): number {
-  return Math.round(quantity * unitCost * 100) / 100;
+  return round2(quantity * unitCost);
 }
 
 // The handheld's scanned reorder (GAP-19, lib/purchasing/scannedOrder.ts).

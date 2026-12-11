@@ -7,6 +7,7 @@ import { logError } from "@/lib/logger";
 import { SALES_REVENUE_STATUSES, COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
 import { getBusinessTimeZone } from "@/lib/appSettings";
 import { businessDayKey, businessDayRange, sameDateLastYear } from "@/lib/reports/businessDay";
+import { round2 } from "@/lib/money";
 
 interface StoreSalesData {
   items: number;
@@ -99,13 +100,13 @@ export default requirePermission(
           return {
             location,
             items: ts?.items ?? 0,
-            netSales: Math.round((ts?.netSales ?? 0) * 100) / 100,
-            tax: Math.round((ts?.tax ?? 0) * 100) / 100,
-            total: Math.round((ts?.total ?? 0) * 100) / 100,
+            netSales: round2(ts?.netSales ?? 0),
+            tax: round2(ts?.tax ?? 0),
+            total: round2(ts?.total ?? 0),
             lyItems: ls?.items ?? 0,
-            lyNetSales: Math.round((ls?.netSales ?? 0) * 100) / 100,
-            lyTax: Math.round((ls?.tax ?? 0) * 100) / 100,
-            lyTotal: Math.round((ls?.total ?? 0) * 100) / 100,
+            lyNetSales: round2(ls?.netSales ?? 0),
+            lyTax: round2(ls?.tax ?? 0),
+            lyTotal: round2(ls?.total ?? 0),
           };
         });
 

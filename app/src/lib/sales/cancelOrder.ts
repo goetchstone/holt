@@ -25,13 +25,13 @@ import { handedOverStatusProblem } from "@/lib/fulfilment/undoHandover";
 import { returnOrderEditProblem } from "@/lib/returns/bookReturn";
 import {
   calculateOrderBalance,
-  computeBalance,
   computeRefundable,
   processRefund,
   refundToStoreCreditTx,
   retryProcessorRefund,
-  round2,
 } from "@/lib/paymentService";
+import { computeBalance } from "@/lib/paymentBalance";
+import { round2 } from "@/lib/money";
 import { refundCounts } from "@/lib/returns/returnMoney";
 import { signedPaymentAmount } from "@/lib/paymentBalance";
 import { type RefundDestination } from "@/lib/returns/refundReturn";

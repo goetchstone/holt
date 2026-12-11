@@ -12,6 +12,8 @@
 // string constant hashed to a 32-bit int via cyrb53, so the seed constant
 // in config.ts can stay human-readable instead of a magic number.
 
+import { round2 } from "@/lib/money";
+
 /** cyrb53 string hash -> 32-bit unsigned int. Deterministic, no dependencies. */
 export function hashSeedString(str: string): number {
   let h1 = 0xdeadbeef ^ str.length;
@@ -89,10 +91,6 @@ export function shuffle<T>(rng: Rng, items: readonly T[]): T[] {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
-}
-
-export function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 // ---------------------------------------------------------------------------

@@ -12,13 +12,13 @@ import {
   chance,
   pick,
   randInt,
-  round2,
   sampleLineItemCount,
   sampleOrderValue,
   splitAmount,
   subRng,
   weightedPick,
 } from "./rng";
+import { round2 } from "@/lib/money";
 import { businessDayKey, businessDayStart, sameDateLastYear } from "@/lib/reports/businessDay";
 import {
   MONTHLY_SEASONALITY,

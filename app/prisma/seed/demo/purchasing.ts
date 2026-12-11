@@ -18,7 +18,8 @@
 import type { PrismaClient, PurchaseOrderStatus } from "@prisma/client";
 import { expectedArrival } from "@/lib/vendorLeadTime";
 import type { Rng } from "./rng";
-import { chance, pick, randInt, round2, subRng } from "./rng";
+import { chance, pick, randInt, subRng } from "./rng";
+import { round2 } from "@/lib/money";
 import { UNKNOWN_VENDOR_ACTUAL_LEAD_DAYS, type CatalogProduct } from "./catalog";
 import type { StoreSetup } from "./locations";
 import type { SeededStaffMember } from "./staff";

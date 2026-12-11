@@ -28,6 +28,7 @@ import {
   lineTaxGroupOf,
   LINE_TAX_GROUP_SELECT,
 } from "@/lib/tax/resolveTaxRate";
+import { round2 } from "@/lib/money";
 
 /** Exported for integration tests -- same pattern as create-from-cart.ts:
  *  calls the real Prisma client with a fake req/res + session, bypassing
@@ -139,7 +140,7 @@ export async function handler(
           netPrice,
           lineTaxGroupOf(product),
         ).rate;
-        const vatAmount = Math.round(netPrice * lineRate * 100) / 100;
+        const vatAmount = round2(netPrice * lineRate);
 
         const lineItem = await tx.orderLineItem.create({
           data: {

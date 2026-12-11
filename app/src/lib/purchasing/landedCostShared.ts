@@ -10,6 +10,8 @@
 // charge is split across lines is the store's choice (Settings), by value
 // unless set otherwise, and the buyer may pick another split for one charge.
 
+import { round2 } from "@/lib/money";
+
 /** The ways a charge can be split across a PO's lines; the one home for the list. */
 export const LANDED_COST_SPLITS = {
   VALUE: {
@@ -278,7 +280,7 @@ export function parseCharge(
     ok: true,
     value: {
       description,
-      amount: Math.round(amount * 100) / 100,
+      amount: round2(amount),
       splitBy: isLandedCostSplit(b.splitBy) ? b.splitBy : defaultSplit,
     },
   };

@@ -38,6 +38,7 @@ import {
 } from "@/lib/payPeriodConfirmationService";
 import { SALES_REVENUE_STATUSES } from "@/lib/salesOrderRevenue";
 import { creditShare } from "@/lib/commissionSplit";
+import { round2 } from "@/lib/money";
 
 export interface PayPeriodStatementOrderRow {
   orderId: number;
@@ -197,7 +198,7 @@ export async function getPayPeriodSales(
         storeLocation: o.storeLocation,
         isSplit: o.splitWithId !== null,
         sharePercent: o.splitWithId === null ? null : Math.round(multiplier * 100),
-        creditedNet: Math.round(net * 100) / 100,
+        creditedNet: round2(net),
       };
     })
     // Orders whose only line items are cancelled net to 0 credited — drop them
@@ -227,8 +228,8 @@ export async function getPayPeriodSales(
     period: periodMeta,
     designer: { id: staff.id, displayName: staff.displayName },
     needsSelection: false,
-    periodTotal: Math.round(periodTotal * 100) / 100,
-    ytdTotal: Math.round(ytdTotal * 100) / 100,
+    periodTotal: round2(periodTotal),
+    ytdTotal: round2(ytdTotal),
     orders,
     confirmation: {
       confirmed,

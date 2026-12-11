@@ -22,12 +22,12 @@
 import type { Payment, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
-  computeBalance,
   processRefund,
   recordPaymentTx,
   refundToStoreCreditTx,
   RefundError,
 } from "@/lib/paymentService";
+import { computeBalance } from "@/lib/paymentBalance";
 import { bookReturn, lockReturn, type BookedReturn } from "./bookReturn";
 import { computeReturnRefundable, ReturnMoneyError, type RestockingFeeInput } from "./returnMoney";
 

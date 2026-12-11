@@ -20,6 +20,7 @@ import type {
   ParsedBJFabric,
   ParsedBJFinish,
 } from "@/lib/pricing/brownJordanParser";
+import { round2 } from "@/lib/money";
 
 export const config = {
   api: {
@@ -49,7 +50,7 @@ const GRADE_TIERS = [
 // PostgreSQL Decimal(65,30) overflows above 10^35; cap well below that.
 function safeDecimal(val: number | null): number | null {
   if (val == null || !isFinite(val)) return null;
-  return Math.round(val * 100) / 100;
+  return round2(val);
 }
 
 export default requirePermission(

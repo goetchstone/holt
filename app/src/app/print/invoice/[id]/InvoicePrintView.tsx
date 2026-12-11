@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { useBranding } from "@/components/branding/BrandingProvider";
 import { lineSaving } from "@/lib/sales/discountPolicyShared";
+import { round2 } from "@/lib/money";
 
 interface StoreAddress {
   name: string;
@@ -323,9 +324,7 @@ export function InvoicePrintView({ id }: { id: string }) {
               // Round the derived unit price to cents — netPrice is the LINE
               // total, and a 3-way split would otherwise print 83.33333.
               const unitPrice =
-                li.orderedQuantity > 0
-                  ? Math.round((li.netPrice / li.orderedQuantity) * 100) / 100
-                  : 0;
+                li.orderedQuantity > 0 ? round2(li.netPrice / li.orderedQuantity) : 0;
               return (
                 <tr key={i}>
                   {pictures && (

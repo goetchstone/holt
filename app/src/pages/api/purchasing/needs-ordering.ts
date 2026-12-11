@@ -4,6 +4,7 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { logError } from "@/lib/logger";
+import { round2 } from "@/lib/money";
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") {
@@ -62,7 +63,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
           ? `${order.customer.firstName ?? ""} ${order.customer.lastName ?? ""}`.trim()
           : null,
         itemCount: unorderedLines.length,
-        total: Math.round(total * 100) / 100,
+        total: round2(total),
       };
     });
 

@@ -16,10 +16,7 @@ import { resolveCheckoutEmail } from "@/lib/stripe";
 import { getAppSettings } from "@/lib/appSettings";
 import { startHostedCheckout } from "@/lib/paymentService";
 import { InvoiceValidationError, invoiceActionError } from "@/lib/billing/invoiceAuthoring";
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
+import { round2 } from "@/lib/money";
 
 export interface InvoicePaymentLink {
   url: string;

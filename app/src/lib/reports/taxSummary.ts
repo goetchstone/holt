@@ -7,6 +7,7 @@
 // included so refunded tax nets out.
 
 import { SalesOrderStatus, type PrismaClient } from "@prisma/client";
+import { round2 } from "@/lib/money";
 
 export interface TaxSummaryResponse {
   dateRange: { start: string; end: string };
@@ -139,7 +140,7 @@ export async function getTaxSummary(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([month, v]) => ({
       month,
-      taxCollected: Math.round(v.taxCollected * 100) / 100,
+      taxCollected: round2(v.taxCollected),
       invoiceCount: v.invoiceCount,
     }));
 
@@ -147,7 +148,7 @@ export async function getTaxSummary(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([store, v]) => ({
       store,
-      taxCollected: Math.round(v.taxCollected * 100) / 100,
+      taxCollected: round2(v.taxCollected),
       invoiceCount: v.invoiceCount,
     }));
 
@@ -156,14 +157,14 @@ export async function getTaxSummary(
     .map(([jurisdiction, v]) => ({
       jurisdiction,
       taxRate: v.taxRate,
-      taxCollected: Math.round(v.taxCollected * 100) / 100,
+      taxCollected: round2(v.taxCollected),
       invoiceCount: v.invoiceCount,
     }));
 
   return {
     dateRange: { start: startStr, end: endStr },
     totals: {
-      taxCollected: Math.round(totalTax * 100) / 100,
+      taxCollected: round2(totalTax),
       invoiceCount: invoices.length,
       orderCount: orderIds.size,
     },

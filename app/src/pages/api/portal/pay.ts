@@ -16,6 +16,7 @@ import { rateLimit } from "@/lib/rateLimit";
 import { logError } from "@/lib/logger";
 import { COUNTED_LINE_FILTER } from "@/lib/salesOrderRevenue";
 import { paidNotYetRecordedMessage } from "@/lib/openCheckoutPrompt";
+import { round2 } from "@/lib/money";
 
 // 5 requests per minute per IP -- payment creation should be rare
 const limiter = rateLimit({ windowMs: 60_000, maxRequests: 5 }, "portal-pay");
@@ -71,7 +72,7 @@ export default limiter(async function handler(req: NextApiRequest, res: NextApiR
 
     // Use requested amount if provided, otherwise full balance
     const paymentAmount = amount
-      ? Math.min(Math.round(amount * 100) / 100, balance.balanceDue)
+      ? Math.min(round2(amount), balance.balanceDue)
       : balance.balanceDue;
 
     if (paymentAmount <= 0) {

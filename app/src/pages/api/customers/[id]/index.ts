@@ -12,7 +12,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission, type CallerAccess } from "@/lib/auth/requireAuth";
 import { canViewWealth, VIEW_WEALTH } from "@/lib/auth/wealthVisibility";
 import { logError } from "@/lib/logger";
-import { computeBalance } from "@/lib/paymentService";
+import { computeBalance } from "@/lib/paymentBalance";
 import {
   CustomerInputError,
   isDuplicateEmail,

@@ -15,7 +15,7 @@
 //   Add `where: { OR: [{ status: null }, { status: { notIn: [...] } }] }`
 //   to the nested `payments` select, with the excluded-statuses list
 //   coming from `@/lib/paymentBalance` — the same shared rule
-//   `computeBalance()` (paymentService.ts) uses, so the two can't drift
+//   `computeBalance()` (paymentBalance.ts) uses, so the two can't drift
 //   apart the way this bug and the pending-balance bug below both did
 //   before that file existed. NULL-safe per CLAUDE.md rule 51 (legacy
 //   POS-imported Payment rows have status=NULL and are real payments).

@@ -31,9 +31,9 @@ import {
   findActivePendingPayment,
   voidPendingPayment,
   expirePendingPayment,
-  sweepStalePendingPayments,
   VoidError,
 } from "@/lib/paymentService";
+import { sweepStalePendingPayments } from "@/lib/payments/stalePendingSweep";
 
 async function seedOrder(orderno: string): Promise<{ id: number }> {
   return prisma.salesOrder.create({

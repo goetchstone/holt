@@ -43,9 +43,9 @@ Valid transitions enforced by `isValidConsignmentTransition()` in `lib/consignme
 | Trigger                                                  | What happens                                                                 | Code location                                  |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------- |
 | Sales import detects the consignor rug on ORDER                 | ConsignmentItem marked SOLD                                                  | `runSalesImport` in `lib/adapters/legacyPos/runners.ts`, after the batch transaction     |
-| Sales import detects RETURNED order (accounting returns) | ConsignmentItem reverted to ON_FLOOR                                         | `paymentService.ts` `syncConsignmentReturns()` |
+| Sales import detects RETURNED order (accounting returns) | ConsignmentItem reverted to ON_FLOOR                                         | `consignmentSales.ts` `syncConsignmentReturns()` |
 | PO import sees the consignor PO become RECEIVED_FULL            | Payment batch created, SOLD items → PAID, ON_FLOOR items → PAID + creditOwed | `runPurchaseOrdersImport` in `lib/adapters/legacyPos/runners.ts`, consignment sync block      |
-| Return of PAID item                                      | ON_FLOOR + `creditOwed=true`                                                 | `paymentService.ts` `syncConsignmentReturns()` |
+| Return of PAID item                                      | ON_FLOOR + `creditOwed=true`                                                 | `consignmentSales.ts` `syncConsignmentReturns()` |
 | Same-batch sell+return (wash)                            | Revert to ON_FLOOR instead of marking SOLD                                   | `runSalesImport` in `lib/adapters/legacyPos/runners.ts`, wash reconciliation         |
 | Re-sale of PAID+creditOwed item                          | Clear `creditOwed` on SOLD transition                                        | `runSalesImport` in `lib/adapters/legacyPos/runners.ts`, consignment sync            |
 
@@ -187,7 +187,7 @@ When a PAID item with `creditOwed=true` re-sells (appears on a new sale order), 
 ## Key Files
 
 - `lib/consignment.ts` -- matching functions, pricing, state machine
-- `lib/paymentService.ts` -- `syncConsignmentSales()`, `syncConsignmentReturns()`
+- `lib/consignmentSales.ts` -- `syncConsignmentSales()` (a sale going ahead: `onPaymentReceived` and `onSaleWentAhead` in `lib/paymentService.ts` call it), `syncConsignmentReturns()` (a returned sale, from the sales import). Real-DB tests: `__tests__/integration/consignmentSales.integration.test.ts`. Each matches a line by the vendor's prefix rules (`lib/vendorNumbering.ts`): the tag barcode first, then the vendor's own number. One lookup per line is deliberate: an order has a handful of lines and each lookup is a unique-index hit, so batching would add code and save nothing a person notices.
 - `lib/adapters/legacyPos/runners.ts` -- sales import SOLD sync (`runSalesImport`), PO import PAID sync (`runPurchaseOrdersImport`)
 - `pages/api/consignment/` -- 33 API endpoints (27 + 4 PO management + credits owed)
 - `pages/inventory/consignment/` -- 12 UI pages (10 + PO management + credits owed)

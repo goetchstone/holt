@@ -27,6 +27,7 @@ import { upsertCollectionIds } from "@/lib/pricing/upsertCollectionIds";
 import type { SurchargeType } from "@prisma/client";
 
 import { requirePermission } from "@/lib/auth/requireAuth";
+import { round2 } from "@/lib/money";
 export const config = {
   api: {
     bodyParser: {
@@ -83,7 +84,7 @@ function getMultiplier(programType: string): number {
 
 function safeDecimal(val: number | null | undefined): number | null {
   if (val == null || !isFinite(val)) return null;
-  return Math.round(val * 100) / 100;
+  return round2(val);
 }
 
 // ─── Static option seeds ─────────────────────────────────────────
