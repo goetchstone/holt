@@ -127,9 +127,9 @@ export async function applyRegisterVarianceBlock(
       blockedAt: new Date(),
       blockReason:
         `Till #${params.tillId} closed with a $${Math.abs(params.variance).toFixed(2)} ${direction}, ` +
-        `exceeding the $${TILL_VARIANCE_ESCALATION_THRESHOLD.toFixed(2)} escalation threshold. ` +
-        `New till opens are blocked on this register until a manager clears it ` +
-        `(POST /api/registers/[id]/unblock).`,
+        `over the $${TILL_VARIANCE_ESCALATION_THRESHOLD.toFixed(2)} limit. ` +
+        `No till can be opened on this register until someone who may Adjust till counts ` +
+        `clears the block on the Till screen.`,
     },
   });
 }

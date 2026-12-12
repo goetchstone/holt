@@ -23,7 +23,7 @@ const ITEMS: CardGridItem[] = [
   },
   {
     title: "Awaiting Delivery",
-    description: "Orders not yet delivered (no invoice). Shows linked PO status and age.",
+    description: "Orders not yet delivered or collected, with their purchase orders and age.",
     href: "/app/warehouse/awaiting-delivery",
   },
   {
@@ -50,6 +50,16 @@ const ITEMS: CardGridItem[] = [
     title: "Delivery Dispatch",
     description: "Plan routes, assign stops to trucks, and manage deliveries.",
     href: "/app/dispatch",
+  },
+  {
+    title: "Driver's Screen",
+    description: "Your delivery run today: each stop, directions, and proof of delivery.",
+    href: "/app/dispatch/driver",
+  },
+  {
+    title: "Pickup Schedule",
+    description: "Returns to collect from customers, by date, to put on a delivery run.",
+    href: "/app/warehouse/pickups",
   },
   {
     title: "Returns Queue",

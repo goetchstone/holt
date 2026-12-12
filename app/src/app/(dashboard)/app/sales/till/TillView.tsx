@@ -30,6 +30,9 @@ interface Register {
   name: string;
   isActive: boolean;
   storeLocation: { name: string; code: string };
+  /** Set when a till closed over the variance limit: no till opens until it is cleared. */
+  blockedAt: string | null;
+  blockReason: string | null;
 }
 
 interface TillSummaryCount {
@@ -237,9 +240,67 @@ function HistoryTable({ history, fmt }: Readonly<{ history: HistoryTill[]; fmt: 
   );
 }
 
+// ── Register block ─────────────────────────────────────────────────────────────
+
+function RegisterBlockNotice({
+  register,
+  canClear,
+  onCleared,
+}: Readonly<{ register: Register; canClear: boolean; onCleared: () => void }>) {
+  const [note, setNote] = useState("");
+  const [clearing, setClearing] = useState(false);
+
+  const clear = async () => {
+    setClearing(true);
+    try {
+      await axios.post(`/api/registers/${register.id}/unblock`, { resolutionNote: note });
+      toast.success(`Block cleared on ${register.name}`);
+      setNote("");
+      onCleared();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, "Failed to clear the block"));
+    } finally {
+      setClearing(false);
+    }
+  };
+
+  return (
+    <div className="rounded border border-red-200 bg-red-50 p-4 space-y-3 max-w-xl">
+      <p className="text-sm font-semibold text-red-700">This register is blocked</p>
+      {register.blockReason && (
+        <p className="text-sm text-brand-black whitespace-pre-line">{register.blockReason}</p>
+      )}
+      {canClear ? (
+        <>
+          <div>
+            <label htmlFor="till-unblock-note" className="block text-sm text-brand-gray mb-1">
+              What was done about it
+            </label>
+            <textarea
+              id="till-unblock-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              className="w-full border border-brand-gray/30 rounded px-3 py-2 text-sm bg-white"
+              rows={2}
+              placeholder="Recounted, found the drop slip, reported a loss..."
+            />
+          </div>
+          <Button size="sm" onClick={clear} disabled={clearing || !note.trim()}>
+            {clearing ? "Clearing..." : "Clear Block"}
+          </Button>
+        </>
+      ) : (
+        <p className="text-sm text-brand-gray">
+          Ask someone who may Adjust till counts to clear it on this screen.
+        </p>
+      )}
+    </div>
+  );
+}
+
 // ── Page ─────────────────────────────────────────────────────────────────────
 
-export function TillView() {
+export function TillView({ canClearBlock }: Readonly<{ canClearBlock: boolean }>) {
   const { activeStore, allStores, setActiveStore, loading: storeLoading } = useActiveStore();
   const fmt = useMoneyFormatter();
 
@@ -247,7 +308,6 @@ export function TillView() {
   const [registers, setRegisters] = useState<Register[]>([]);
   const [selectedRegisterId, setSelectedRegisterId] = useState("");
   const [openingCounts, setOpeningCounts] = useState<Record<string, number>>({});
-  const [tillDate, setTillDate] = useState(new Date().toISOString().slice(0, 10));
   const [openTills, setOpenTills] = useState<OpenTill[]>([]);
   const [summaries, setSummaries] = useState<Record<number, TillSummary>>({});
   const [closingTillId, setClosingTillId] = useState<number | null>(null);
@@ -357,7 +417,6 @@ export function TillView() {
       const res = await axios.post(`/api/registers/${selectedRegisterId}/tills/open`, {
         openingCash: cashAmount,
         counts: countEntries,
-        tillDate,
       });
       const newTill: OpenTill = res.data;
 
@@ -415,7 +474,11 @@ export function TillView() {
         return next;
       });
       setClosingTillId(null);
-      if (activeStore) fetchHistory(activeStore.id);
+      if (activeStore) {
+        fetchHistory(activeStore.id);
+        // A close over the limit blocks the register: show it.
+        fetchRegisters(activeStore.id);
+      }
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, "Failed to close till"));
     } finally {
@@ -428,6 +491,8 @@ export function TillView() {
   };
 
   const closingTill = closingTillId ? openTills.find((t) => t.id === closingTillId) : null;
+  const selectedRegister = registers.find((r) => String(r.id) === selectedRegisterId);
+  const selectedBlocked = Boolean(selectedRegister?.blockedAt);
 
   return (
     <div className="py-2 space-y-6 font-serif">
@@ -550,39 +615,32 @@ export function TillView() {
             </p>
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md">
-                <div>
-                  <label htmlFor="till-register" className="block text-sm text-brand-gray mb-1">
-                    Register
-                  </label>
-                  <select
-                    id="till-register"
-                    value={selectedRegisterId}
-                    onChange={(e) => setSelectedRegisterId(e.target.value)}
-                    className="w-full border border-brand-gray/30 rounded px-3 py-2 text-sm"
-                  >
-                    <option value="">Select a register...</option>
-                    {registers.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="till-date" className="block text-sm text-brand-gray mb-1">
-                    Date
-                  </label>
-                  <input
-                    id="till-date"
-                    type="date"
-                    value={tillDate}
-                    onChange={(e) => setTillDate(e.target.value)}
-                    className="w-full border border-brand-gray/30 rounded px-3 py-2 text-sm"
-                  />
-                </div>
+              <div className="max-w-xs">
+                <label htmlFor="till-register" className="block text-sm text-brand-gray mb-1">
+                  Register
+                </label>
+                <select
+                  id="till-register"
+                  value={selectedRegisterId}
+                  onChange={(e) => setSelectedRegisterId(e.target.value)}
+                  className="w-full border border-brand-gray/30 rounded px-3 py-2 text-sm"
+                >
+                  <option value="">Select a register...</option>
+                  {registers.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.blockedAt ? `${r.name} (blocked)` : r.name}
+                    </option>
+                  ))}
+                </select>
               </div>
+
+              {selectedRegister && selectedBlocked && (
+                <RegisterBlockNotice
+                  register={selectedRegister}
+                  canClear={canClearBlock}
+                  onCleared={() => activeStore && fetchRegisters(activeStore.id)}
+                />
+              )}
 
               <div>
                 <p className="text-sm text-brand-gray mb-2">
@@ -595,7 +653,10 @@ export function TillView() {
                 />
               </div>
 
-              <Button onClick={handleOpenTill} disabled={saving || !selectedRegisterId}>
+              <Button
+                onClick={handleOpenTill}
+                disabled={saving || !selectedRegisterId || selectedBlocked}
+              >
                 {saving ? "Opening..." : "Open Till"}
               </Button>
             </>

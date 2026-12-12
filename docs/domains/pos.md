@@ -171,6 +171,21 @@ Left open: a card reader payment is `PENDING` against the till while the reader 
 - **Variance > $20** → manager required. `reconcile.ts` already requires Adjust till counts (`pos.till.adjust`: the Owner, Administrators, General Managers and Managers by default) for **every** reconcile regardless of variance size — a superset of this rule, left as-is rather than narrowed.
 - **Variance > $100** → escalation: `close.ts` sets `Register.blockedAt` + `Register.blockReason` (the reason text names the till and the amount; `blockedAt` is the timestamp) in the same transaction that closes the till. `POST /api/registers/[id]/tills/open` refuses new opens (`409`) on a blocked register. **Clearing the block**: `POST /api/registers/[id]/unblock`, gated on the `pos.till.adjust` permission (MANAGER/ADMIN among the built-in roles), requires a `resolutionNote`; it nulls `blockedAt` (which is what actually unblocks opens) but appends the resolution to `blockReason` rather than erasing it, so the escalation's history survives the clear. `reconcile.ts` also re-applies the block defensively for any till that reaches `CLOSED` without having gone through `close.ts`'s check.
 
+**The block on the Till screen (2026-12-12).** Until then a block could be cleared only through the API, and the open refusal named the route. Now:
+
+- **Open Till** marks a blocked register "(blocked)" in its list.
+- Choosing a blocked register shows "This register is blocked" and the block's reason, and **Open Till** is disabled.
+- A holder of Adjust till counts sees **What was done about it** and **Clear Block**, which posts it as `resolutionNote` to `registers/[id]/unblock.ts`. The page asks for that key beside its own (`requirePage` `also`, `canClearBlock`). Anyone else reads "Ask someone who may Adjust till counts to clear it on this screen."
+- After a close, the screen reads the registers again, so a block the close set shows at once.
+- The open route's 409 says what to do in the app ("...must clear the block on the Till screen..."), and so does the reason a close writes to `blockReason`. Neither names a route.
+- Clearing with no note answers 400 "Say what was done about the cash difference before clearing the block."
+
+Held by `tillVarianceEnforcement.integration.test.ts`.
+
+**Left open: the thresholds are constants.** $5, $20 and $100 are `TILL_VARIANCE_*` in `lib/tillVariance.ts`. The owner's rule is that a store sets its own policy, with the strictest default shipped. Making them settings needs new `AppSettings` columns, so a schema migration, and a Settings area like "Quote holds". The readers to move onto the setting: `classifyTillVariance`, `varianceNoteRequiredMessage` and `applyRegisterVarianceBlock` (`lib/tillVariance.ts`), called from `tills/[id]/close.ts` and `tills/[id]/reconcile.ts`. The $20 "manager" tier decides nothing today: every reconcile already needs Adjust till counts.
+
+**The Open Till form's Date field is gone (2026-12-12).** The form sent a `tillDate` that the open route never read, so a till was always dated when it was opened (`Till.openedAt`). Nothing else used it, and a till opened for another day is not something Holt does.
+
 `Register.blockedAt` / `Register.blockReason` — migration `20260801114847_till_variance_escalation`, additive/nullable, no backfill.
 
 ## Cash movements (planned, not yet shipped)
@@ -490,4 +505,4 @@ No auto-print on order confirmation yet (master plan G3 / Phase 1).
 
 ---
 
-Last verified: 2026-08-01; "A product's line price" during a scheduled sale 2026-11-14 against source.
+Last verified: 2026-08-01; "A product's line price" during a scheduled sale 2026-11-14 against source; the register block on the Till screen and the Open Till form 2026-12-12.

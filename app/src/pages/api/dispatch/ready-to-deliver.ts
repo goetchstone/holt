@@ -3,7 +3,8 @@
 // Returns ORDER-status orders where all POs have been received (items are
 // physically in the warehouse), grouped by delivery zone. Uses PO-based
 // in-stock logic: an order is "ready" when it has no POs or every PO is
-// RECEIVED_FULL / SHORT_CLOSED.
+// RECEIVED_FULL / SHORT_CLOSED. Days waiting count from when it became ready
+// (lib/delivery/readySince.ts).
 //
 // the POS does not export deliveryMethod or dispatchStatus. Until conveyance
 // data is available, all orders are treated as deliveries.
@@ -13,6 +14,8 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { logError } from "@/lib/logger";
 import { COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
+import { ON_A_RUN_DELIVERY_WHERE, UNASSIGNED_DELIVERY_WHERE } from "@/lib/deliveryService";
+import { daysWaiting, readySince } from "@/lib/delivery/readySince";
 
 interface ReadyOrder {
   id: number;
@@ -25,7 +28,9 @@ interface ReadyOrder {
   lineItemCount: number;
   isScheduled: boolean;
   scheduledDate: string | null;
-  daysSinceReceived: number;
+  /** When its last goods came in, or its order date with no PO; null when not on record. */
+  readySince: string | null;
+  daysWaiting: number | null;
   storeName: string | null;
 }
 
@@ -47,7 +52,7 @@ export default requirePermission(
 
     try {
       const orders = await prisma.salesOrder.findMany({
-        where: { status: "ORDER" },
+        where: { status: "ORDER", serviceAppointments: { none: ON_A_RUN_DELIVERY_WHERE } },
         select: {
           id: true,
           orderno: true,
@@ -69,17 +74,21 @@ export default requirePermission(
             select: { id: true },
           },
           purchaseOrders: {
-            select: { id: true, status: true },
-          },
-          serviceAppointments: {
-            where: { type: "DELIVERY" },
             select: {
               id: true,
-              scheduledDate: true,
               status: true,
-              deliveryStop: { select: { id: true } },
+              receivingRecords: {
+                where: { quantityReceived: { gt: 0 } },
+                select: { receivedDate: true },
+                orderBy: { receivedDate: "desc" },
+                take: 1,
+              },
             },
-            orderBy: { scheduledDate: "desc" as const },
+          },
+          serviceAppointments: {
+            where: UNASSIGNED_DELIVERY_WHERE,
+            select: { id: true, scheduledDate: true },
+            orderBy: { scheduledDate: { sort: "desc", nulls: "last" } },
             take: 1,
           },
         },
@@ -87,11 +96,7 @@ export default requirePermission(
       });
 
       // Post-filter: keep only orders where all POs are received (in-stock)
-      // and exclude orders already assigned to a delivery run
       const readyOrders = orders.filter((o) => {
-        const isOnRun = o.serviceAppointments.some((sa) => sa.deliveryStop !== null);
-        if (isOnRun) return false;
-
         const hasPOs = o.purchaseOrders.length > 0;
         return hasPOs
           ? o.purchaseOrders.every(
@@ -152,10 +157,9 @@ export default requirePermission(
         const customerLast = order.customer?.lastName || "";
         const customerName = `${customerFirst} ${customerLast}`.trim() || "Unknown";
 
-        const orderDateMs = order.orderDate ? new Date(order.orderDate).getTime() : now.getTime();
-        const daysSinceReceived = Math.max(
-          0,
-          Math.floor((now.getTime() - orderDateMs) / (1000 * 60 * 60 * 24)),
+        const ready = readySince(
+          order.orderDate,
+          order.purchaseOrders.map((po) => po.receivingRecords[0]?.receivedDate ?? null),
         );
 
         const readyOrder: ReadyOrder = {
@@ -171,7 +175,8 @@ export default requirePermission(
           scheduledDate: deliveryAppt?.scheduledDate
             ? deliveryAppt.scheduledDate.toISOString().split("T")[0]
             : null,
-          daysSinceReceived,
+          readySince: ready?.toISOString() ?? null,
+          daysWaiting: daysWaiting(ready, now),
           storeName: order.store?.name || null,
         };
 
@@ -191,7 +196,8 @@ export default requirePermission(
         .map(([zoneName, data]) => ({
           zoneName,
           zoneId: data.zoneId,
-          orders: data.orders,
+          // Longest waiting first; a day not on record last.
+          orders: data.orders.sort((a, b) => (b.daysWaiting ?? -1) - (a.daysWaiting ?? -1)),
         }));
 
       return res.status(200).json({

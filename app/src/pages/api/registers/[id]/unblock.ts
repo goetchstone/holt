@@ -49,7 +49,7 @@ export async function handleUnblock(
   if (!trimmedNote) {
     res
       .status(400)
-      .json({ error: "resolutionNote is required to clear a register's variance block" });
+      .json({ error: "Say what was done about the cash difference before clearing the block." });
     return;
   }
 

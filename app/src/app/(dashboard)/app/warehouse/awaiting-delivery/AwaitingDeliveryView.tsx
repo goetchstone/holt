@@ -160,8 +160,8 @@ export function AwaitingDeliveryView() {
       {!loading && (
         <>
           <p className="text-sm text-brand-gray">
-            Orders with status ORDER and no invoice. These have not been delivered or fulfilled. Old
-            orders may need to be researched and closed out.
+            Orders sold and not yet delivered or collected. Old orders may need to be looked into
+            and closed out.
           </p>
 
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
