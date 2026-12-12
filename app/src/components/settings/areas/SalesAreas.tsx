@@ -12,6 +12,7 @@ import { useFetchOptions } from "@/hooks/useFetchOptions";
 import { getErrorMessage } from "@/lib/toastError";
 import type { PricingConfig } from "@/lib/appSettings";
 import { QUOTE_HOLD_MAX_DAYS_LIMIT } from "@/lib/sales/quoteHoldsShared";
+import { TILL_VARIANCE_LIMIT_MAX } from "@/lib/tillVariance";
 import {
   SPLIT_PERCENT_MAX,
   SPLIT_PERCENT_MIN,
@@ -176,6 +177,41 @@ export function QuoteHoldsForm({ values, set }: Readonly<AreaFormProps>) {
           className={INPUT_CLASS}
         />
       </Field>
+    </SettingsCard>
+  );
+}
+
+// How far a till may be out (AppSettings.tillVariance*, lib/tillVariance.ts).
+export function TillCountsForm({ values, set }: Readonly<AreaFormProps>) {
+  const amount = (text: string): number => Number(text) || 0;
+  return (
+    <SettingsCard description="When a till is closed, its counted cash is compared with what it should hold. A difference either way over the first amount needs a note to close. Over the second, the register is blocked: no till opens on it until someone who may Adjust till counts clears it on the Till screen.">
+      <FieldRow columns={2}>
+        <Field id="till-note-over" label="A note is needed over ($)">
+          <input
+            id="till-note-over"
+            type="number"
+            min={0}
+            max={TILL_VARIANCE_LIMIT_MAX}
+            step={0.01}
+            value={Number(values.tillVarianceNoteOver ?? 0)}
+            onChange={(e) => set("tillVarianceNoteOver", amount(e.target.value))}
+            className={INPUT_CLASS}
+          />
+        </Field>
+        <Field id="till-block-over" label="The register is blocked over ($)">
+          <input
+            id="till-block-over"
+            type="number"
+            min={0}
+            max={TILL_VARIANCE_LIMIT_MAX}
+            step={0.01}
+            value={Number(values.tillVarianceBlockOver ?? 0)}
+            onChange={(e) => set("tillVarianceBlockOver", amount(e.target.value))}
+            className={INPUT_CLASS}
+          />
+        </Field>
+      </FieldRow>
     </SettingsCard>
   );
 }

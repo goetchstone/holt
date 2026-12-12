@@ -38,6 +38,7 @@ import { parseClientProfileChoices } from "@/lib/clientProfile";
 import { cipherKeyProblem, normalizeCipherKey } from "@/lib/labels/costCode";
 import { IDLE_LOGOFF_RULE, isIdleLogoffMinutes } from "@/lib/auth/idleLogoff";
 import { QUOTE_HOLD_RULE, isQuoteHoldMaxDays } from "@/lib/sales/quoteHoldsShared";
+import { tillVarianceLimitsProblem } from "@/lib/tillVariance";
 import { splitPercentProblem } from "@/lib/commissionSplit";
 import { parseEdiIdentity } from "@/lib/edi/ediShared";
 import { DEFAULT_PORTAL_TOKEN_TTL_HOURS } from "@/lib/portalLinkLifetime";
@@ -565,6 +566,19 @@ function parseQuoteHoldMaxDays(body: Body, data: SettingsData): ParseError {
   return null;
 }
 
+// A till's cash-difference limits (lib/tillVariance.ts). Saved as a pair, so
+// the block can't be set at or under the note.
+function parseTillVarianceLimits(body: Body, data: SettingsData): ParseError {
+  const noteOver = body.tillVarianceNoteOver;
+  const blockOver = body.tillVarianceBlockOver;
+  if (noteOver === undefined && blockOver === undefined) return null;
+  const problem = tillVarianceLimitsProblem({ noteOver, blockOver });
+  if (problem) return { error: problem };
+  data.tillVarianceNoteOver = noteOver as number;
+  data.tillVarianceBlockOver = blockOver as number;
+  return null;
+}
+
 // How a landed charge on a PO is spread unless the buyer picks another
 // (GAP-02): one of LANDED_COST_SPLITS (lib/purchasing/landedCostShared.ts).
 function parseLandedCostSplit(body: Body, data: SettingsData): ParseError {
@@ -704,6 +718,7 @@ const SETTINGS_PARSERS = [
   parseEmailLook,
   parseLowStockAlert,
   parseQuoteHoldMaxDays,
+  parseTillVarianceLimits,
   parseLandedCostSplit,
   parseIdleLogoff,
   parseEdiIdentitySetting,

@@ -1,98 +1,82 @@
 // /app/src/lib/tillVariance.ts
 //
-// Till variance discipline. This module is the single source of truth
-// for the three thresholds and the pure classification logic
-// (CLAUDE.md rule 14: branching logic lives in a pure helper, not the
-// route handler; rule 37: thresholds are named constants in exactly
-// one file).
-//
-// Variance = actualCash - expectedCash, computed in
-// pages/api/tills/[id]/close.ts (NOT reconcile.ts -- reconcile.ts only
-// transitions CLOSED -> RECONCILED and never recomputes variance; see
-// that file's comments).
-//
-// Thresholds apply to the ABSOLUTE VALUE of the variance. A $150
-// overage is as much a control failure as a $150 shortage -- an
-// overage still means the till doesn't reconcile to recorded sales,
-// which can hide a mis-rung sale, an untracked cash movement (see the
-// "Cash movements" gap in pos.md), or till-to-till cash contamination.
-// No documented reason was found to treat the signs asymmetrically.
-//
-// Consumers (both close.ts and reconcile.ts need this -- CLAUDE.md
-// rule 42, a guard present on one mutation path and missing on
-// another is no guard at all):
-//   - pages/api/tills/[id]/close.ts       -- computes variance, blocks
-//     the close if a mandatory note is missing, escalates + blocks the
-//     register in the same transaction that sets status=CLOSED.
-//   - pages/api/tills/[id]/reconcile.ts   -- defense-in-depth re-check
-//     (every reconcile already requires the pos.till.adjust permission
-//     via requirePermission; this only re-validates the note and
-//     re-applies the register block if it somehow isn't set yet).
-//   - pages/api/registers/[id]/tills/open.ts -- reads Register.blockedAt
-//     (set by applyRegisterVarianceBlock) to refuse new opens.
+// What a till's cash difference (actual less expected) calls for, against the
+// store's own limits (AppSettings, Settings › Till counts). Close and reconcile
+// both judge with these (rule 42); open reads the register block they set. A
+// difference counts either way: an overage still means the till doesn't match
+// what was rung.
 
 import type { Prisma } from "@prisma/client";
 
-/** Variance strictly greater than this (in dollars, absolute value) requires a note. */
-export const TILL_VARIANCE_NOTE_THRESHOLD = 5;
+export interface TillVarianceLimits {
+  /** A difference over this, either way, needs a note. */
+  noteOver: number;
+  /** Over this, the register is blocked until someone clears it. */
+  blockOver: number;
+}
 
-/** Variance strictly greater than this (in dollars, absolute value) requires a manager. */
-export const TILL_VARIANCE_MANAGER_THRESHOLD = 20;
+/** The strict end a store starts at. */
+export const DEFAULT_TILL_VARIANCE_LIMITS: TillVarianceLimits = { noteOver: 5, blockOver: 100 };
 
-/** Variance strictly greater than this (in dollars, absolute value) escalates and blocks the register. */
-export const TILL_VARIANCE_ESCALATION_THRESHOLD = 100;
+/** The limits as the store's settings hold them. */
+export function tillLimitsFrom(settings: {
+  tillVarianceNoteOver: number;
+  tillVarianceBlockOver: number;
+}): TillVarianceLimits {
+  return { noteOver: settings.tillVarianceNoteOver, blockOver: settings.tillVarianceBlockOver };
+}
 
-export type TillVarianceLevel = "NONE" | "NOTE" | "MANAGER" | "ESCALATION";
+/** The most either limit may be: a block past this would never fire. */
+export const TILL_VARIANCE_LIMIT_MAX = 100_000;
+
+/** Why these limits can't be saved, or null. */
+export function tillVarianceLimitsProblem(limits: {
+  noteOver: unknown;
+  blockOver: unknown;
+}): string | null {
+  const { noteOver, blockOver } = limits;
+  const isAmount = (n: unknown): n is number =>
+    typeof n === "number" &&
+    Number.isFinite(n) &&
+    n >= 0 &&
+    n <= TILL_VARIANCE_LIMIT_MAX &&
+    Math.abs(Math.round(n * 100) - n * 100) < 1e-6;
+  if (!isAmount(noteOver) || !isAmount(blockOver)) {
+    return `Till limits are amounts from 0 to ${TILL_VARIANCE_LIMIT_MAX.toLocaleString("en-US")}, to the cent.`;
+  }
+  if (blockOver <= noteOver) {
+    return "The register is blocked over a bigger difference than the one that needs a note.";
+  }
+  return null;
+}
 
 export interface TillVarianceClassification {
-  /** Highest control tier triggered by this variance. */
-  level: TillVarianceLevel;
-  /** abs(variance) > $5 */
   requiresNote: boolean;
-  /** abs(variance) > $20 */
-  requiresManager: boolean;
-  /** abs(variance) > $100 -- register must be blocked for new opens until cleared. */
+  /** The register must refuse new tills until the block is cleared. */
   blocksRegister: boolean;
 }
 
-/**
- * Classify a till's cash variance (actualCash - expectedCash, in
- * dollars) against the three thresholds above. Pure, no I/O --
- * every threshold check is "strictly greater than" so a variance of
- * exactly $5.00 / $20.00 / $100.00 does NOT yet trigger the next tier.
- */
-export function classifyTillVariance(variance: number): TillVarianceClassification {
+/** Each limit is "more than": a difference of exactly the limit doesn't reach it. */
+export function classifyTillVariance(
+  variance: number,
+  limits: TillVarianceLimits,
+): TillVarianceClassification {
   const magnitude = Math.abs(variance);
-
-  if (magnitude > TILL_VARIANCE_ESCALATION_THRESHOLD) {
-    return { level: "ESCALATION", requiresNote: true, requiresManager: true, blocksRegister: true };
-  }
-  if (magnitude > TILL_VARIANCE_MANAGER_THRESHOLD) {
-    return { level: "MANAGER", requiresNote: true, requiresManager: true, blocksRegister: false };
-  }
-  if (magnitude > TILL_VARIANCE_NOTE_THRESHOLD) {
-    return { level: "NOTE", requiresNote: true, requiresManager: false, blocksRegister: false };
-  }
-  return { level: "NONE", requiresNote: false, requiresManager: false, blocksRegister: false };
+  return {
+    requiresNote: magnitude > limits.noteOver,
+    blocksRegister: magnitude > limits.blockOver,
+  };
 }
 
-/**
- * A note "counts" if it's a non-empty string once trimmed. Shared so
- * close.ts and reconcile.ts agree on what "supplied" means (rule 42).
- */
+/** A note counts once trimmed, the same for close and reconcile. */
 export function hasVarianceNote(note: string | null | undefined): boolean {
   return typeof note === "string" && note.trim().length > 0;
 }
 
-/**
- * Format the standard mandatory-note rejection message. One place so
- * the wording can't drift between close.ts and reconcile.ts.
- */
-export function varianceNoteRequiredMessage(variance: number): string {
+export function varianceNoteRequiredMessage(variance: number, limits: TillVarianceLimits): string {
   return (
-    `Variance of $${Math.abs(variance).toFixed(2)} exceeds the ` +
-    `$${TILL_VARIANCE_NOTE_THRESHOLD.toFixed(2)} mandatory-note threshold -- ` +
-    `a note explaining the variance is required.`
+    `The cash is $${Math.abs(variance).toFixed(2)} out, more than the ` +
+    `$${limits.noteOver.toFixed(2)} your store allows without a note. Say why in the notes.`
   );
 }
 
@@ -100,14 +84,8 @@ export function varianceNoteRequiredMessage(variance: number): string {
 type RegisterBlockClient = Pick<Prisma.TransactionClient, "register">;
 
 /**
- * Apply (or re-affirm) the register-level block for an escalation-tier
- * variance. Idempotent -- safe to call every time a CLOSED/RECONCILED
- * till is found to have an escalation-level variance, even if the
- * register is already blocked. Records WHICH till and WHEN in
- * `blockReason` since there's no separate escalation-log table
- * (kept additive/minimal per the task -- see docs/domains/pos.md).
- *
- * No-op when the classification doesn't call for a block.
+ * Block the register when the classification calls for it, recording which till
+ * and why. Idempotent, so reconcile may re-affirm what close set.
  */
 export async function applyRegisterVarianceBlock(
   client: RegisterBlockClient,
@@ -116,6 +94,7 @@ export async function applyRegisterVarianceBlock(
     tillId: number;
     variance: number;
     classification: TillVarianceClassification;
+    limits: TillVarianceLimits;
   },
 ): Promise<void> {
   if (!params.classification.blocksRegister) return;
@@ -127,7 +106,7 @@ export async function applyRegisterVarianceBlock(
       blockedAt: new Date(),
       blockReason:
         `Till #${params.tillId} closed with a $${Math.abs(params.variance).toFixed(2)} ${direction}, ` +
-        `over the $${TILL_VARIANCE_ESCALATION_THRESHOLD.toFixed(2)} limit. ` +
+        `over the $${params.limits.blockOver.toFixed(2)} limit. ` +
         `No till can be opened on this register until someone who may Adjust till counts ` +
         `clears the block on the Till screen.`,
     },

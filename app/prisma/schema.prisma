@@ -6164,6 +6164,13 @@ model AppSettings {
   // end. A CHECK keeps it within 0-365.
   quoteHoldMaxDays Int @default(3)
 
+  // A till's cash difference, either way, over tillVarianceNoteOver needs a note
+  // to close; over tillVarianceBlockOver the register is blocked until someone
+  // clears it (lib/tillVariance.ts). The defaults are the strict end. A CHECK
+  // keeps the block limit above the note limit.
+  tillVarianceNoteOver  Decimal @default(5) @db.Decimal(12, 2)
+  tillVarianceBlockOver Decimal @default(100) @db.Decimal(12, 2)
+
   // The share of a split sale credited to its salesperson, in whole percent;
   // the split partner gets the rest (GAP-07, lib/commissionSplit.ts). A new
   // split starts here and staff with "Reassign salesperson" may choose

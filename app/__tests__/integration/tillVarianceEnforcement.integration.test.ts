@@ -18,6 +18,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import type { Session } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { resetTestDb } from "@/lib/testing/withTestDb";
+import { DEFAULT_ORG_ID, invalidateAppSettingsCache } from "@/lib/appSettings";
 import { handleClose } from "@/pages/api/tills/[id]/close";
 import { handleReconcile } from "@/pages/api/tills/[id]/reconcile";
 import { handleOpenTill } from "@/pages/api/registers/[id]/tills/open";
@@ -118,6 +119,7 @@ const managerSession = {
 describe("Till variance discipline — real DB", () => {
   beforeEach(async () => {
     await resetTestDb();
+    invalidateAppSettingsCache();
   });
 
   afterAll(async () => {
@@ -155,12 +157,45 @@ describe("Till variance discipline — real DB", () => {
     const body = res.body as { status: string; variance: number; varianceClassification: unknown };
     expect(body.status).toBe("CLOSED");
     expect(body.variance).toBe(10);
-    expect(body.varianceClassification).toEqual({
-      level: "NOTE",
-      requiresNote: true,
-      requiresManager: false,
-      blocksRegister: false,
+    expect(body.varianceClassification).toEqual({ requiresNote: true, blocksRegister: false });
+  });
+
+  it("judges by the store's own limits from Settings › Till counts", async () => {
+    await prisma.organization.create({ data: { id: DEFAULT_ORG_ID, name: "T", slug: "t" } });
+    await prisma.appSettings.create({
+      data: {
+        organizationId: DEFAULT_ORG_ID,
+        tillVarianceNoteOver: 20,
+        tillVarianceBlockOver: 250,
+      },
     });
+    invalidateAppSettingsCache();
+    const { till, register } = await fixtures();
+
+    // +$150: under this store's block limit, over its note limit.
+    const noNote = makeRes();
+    await handleClose(
+      makeReq({ query: { id: String(till.id) }, body: { actualCash: 350 } }),
+      noNote,
+      cashierSession,
+      prisma,
+    );
+    expect(noNote.statusCode).toBe(400);
+    expect((noNote.body as { error: string }).error).toMatch(/\$20\.00/);
+
+    const res = makeRes();
+    await handleClose(
+      makeReq({
+        query: { id: String(till.id) },
+        body: { actualCash: 350, notes: "float left in" },
+      }),
+      res,
+      cashierSession,
+      prisma,
+    );
+    expect(res.statusCode).toBe(200);
+    const after = await prisma.register.findUniqueOrThrow({ where: { id: register.id } });
+    expect(after.blockedAt).toBeNull();
   });
 
   it("close.ts allows a <=$5 variance close with NO note required", async () => {
