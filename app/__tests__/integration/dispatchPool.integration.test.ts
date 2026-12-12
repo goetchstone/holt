@@ -91,9 +91,12 @@ async function makeStaff(userId: string, permissions: string[]) {
       permissions: { create: permissions.map((permission) => ({ permission })) },
     },
   });
-  return prisma.staffMember.create({
+  const staff = await prisma.staffMember.create({
     data: { userId, displayName: userId, role: "DESIGNER", roleId: role.id },
   });
+  // A new role reaches the resolver as the app's role editor makes it: by dropping the cache.
+  invalidateRoleGrantCache();
+  return staff;
 }
 
 function signInAs(userId: string) {
@@ -402,6 +405,11 @@ describe("Awaiting Delivery", () => {
       ],
     });
 
+    // An active admin turns off the safeguard that lets everyone in before one exists.
+    await prisma.user.create({ data: { id: "boss", email: "boss@example.com" } });
+    await prisma.staffMember.create({
+      data: { userId: "boss", displayName: "Boss", role: "ADMIN", isActive: true },
+    });
     await makeStaff("tess", ["inventory.transfer"]);
     signInAs("tess");
     const res = await call(awaitingDeliveryRoute);
