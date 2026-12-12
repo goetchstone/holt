@@ -44,7 +44,7 @@ so they live in env files (never in git):
 | File | Contents |
 |------|----------|
 | `.env` | `DATABASE_URL`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` |
-| `app/.env.local` | `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `APP_ENCRYPTION_KEY`, Google OAuth client id/secret |
+| `app/.env.local` | `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `APP_ENCRYPTION_KEY`, `AUTH_LOCAL_ENABLED`; optionally Google, Okta or Azure AD sign-in keys |
 
 **Integration credentials (database)** — Stripe, Mailchimp, FileMaker, GitHub
 App, door-counter, and any other provider keys are entered at
@@ -183,9 +183,13 @@ GIT_COMMIT=<set by deploy.sh>
 NEXTAUTH_SECRET=<random 32+ char string>
 NEXTAUTH_URL=https://<your-domain>
 APP_ENCRYPTION_KEY=<random 32+ char string; encrypts stored integration keys>
+AUTH_LOCAL_ENABLED=true   # email and password sign-in
 
-GOOGLE_CLIENT_ID=<from Google Cloud Console>
-GOOGLE_CLIENT_SECRET=<from Google Cloud Console>
+# Optional: an outside sign-in. These may instead be entered at
+# Admin → Settings → Integrations, which wins over the env.
+# GOOGLE_CLIENT_ID= / GOOGLE_CLIENT_SECRET=
+# OKTA_CLIENT_ID= / OKTA_CLIENT_SECRET= / OKTA_ISSUER=
+# AZURE_AD_CLIENT_ID= / AZURE_AD_CLIENT_SECRET= / AZURE_AD_TENANT_ID=
 ```
 
 All other integration keys (Stripe, Mailchimp, FileMaker, GitHub App, etc.) are
@@ -201,17 +205,31 @@ Returns `{"status":"ok"}` if the app is running and can reach the database.
 
 ## Authentication
 
-The system uses Google OAuth via NextAuth. Only users with accounts in the
-`User` table can log in; new users are created by an admin in the admin panel.
-On a fresh install, the first user is granted admin access until a privileged
-user exists.
+Sign-in is NextAuth with four methods, each offered on the sign-in page only
+when it is configured (`lib/auth/authProviders.ts`):
 
-If authentication stops working:
+- **Email and password**, when `AUTH_LOCAL_ENABLED` is set. Each staff member's
+  password is stored hashed on their staff record.
+- **Google, Okta and Azure AD**, when all of a provider's keys resolve. Keys
+  entered at **Admin → Settings → Integrations** win; the env vars above are
+  the fallback.
 
-1. Verify `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `app/.env.local`
-2. Verify `NEXTAUTH_URL` matches the production URL
-3. Check that the Google OAuth consent screen hasn't expired (Google Cloud Console)
-4. Check the authorized redirect URI is set to `https://<your-domain>/api/auth/callback/google`
+Whatever the method, only an **active staff member** with that email gets in.
+On a new deployment, before any admin exists, the first sign-in is let through
+but can't make itself an admin: create the first one on the host with
+`npm run create-admin <email> <password>` ([docs/DEPLOYMENTS.md](docs/DEPLOYMENTS.md)).
+The detail is in [docs/domains/staff-auth.md](docs/domains/staff-auth.md).
+
+If sign-in stops working:
+
+1. Verify `NEXTAUTH_URL` matches the production URL.
+2. Check that the person's staff record is active and carries the email they
+   sign in with. The app log says `Sign-in refused: no active staff member for
+   this email` when it isn't.
+3. For a password: `AUTH_LOCAL_ENABLED` is set, and the person has a password.
+4. For Google, Okta or Azure AD: the keys in Settings → Integrations (or the
+   env), and the provider's redirect URI,
+   `https://<your-domain>/api/auth/callback/<google|okta|azure-ad>`.
 
 ## Common Problems
 
@@ -298,9 +316,10 @@ These must pass. The production build skips TypeScript/ESLint checks, so
 
 ## Key Technical Decisions
 
-- **App Router + tRPC** -- feature pages render under `src/app/`; data flows over
-  tRPC (react-query). The Pages Router is retained only for `src/pages/api/**` REST
-  routes (shared/export/webhook/mutation endpoints) and `auth/login`.
+- **App Router, REST and tRPC** -- feature pages render under `src/app/`; their
+  views read and write through REST routes in `src/pages/api/` and tRPC
+  procedures. The Pages Router keeps only `_app`, `_document`, the sign-in pages
+  and the REST API ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 - **Prisma ORM** -- type-safe database access, migration management
 - **Host port 5433** -- avoids conflict with a Postgres running natively on the host
 - **50MB upload / 300s timeout** -- sized for vendor price book imports (large PDFs)
