@@ -1,6 +1,6 @@
 # Module manifest
 
-Single source of truth (CLAUDE.md rules 6/37) for every optional / tiered
+Single source of truth (CLAUDE.md rules 6/37) for every optional
 module Holt ships: what it's called, whether it's on by default, whether it's
 niche enough to hide from most deployments, what its own settings/nav/docs
 are. Lives at `src/lib/modules/`.

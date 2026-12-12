@@ -1,6 +1,6 @@
 # CLAUDE.md — Holt
 
-Holt is an open-core business management platform for furniture and home-goods
+Holt is an open-source business management platform for furniture and home-goods
 retailers: catalog and multi-dimensional pricing, inventory and consignment,
 sales and purchasing, service dispatch, scheduling, customer intelligence, and
 reporting. One codebase serves a public storefront/CMS at `/` and the
