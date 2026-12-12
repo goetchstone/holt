@@ -18,6 +18,59 @@ export interface HelpArticle {
 
 export const HELP_ARTICLES: HelpArticle[] = [
   {
+    slug: "writing-a-quote",
+    title: "Writing a quote and turning it into a sale",
+    summary:
+      "Write a quote with catalog, custom and configured items, hold floor stock for the customer, find it again, and make it an order with a payment.",
+    screens: ["/app/sales/quotes/new", "/app/sales/orders"],
+  },
+  {
+    slug: "selling-at-the-register",
+    title: "Selling at the register",
+    summary:
+      "Ring up a sale, take cash, check, card, gift card or store credit, take a payment on an earlier order, and open, close and reconcile a till.",
+    screens: ["/app/sales/pos", "/app/sales/till", "/app/sales/till/[id]"],
+  },
+  {
+    slug: "receiving-a-purchase-order",
+    title: "Receiving a purchase order",
+    summary:
+      "See what's coming in, receive a vendor's delivery into stock with its condition and tags, and take back a receipt booked in by mistake.",
+    screens: [
+      "/app/purchasing/orders/[id]/receive",
+      "/app/purchasing/receiving",
+      "/app/warehouse/inbound",
+    ],
+  },
+  {
+    slug: "customer-returns",
+    title: "Customer returns",
+    summary:
+      "Start a return, refund it to the original payment or store credit, pick the piece up and inspect it, and put it back on sale or write it off.",
+    screens: [
+      "/app/sales/returns",
+      "/app/sales/returns/new",
+      "/app/sales/returns/[id]",
+      "/app/warehouse/returns",
+      "/app/warehouse/pickups",
+    ],
+  },
+  {
+    slug: "deliveries",
+    title: "Deliveries",
+    summary:
+      "See what's waiting to go out, plan runs on the dispatch board, load the truck, and complete each stop on the driver's screen.",
+    screens: [
+      "/app/warehouse/awaiting-delivery",
+      "/app/dispatch",
+      "/app/dispatch/planner",
+      "/app/dispatch/ready-to-deliver",
+      "/app/dispatch/run/[id]",
+      "/app/dispatch/pick-list/[id]",
+      "/app/dispatch/driver",
+    ],
+  },
+  {
     slug: "importing-a-price-book",
     title: "Importing a vendor's price book",
     summary:
