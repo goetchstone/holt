@@ -713,3 +713,22 @@ is a change to *where* it is enforced, not to *what* it says
   decision goes in DECISIONS the session it is made; rule 67's "fewest words"
   gets a measure; and a periodic whole-tree review, the second time that has
   come up.
+
+### 2026-12-12 — help written against the code found what testing hadn't
+
+- **Signal:** an agent writing the daily-flow help read each screen against
+  its API; a review of the agents' work.
+- **What happened:** writing the help surfaced stuck returns (a drop-off was
+  in no queue tab; a page-marked or driver pickup was offered Inspect, which
+  the server refused), an Add Item button that started a new quote, a dead
+  Return to Vendor button, and a special-order PO costed at the whole line's
+  cost per piece. Separately, a new refusal test passed for a role without
+  the key: with no admin in the database the first-run pass lets everyone
+  in, so a 403 assertion in such a test can never fail.
+- **Principle:** 4 (an instrument that could not disagree); 3 (the screen
+  refused negative lines, the routes did not).
+- **Would a rule have caught it?** Partly. Several gate tests already say
+  "an admin exists, so the safeguard is off"; nothing enforces it. Candidate
+  for `improve-rules`: a tripwire that an integration file asserting 403
+  creates an active privileged staff member. Writing help against the code
+  is a cheap audit worth repeating per area.
