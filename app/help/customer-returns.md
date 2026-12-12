@@ -58,7 +58,7 @@ Once a return is inspected, **Close Return** on its page closes the customer's s
 
 ## The pickup schedule
 
-The [Pickup Schedule](/app/warehouse/pickups) lists the pickups still to do, by day, with those that have no day yet first, under **Unscheduled**. It isn't on a menu yet. Each card has the customer, the piece, the address, the phone and any notes.
+The **Pickup Schedule**, a card on the Warehouse page, lists the pickups still to do, by day, with those that have no day yet first, under **Unscheduled**. Each card has the customer, the piece, the address, the phone and any notes.
 
 - **Choose a run**, then **Add to run**, puts the pickup on a delivery run as its last stop, on the run's day. The driver collects it. Adding to a run needs **Operate warehouse**. See [Deliveries](/app/help/deliveries).
 - **Mark Complete** records the pickup and receives the piece, as **Picked Up** does in the queue.

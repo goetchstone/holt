@@ -62,7 +62,9 @@ A till is one drawer at one register, from when it's opened to when it's closed.
 - **Open Tills** shows each one with what it has taken by kind of payment, **Opening Cash**, **Expected Cash**, the **Total** and the number of **Payments**. **Refresh** brings it up to date.
 - **Close Till** asks you to count the drawer again, with **Notes**. Choose **Submit Close**. The screen shows the **Variance**: what you counted less what was expected.
 
-If the variance is more than $5 either way, the close is refused until the notes say why. If it's more than $100, the register is blocked: no new till can be opened on it until the block is cleared. There's no screen for clearing it yet, so ask your administrator.
+Your store sets two limits under **Settings › Till counts**, $5 and $100 to start with. If the variance is more than the first either way, the close is refused until the notes say why. If it's more than the second, the register is blocked: no new till can be opened on it until the block is cleared.
+
+**Open Till** marks a blocked register "(blocked)". Choose it to see why. Someone who may **Adjust till counts** fills in **What was done about it** and chooses **Clear Block**. Anyone else asks them to.
 
 **Recent Tills** lists the store's last ten closed tills that aren't reconciled yet. Choose one to open its page.
 

@@ -9,13 +9,13 @@ Trucks are set up under **Admin › Setup › Vehicles**, and the ZIP codes each
 - The cards filter by age: **Total**, **Last 30 Days**, **1-3 Months**, **3-6 Months**, **6-12 Months** and **Over 1 Year**. Old orders may need looking into.
 - **All**, **Balance Due** and **Paid** filter by what's owed. **Clear** shows everything again.
 
-It opens for someone who may **Transfer stock**, and lists the orders only for someone who may also **Receive stock**.
+It needs **Transfer stock**. **Items** counts the goods to go, not cancelled or replaced lines.
 
 ## Ready to Deliver
 
 **Ready to Deliver**, from the top of the dispatch board, lists the orders whose goods are all here, and that aren't on a run yet. An order is ready when it has no purchase order, or every one is fully received or short closed. They're grouped by delivery zone, oldest first.
 
-The cards count **Total Orders**, **Scheduled**, **Needs Scheduling** and **Zones**. **Days Waiting** counts from the order's date, not from when the goods came in.
+The cards count **Total Orders**, **Scheduled**, **Needs Scheduling** and **Zones**. **Days Waiting** counts from when the last of the order's goods came in, or from the order's date when nothing was ordered for it, and the longest-waiting come first. It shows "—" when a purchase order counts as received with no receipt on record.
 
 ## The Delivery Planner
 
@@ -53,11 +53,11 @@ A run moves through **Planning**, **Loaded**, **In Progress** and **Completed**,
 
 A pick list shows what to pull for a run, grouped by where each item sits, and how many are picked. Tick each item as you pull it. When every item is ticked, the list is complete. The printer button prints it.
 
-Ticking an item only marks it picked: it doesn't move stock. Loading the truck does. There's no link from the run to its pick list yet.
+Ticking an item only marks it picked: it doesn't move stock. Loading the truck does. The run's page lists its pick lists under **Pick list:**, each a link.
 
 ## The driver's screen
 
-The [driver's screen](/app/dispatch/driver) shows today's run once it's **In Progress**. It isn't on a menu yet. If more than one run is in progress today, it shows the first of them, which may not be yours.
+The driver's screen opens from the **Driver's Screen** card on the Warehouse page. It shows today's run that you drive, once it's **In Progress**. If you drive more than one, it lists them to choose from. If none is yours, it says so and lists today's runs in progress, with their trucks and drivers, to choose from.
 
 Each stop shows the customer, the order's flags, the address (which opens directions), the phone, the items or the return to collect, and any access instructions and notes. The next stop is outlined.
 
@@ -71,8 +71,8 @@ Each stop shows the customer, the order's flags, the address (which opens direct
 What completing does:
 
 - **All of it:** the order is recorded as delivered.
-- **Less than all of it:** a part delivery. What went leaves stock, and the rest waits for a later run. It doesn't come back to the board's **Unassigned** list: put it on a run with **Add Stop** on the run's page.
-- **A pickup:** the return is marked picked up. See [Customer returns](/app/help/customer-returns).
+- **Less than all of it:** a part delivery. What went leaves stock, and the rest comes back to the board's **Unassigned** and to **Ready to Deliver**, for a later run.
+- **A pickup:** the return is marked picked up. When the truck is back, receive it under **To Receive** on the Returns Queue. See [Customer returns](/app/help/customer-returns).
 
 When every stop is done, **All Deliveries Complete** offers **Complete Run**.
 
