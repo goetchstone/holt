@@ -362,6 +362,40 @@ allowed" (`docs/DECISIONS.md` 28).
   one unit stayed against the order across two payments. Nothing stops an unpaid order being
   delivered. That's true of every order, and dispatch shows the balance.
 
+## Adding a line to a quote or order (2026-12-12)
+
+Source read for this section: `pages/api/sales/orders/[id]/line-items.ts`,
+`app/(dashboard)/app/sales/orders/[id]/AddLineItem.tsx`, `lib/sales/addLineShared.ts`,
+`pages/api/sales/orders/[id].ts`, `pages/api/returns/[id]/exchange.ts`.
+
+The order screen's **Add Item** opens a panel above the lines: search the catalog, pick a product, choose
+Floor Stock or Special Order, Customer Take, Pickup or Delivery, the quantity and the price, then **Add**. It
+posts to `POST /api/sales/orders/[id]/line-items` and reloads the order. Before this the button linked to
+New Quote with `?editOrderId=`, which New Quote never read, so it started a second quote, and an exchange
+quote (`returns/[id]/exchange.ts` makes it empty) had no way to get its lines.
+
+- **Who sees it:** a quote or an order (not cancelled or fulfilled), for holders of `sales.write`, the key
+  the route requires (`canAddLine` from the page).
+- **The price starts where the route judges from** (`newOrderLine`): the product search's price today,
+  then the customer's tier through `priceLineForTier`, as New Quote prices a line. The order GET carries
+  `customer.tradeTier` (`loadCustomerTradeTier`) for this. A price typed below it goes through
+  `useDiscountApproval`, the manager's PIN.
+- **The screen sends no cost.** The route takes a sent cost over the product's, so the line costs what
+  the product cost the store (landed, else `baseCost`; "A new line's cost" below).
+- **The screen refuses a quantity under 1 or a price under 0** (`newOrderLineProblem`). The route checks
+  neither; see the gap below.
+- **Not offered here:** a custom or configured line (the route mints no product for one, as
+  `create-from-cart.ts` does), a pick-from store and a hold (the route takes neither). A quote's
+  floor-stock line can be held from the order screen once it is on.
+- **What the route does with it:** tax resolved from the order's customer and store, the discount policy,
+  a `LINE_ADDED` history entry, an allocation resync and the customer's ledger, and a special-order PO
+  when the order is going ahead. It refuses a cancelled or fulfilled order (400) and a return's own order
+  (409). Tested in `__tests__/integration/addLineOnOrderScreen.integration.test.ts`, which drives the
+  screen's own search, tier and body, and `__tests__/lib/sales/addLineShared.test.ts`.
+- **Gap:** the route accepts a negative quantity or unit price, and `lineDiscountPercent` measures a
+  negative line by its absolute value, so a request that skips the screen can put a credit line on an
+  order with no PIN.
+
 ## Cancelling, changing and deleting a sale (DECISIONS 51)
 
 Source read for this section: `lib/sales/cancelOrder.ts`, `salePos.ts`, `salePosShared.ts`,
@@ -659,7 +693,7 @@ now and says whether it went (`POST /api/portal/text-link`, `sales.write`). Staf
 chose to send it, so "No automatic messages" doesn't stop it, but the rules on who
 may get a text do. It's listed in the panel above.
 
-**What the order screen offers follows the keys its routes require** (2026-11): Change salesperson `sales.reassign`, Void on a pending payment `payment.void`, the Payment Request panel `payment.take`, the Customer Portal panel `sales.write`, Delete on a quote `sales.cancel`, Undo handover `sales.undo-handover`. The page answers them (`requirePage` `also`) and passes one flag per control. The first five followed the role name on the session token before, so View as changed nothing and staff on a store's own role never saw them.
+**What the order screen offers follows the keys its routes require** (2026-11): Change salesperson `sales.reassign`, Void on a pending payment `payment.void`, the Payment Request panel `payment.take`, the Customer Portal panel `sales.write`, Delete on a quote `sales.cancel`, Undo handover `sales.undo-handover`, Add Item `sales.write`. The page answers them (`requirePage` `also`) and passes one flag per control. The first five followed the role name on the session token before, so View as changed nothing and staff on a store's own role never saw them.
 
 ## Key Files
 
@@ -860,7 +894,7 @@ written. The unit cost comes from `saleUnitCost` / `productCost` in
 - **A configured or custom line**, which has no catalog product, carries the
   configurator's cost.
 - **`POST /api/sales/orders/[id]/line-items`** (add a line) uses the cost sent,
-  else the product's cost.
+  else the product's cost. The order screen's Add Item sends none.
 - **Not changed:** the reporting cascade that imputes a cost for historical lines
   with none (`lib/marginMath.ts`) still falls back to `baseCost`.
 

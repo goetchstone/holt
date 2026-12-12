@@ -39,6 +39,7 @@ import { orderDisclaimersOf } from "@/lib/sales/orderDisclaimers";
 import { refundableByPayment } from "@/lib/sales/refundablePayments";
 import { handedOverStatusProblem } from "@/lib/fulfilment/undoHandover";
 import { isCountedLine } from "@/lib/salesOrderRevenue";
+import { loadCustomerTradeTier } from "@/lib/pricing/tradeEligibility";
 
 /** What a customer change did to a quote's prices, in a sentence the screen can show. */
 function repricingSummary(r: QuoteTradeRepricing): QuoteTradeRepricing & { message: string } {
@@ -299,12 +300,14 @@ export async function handler(
     if (!order) {
       return res.status(404).json({ error: "Order not found." });
     }
-    // The store's flags on it and the disclaimers it prints (GAP-07), and what
-    // is left to refund on each payment (the order page's Refund action).
-    const [flags, disclaimers, refundable] = await Promise.all([
+    // The store's flags on it and the disclaimers it prints (GAP-07), what is
+    // left to refund on each payment (the order page's Refund action), and the
+    // customer's tier, which prices a line the page's Add Item puts on.
+    const [flags, disclaimers, refundable, tradeTier] = await Promise.all([
       orderFlagsOf(prisma, order.id),
       orderDisclaimersOf(prisma, order.id),
       refundableByPayment(prisma, order.payments),
+      loadCustomerTradeTier(prisma, order.customerId),
     ]);
 
     // Cancelled and replaced lines are out of every sum (CLAUDE.md rule 33,
@@ -348,6 +351,7 @@ export async function handler(
             id: order.customer.id,
             firstName: order.customer.firstName,
             lastName: order.customer.lastName,
+            tradeTier,
           }
         : null,
       lineItems: order.lineItems.map((item) => ({

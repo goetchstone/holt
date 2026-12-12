@@ -23,7 +23,7 @@ import { Printer, FileText, Plus, X, RefreshCw, Clock, UserCog, Search, Copy } f
 import Modal from "@/components/ui/Modal";
 import { useMoneyFormatter } from "@/components/branding/BrandingProvider";
 import { getErrorMessage } from "@/lib/toastError";
-import { tradeLabel } from "@/lib/pricing/tradeTier";
+import { type CustomerTradeTier, tradeLabel } from "@/lib/pricing/tradeTier";
 import { useCustomerSearch } from "@/hooks/useCustomerSearch";
 import { computeTotalPaid, signedPaymentAmount } from "@/lib/paymentBalance";
 import { openCheckoutFrom } from "@/lib/openCheckoutPrompt";
@@ -43,6 +43,7 @@ import { OrderDisclaimersPanel } from "./OrderDisclaimersPanel";
 import { CustomerMessagesPanel } from "./CustomerMessagesPanel";
 import { UndoHandoverButton } from "./UndoHandoverButton";
 import { CancelOrderModal } from "./CancelOrderModal";
+import { AddLineItem } from "./AddLineItem";
 import { poStanding, type PoDecision } from "@/lib/sales/salePosShared";
 import { SettleOverpayment } from "./SettleOverpayment";
 import type { Overpayment } from "@/lib/sales/cancelOrder";
@@ -129,6 +130,8 @@ interface OrderCustomerRef {
   id: number;
   firstName?: string;
   lastName?: string;
+  /** Their active trade tier, which prices a line Add Item puts on. */
+  tradeTier?: CustomerTradeTier | null;
 }
 
 interface OrderDetails {
@@ -349,6 +352,7 @@ export function OrderDetailView({
   canTakeAtRegister,
   canPortalLink,
   canDeleteQuote,
+  canAddLine,
 }: Readonly<{
   id: string;
   /** Undo a handover (sales.undo-handover). */
@@ -367,6 +371,8 @@ export function OrderDetailView({
   canPortalLink: boolean;
   /** Delete a quote with no money on it (sales.cancel, DELETE sales/orders/[id]). */
   canDeleteQuote: boolean;
+  /** Add a line (sales.write, POST sales/orders/[id]/line-items). */
+  canAddLine: boolean;
 }>) {
   const router = useRouter();
   const money = useMoneyFormatter();
@@ -392,6 +398,7 @@ export function OrderDetailView({
   const [linePoDecision, setLinePoDecision] = useState<PoDecision | null>(null);
   const [lineOverpaid, setLineOverpaid] = useState<Overpayment | null>(null);
   const [lineRefundTo, setLineRefundTo] = useState<RefundDestination>("ORIGINAL_PAYMENT");
+  const [addingLine, setAddingLine] = useState(false);
   const [replaceModalItem, setReplaceModalItem] = useState<LineItem | null>(null);
   const [replacementName, setReplacementName] = useState("");
   const [replacementPartNo, setReplacementPartNo] = useState("");
@@ -1194,15 +1201,25 @@ export function OrderDetailView({
               </p>
             )}
           </div>
-          {isEditable && (
-            <Link href={`/app/sales/quotes/new?editOrderId=${orderDetails.id}`}>
-              <Button size="sm" variant="outline">
-                <Plus className="w-3.5 h-3.5 mr-1" />
-                Add Item
-              </Button>
-            </Link>
+          {isEditable && canAddLine && !addingLine && (
+            <Button size="sm" variant="outline" onClick={() => setAddingLine(true)}>
+              <Plus className="w-3.5 h-3.5 mr-1" />
+              Add Item
+            </Button>
           )}
         </div>
+        {isEditable && canAddLine && addingLine && (
+          <AddLineItem
+            orderId={orderDetails.id}
+            tradeTier={orderDetails.customer?.tradeTier ?? null}
+            formatCurrency={formatCurrency}
+            onClose={() => setAddingLine(false)}
+            onAdded={() => {
+              setAddingLine(false);
+              fetchOrder();
+            }}
+          />
+        )}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-brand-linen text-brand-black">
