@@ -62,7 +62,7 @@ describe("tillVarianceLimitsProblem", () => {
   });
 
   it("refuses a block at or below the note", () => {
-    expect(tillVarianceLimitsProblem({ noteOver: 50, blockOver: 50 })).toMatch(/bigger difference/);
+    expect(tillVarianceLimitsProblem({ noteOver: 50, blockOver: 50 })).toMatch(/must be more than/);
   });
 });
 

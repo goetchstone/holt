@@ -45,7 +45,7 @@ export function tillVarianceLimitsProblem(limits: {
     return `Till limits are amounts from 0 to ${TILL_VARIANCE_LIMIT_MAX.toLocaleString("en-US")}, to the cent.`;
   }
   if (blockOver <= noteOver) {
-    return "The register is blocked over a bigger difference than the one that needs a note.";
+    return "The amount that blocks the register must be more than the one that needs a note.";
   }
   return null;
 }
