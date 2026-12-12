@@ -137,7 +137,10 @@ describe("the help pages", () => {
     expect(page.props.articles.map((a: { slug: string }) => a.slug)).toEqual(
       HELP_ARTICLES.map((a) => a.slug),
     );
-    expect(page.props.articles[0].text).toContain("Choose the vendor");
+    const priceBook = page.props.articles.find(
+      (a: { slug: string }) => a.slug === "importing-a-price-book",
+    );
+    expect(priceBook.text).toContain("Choose the vendor");
   });
 
   it("show one article", async () => {
