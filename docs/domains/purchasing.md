@@ -773,7 +773,7 @@ Side effect: auto-created products land with `department: null` (CLAUDE.md memor
 
 ## Dispatch board interplay
 
-Open POs feed the dispatch board (per `docs/domains/service-dispatch.md`). The `/dispatch/planner` view groups inbound POs by ESD week and shows the customer context. Pencil-in operations on the planner write a planned-delivery row that DOES NOT change the underlying PO status — receiving still happens via the daily import.
+Open POs feed the dispatch board (per `docs/domains/service-dispatch.md`). The `/dispatch/planner` view groups inbound POs by ESD week and shows the customer context. Pencil-in on the planner puts the order on a PLANNING run (a SCHEDULED delivery appointment and its stop, service-dispatch.md "Pencil-In Flow") and does not change the PO's status. The PO's status moves when its goods are received: on the PO's Receive page (`/app/purchasing/orders/[id]/receive`, reached from Receiving at `/app/purchasing/receiving`) or a handheld's Receive (`/app/scan/receive`), both through `lib/purchasing/receivePurchaseOrder.ts`, or by the import on a deployment that brings receipts over from its old system. Ready to Deliver's Days Waiting counts from the latest of those receipts (`ReceivingRecord.receivedDate`).
 
 ## Verification re-check (2026-05-20)
 
@@ -799,4 +799,4 @@ The the POS "Daily Quote Temp Purchase Orders" report (formerly named "Prior_Day
 The owner-facing decision for "is this temp PO actionable yet?" is the `status = CONFIRMED` filter that already applies to most operational surfaces. No code changes needed beyond the runner fix itself.
 
 ---
-Last verified: 2026-10-30 (stock POs by hand, landed cost and receipt corrections; sections before them 2026-05-21); "Parser warnings on the apparel PO import" and tags printed after a receipt 2026-11-21 against source
+Last verified: 2026-12-12 (Dispatch board interplay); 2026-10-30 (stock POs by hand, landed cost and receipt corrections; sections before them 2026-05-21); "Parser warnings on the apparel PO import" and tags printed after a receipt 2026-11-21 against source
