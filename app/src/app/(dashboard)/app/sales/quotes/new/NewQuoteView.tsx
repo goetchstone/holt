@@ -43,9 +43,12 @@ import {
   type SplitChoice,
 } from "@/components/sales/SplitSaleField";
 import type { SplitSaleSetup } from "@/lib/commissionSplit";
-
-type ItemSource = "FLOOR" | "ORDER";
-type FulfillmentMethod = "TAKE" | "PICKUP" | "DELIVERY";
+import {
+  LINE_FULFILLMENT_LABELS,
+  LINE_SOURCE_LABELS,
+  type LineFulfillment as FulfillmentMethod,
+  type LineSource as ItemSource,
+} from "@/lib/sales/addLineShared";
 
 /** SALE and the regular price struck through, while the line is at its sale price. */
 function LineSaleNote({
@@ -666,8 +669,11 @@ export function NewQuoteView({ splitSetup }: Readonly<{ splitSetup: SplitSaleSet
                           }}
                           className="text-[10px] border border-brand-gray/30 rounded px-1 py-0.5 bg-white"
                         >
-                          <option value="FLOOR">Floor Stock</option>
-                          <option value="ORDER">Special Order</option>
+                          {Object.entries(LINE_SOURCE_LABELS).map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
                         </select>
                         {line.source === "FLOOR" && (
                           <select
@@ -696,9 +702,11 @@ export function NewQuoteView({ splitSetup }: Readonly<{ splitSetup: SplitSaleSet
                           }
                           className="text-[10px] border border-brand-gray/30 rounded px-1 py-0.5 bg-white"
                         >
-                          <option value="TAKE">Customer Take</option>
-                          <option value="PICKUP">Pickup</option>
-                          <option value="DELIVERY">Delivery</option>
+                          {Object.entries(LINE_FULFILLMENT_LABELS).map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
                         </select>
                         {line.type === "PRODUCT" &&
                           line.source === "FLOOR" &&

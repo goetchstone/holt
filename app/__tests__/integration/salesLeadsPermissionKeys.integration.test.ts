@@ -382,6 +382,7 @@ describe("each page hands its view what the viewer's keys allow", () => {
       canTakeAtRegister: true,
       canPortalLink: true,
       canDeleteQuote: false,
+      canAddLine: true,
     });
   });
 
@@ -398,6 +399,7 @@ describe("each page hands its view what the viewer's keys allow", () => {
       canTakeAtRegister: true,
       canPortalLink: true,
       canDeleteQuote: true,
+      canAddLine: true,
     });
   });
 
