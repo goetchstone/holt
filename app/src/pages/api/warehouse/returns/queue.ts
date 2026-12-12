@@ -6,8 +6,10 @@ import { prisma } from "@/lib/prisma";
 import { toQty } from "@/lib/inventory/quantity";
 import type { ReturnStatus } from "@prisma/client";
 import { logError } from "@/lib/logger";
+import { TO_RECEIVE_STATUSES } from "@/lib/returns/receiveStep";
 
-async function handler(req: NextApiRequest, res: NextApiResponse) {
+/** Exported for integration tests. */
+export async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") {
     res.setHeader("Allow", ["GET"]);
     return res.status(405).end(`Method ${req.method} Not Allowed`);
@@ -17,11 +19,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
   let statusFilter: ReturnStatus[] = [];
   switch (tab) {
-    case "pickup":
-      statusFilter = ["INITIATED", "PICKUP_SCHEDULED"];
+    // Every return not back yet, pickups and drop-offs alike, so each has a way in.
+    case "receive":
+      statusFilter = [...TO_RECEIVE_STATUSES];
       break;
+    // Only what's back: a piece still on the truck can't be inspected.
     case "inspection":
-      statusFilter = ["RECEIVED", "PICKUP_COMPLETED"];
+      statusFilter = ["RECEIVED"];
       break;
     case "decision":
       statusFilter = ["INSPECTED"];
@@ -34,7 +38,6 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const returns = await prisma.return.findMany({
       where: {
         status: { in: statusFilter },
-        ...(tab === "pickup" ? { pickupRequired: true } : {}),
       },
       include: {
         salesOrder: { select: { orderno: true } },

@@ -2,10 +2,8 @@
 
 // /app/src/app/(dashboard)/app/warehouse/returns/ReturnsQueueView.tsx
 //
-// Returns queue body (pickup / inspection / decision tabs + status actions). App
-// Router port of the legacy pages/warehouse/returns.tsx body (minus MainLayout
-// chrome, which comes from the (dashboard) layout). Reads the shared
-// /api/warehouse/returns/queue + /api/returns/[id]/status REST endpoints.
+// The warehouse's returns queue: what's still to come back, what's back and
+// waiting for inspection, and the returned stock.
 
 import { Fragment, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +12,8 @@ import { toast } from "react-toastify";
 import { getErrorMessage } from "@/lib/toastError";
 import { format } from "date-fns";
 import { ReturnedStockPanel } from "./ReturnedStockPanel";
+import { receiveStep } from "@/lib/returns/receiveStep";
+import { parseLocalDate } from "@/lib/dateUtils";
 
 interface QueueReturn {
   id: number;
@@ -32,7 +32,7 @@ interface QueueReturn {
   created: string;
 }
 
-type Tab = "pickup" | "inspection" | "stock";
+type Tab = "receive" | "inspection" | "stock";
 
 const STATUS_LABELS: Record<string, string> = {
   INITIATED: "Initiated",
@@ -57,9 +57,9 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export function ReturnsQueueView() {
-  const [tab, setTab] = useState<Tab>("pickup");
-  const [returns, setReturns] = useState<Record<"pickup" | "inspection", QueueReturn[]>>({
-    pickup: [],
+  const [tab, setTab] = useState<Tab>("receive");
+  const [returns, setReturns] = useState<Record<"receive" | "inspection", QueueReturn[]>>({
+    receive: [],
     inspection: [],
   });
   const [loading, setLoading] = useState(true);
@@ -73,16 +73,16 @@ export function ReturnsQueueView() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [pickupRes, inspectionRes] = await Promise.all([
-        axios.get("/api/warehouse/returns/queue?tab=pickup"),
+      const [receiveRes, inspectionRes] = await Promise.all([
+        axios.get("/api/warehouse/returns/queue?tab=receive"),
         axios.get("/api/warehouse/returns/queue?tab=inspection"),
       ]);
       setReturns({
-        pickup: pickupRes.data.returns,
+        receive: receiveRes.data.returns,
         inspection: inspectionRes.data.returns,
       });
     } catch {
-      setReturns({ pickup: [], inspection: [] });
+      setReturns({ receive: [], inspection: [] });
     } finally {
       setLoading(false);
     }
@@ -111,12 +111,12 @@ export function ReturnsQueueView() {
     await updateStatus(id, "PICKUP_SCHEDULED");
   };
 
-  const handlePickedUp = async (id: number) => {
+  // Picked up or brought in, it's one request: the server logs a pickup's step too.
+  const handleReceived = async (id: number) => {
     setSubmitting(true);
     try {
-      // One request: the server records the pickup and the receipt together.
       await axios.put(`/api/returns/${id}/status`, { status: "RECEIVED" });
-      toast.success("Return marked as picked up and received");
+      toast.success("Return received");
       await loadData();
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, "Couldn't mark the return received."));
@@ -137,7 +137,7 @@ export function ReturnsQueueView() {
   };
 
   const tabs: { key: Tab; label: string }[] = [
-    { key: "pickup", label: "Pending Pickup" },
+    { key: "receive", label: "To Receive" },
     { key: "inspection", label: "Awaiting Inspection" },
     // Putting a returned piece back or writing it off is not a step the
     // customer's return waits on: it is the store's returned-stock queue.
@@ -165,16 +165,16 @@ export function ReturnsQueueView() {
         ))}
       </div>
 
-      {loading ? (
-        <p className="text-brand-gray">Loading...</p>
-      ) : tab === "pickup" ? (
-        <PickupTable
-          returns={returns.pickup}
+      {loading && <p className="text-brand-gray">Loading...</p>}
+      {!loading && tab === "receive" && (
+        <ReceiveTable
+          returns={returns.receive}
           submitting={submitting}
           onSchedule={handleSchedule}
-          onPickedUp={handlePickedUp}
+          onReceived={handleReceived}
         />
-      ) : tab === "inspection" ? (
+      )}
+      {!loading && tab === "inspection" && (
         <InspectionTable
           returns={returns.inspection}
           expandedId={expandedId}
@@ -192,9 +192,8 @@ export function ReturnsQueueView() {
           onFormChange={setInspectionForm}
           onSubmit={handleInspect}
         />
-      ) : (
-        <ReturnedStockPanel />
       )}
+      {!loading && tab === "stock" && <ReturnedStockPanel />}
     </div>
   );
 }
@@ -219,16 +218,16 @@ function EmptyRow({ colSpan, message }: { colSpan: number; message: string }) {
   );
 }
 
-function PickupTable({
+function ReceiveTable({
   returns,
   submitting,
   onSchedule,
-  onPickedUp,
+  onReceived,
 }: {
   returns: QueueReturn[];
   submitting: boolean;
   onSchedule: (id: number) => void;
-  onPickedUp: (id: number) => void;
+  onReceived: (id: number) => void;
 }) {
   return (
     <div className="bg-white rounded-lg border border-brand-gray/20 shadow-md overflow-hidden">
@@ -239,16 +238,14 @@ function PickupTable({
             <th className="text-left px-4 py-3 font-medium text-brand-gray">Order #</th>
             <th className="text-left px-4 py-3 font-medium text-brand-gray">Customer</th>
             <th className="text-left px-4 py-3 font-medium text-brand-gray">Product</th>
-            <th className="text-left px-4 py-3 font-medium text-brand-gray w-[100px]">
-              Pickup Date
-            </th>
+            <th className="text-left px-4 py-3 font-medium text-brand-gray w-[120px]">Pickup</th>
             <th className="text-left px-4 py-3 font-medium text-brand-gray w-[120px]">Status</th>
             <th className="text-right px-4 py-3 font-medium text-brand-gray w-[160px]">Actions</th>
           </tr>
         </thead>
         <tbody>
           {returns.length === 0 ? (
-            <EmptyRow colSpan={7} message="No returns pending pickup" />
+            <EmptyRow colSpan={7} message="Nothing waiting to come back" />
           ) : (
             returns.map((r) => (
               <tr key={r.id} className="border-b border-brand-gray/10 hover:bg-brand-stripe/50">
@@ -256,30 +253,17 @@ function PickupTable({
                 <td className="px-4 py-2 text-brand-gray">{r.orderno}</td>
                 <td className="px-4 py-2 text-brand-gray">{r.customerName}</td>
                 <td className="px-4 py-2 text-brand-gray">{r.productName || "--"}</td>
-                <td className="px-4 py-2 text-brand-gray text-xs">
-                  {r.pickupDate ? format(new Date(r.pickupDate), "MMM d") : "--"}
-                </td>
+                <td className="px-4 py-2 text-brand-gray text-xs">{pickupLabel(r)}</td>
                 <td className="px-4 py-2">
                   <StatusBadge status={r.status} />
                 </td>
                 <td className="px-4 py-2 text-right">
-                  <div className="flex gap-1 justify-end">
-                    {r.status === "INITIATED" && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={submitting}
-                        onClick={() => onSchedule(r.id)}
-                      >
-                        Schedule
-                      </Button>
-                    )}
-                    {r.status === "PICKUP_SCHEDULED" && (
-                      <Button size="sm" disabled={submitting} onClick={() => onPickedUp(r.id)}>
-                        Picked Up
-                      </Button>
-                    )}
-                  </div>
+                  <ReceiveButton
+                    step={receiveStep(r.status, r.pickupRequired)}
+                    disabled={submitting}
+                    onSchedule={() => onSchedule(r.id)}
+                    onReceived={() => onReceived(r.id)}
+                  />
                 </td>
               </tr>
             ))
@@ -287,6 +271,37 @@ function PickupTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+function pickupLabel(r: QueueReturn): string {
+  if (!r.pickupRequired) return "Customer brings it";
+  return r.pickupDate ? format(parseLocalDate(r.pickupDate), "MMM d") : "--";
+}
+
+function ReceiveButton({
+  step,
+  disabled,
+  onSchedule,
+  onReceived,
+}: {
+  step: ReturnType<typeof receiveStep>;
+  disabled: boolean;
+  onSchedule: () => void;
+  onReceived: () => void;
+}) {
+  if (step === "schedule") {
+    return (
+      <Button size="sm" variant="outline" disabled={disabled} onClick={onSchedule}>
+        Schedule
+      </Button>
+    );
+  }
+  if (step === null) return null;
+  return (
+    <Button size="sm" disabled={disabled} onClick={onReceived}>
+      {step === "pickedUp" ? "Picked Up" : "Received"}
+    </Button>
   );
 }
 

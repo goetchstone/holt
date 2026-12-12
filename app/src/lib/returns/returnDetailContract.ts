@@ -41,7 +41,6 @@ export interface ReturnDetail {
   };
   money: ReturnMoney;
   exchangeOrder: { id: number; orderno: string } | null;
-  vendorReturnPOs: { id: number; poNumber: string }[];
 }
 
 export interface ReturnMoney {

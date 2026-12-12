@@ -25,6 +25,7 @@ import { handler as createReturnHandler } from "@/pages/api/returns/index";
 import { handler as statusHandler } from "@/pages/api/returns/[id]/status";
 import { handler as dispositionHandler } from "@/pages/api/returns/[id]/disposition";
 import { handler as queueHandler } from "@/pages/api/warehouse/returns/returned-stock";
+import { handler as returnsQueueHandler } from "@/pages/api/warehouse/returns/queue";
 
 function makeReq(method: string, query: Record<string, string>, body: unknown = {}) {
   return { method, query, body, headers: {} } as unknown as NextApiRequest;
@@ -104,7 +105,7 @@ async function world() {
 
 type World = Awaited<ReturnType<typeof world>>;
 
-async function newReturn(w: World, quantity = "2.5") {
+async function newReturn(w: World, quantity = "2.5", extra: Record<string, unknown> = {}) {
   const res = makeRes();
   await createReturnHandler(
     makeReq(
@@ -115,6 +116,7 @@ async function newReturn(w: World, quantity = "2.5") {
         lineItemId: w.order.lineItems[0].id,
         reason: "CUSTOMER_CHANGED_MIND",
         quantity,
+        ...extra,
       },
     ),
     res,
@@ -138,6 +140,21 @@ async function dispose(w: World, id: number, body: Record<string, unknown>) {
   const res = makeRes();
   await dispositionHandler(makeReq("POST", { id: String(id) }, body), res, w.session);
   return res;
+}
+
+/** The ids on one tab of the warehouse's returns queue. */
+async function tabIds(tab: "receive" | "inspection") {
+  const res = makeRes();
+  await returnsQueueHandler(makeReq("GET", { tab }), res);
+  return (res.body.returns as { id: number }[]).map((r) => r.id);
+}
+
+async function returnLog() {
+  return prisma.orderChangeLog.findMany({
+    where: { changeType: { startsWith: "RETURN_" } },
+    orderBy: { id: "asc" },
+    select: { changeType: true, previousValue: true },
+  });
 }
 
 async function queue(storeLocationId?: number) {
@@ -199,6 +216,77 @@ describe("returns and the returned-stock queue (real DB)", () => {
       { changeType: "RETURN_PICKUP_COMPLETED", previousValue: "PICKUP_SCHEDULED" },
       { changeType: "RETURN_RECEIVED", previousValue: "PICKUP_COMPLETED" },
     ]);
+  });
+
+  it("a drop-off waits in To Receive and is received without a pickup step", async () => {
+    const w = await world();
+    const id = await newReturn(w);
+    expect(await tabIds("receive")).toEqual([id]);
+
+    expect((await status(w, id, "RECEIVED")).statusCode).toBe(200);
+    expect(await tabIds("receive")).toEqual([]);
+    expect(await tabIds("inspection")).toEqual([id]);
+    expect((await returnLog()).slice(-1)).toEqual([
+      { changeType: "RETURN_RECEIVED", previousValue: "INITIATED" },
+    ]);
+  });
+
+  it("a pickup the driver completed waits in To Receive, not for inspection", async () => {
+    const w = await world();
+    const id = await newReturn(w, "2.5", { pickupRequired: true });
+    expect((await status(w, id, "PICKUP_SCHEDULED")).statusCode).toBe(200);
+    expect((await status(w, id, "PICKUP_COMPLETED")).statusCode).toBe(200);
+
+    expect(await tabIds("receive")).toEqual([id]);
+    expect(await tabIds("inspection")).toEqual([]);
+    expect((await status(w, id, "INSPECTED", { inspectionCondition: "LIKE_NEW" })).statusCode).toBe(
+      400,
+    );
+
+    expect((await status(w, id, "RECEIVED")).statusCode).toBe(200);
+    expect(await tabIds("inspection")).toEqual([id]);
+    const ret = await prisma.return.findUniqueOrThrow({ where: { id } });
+    expect(ret.receivedStockLocationId).not.toBeNull();
+  });
+
+  it("an unscheduled pickup received in one press logs the pickup too", async () => {
+    const w = await world();
+    const id = await newReturn(w, "2.5", { pickupRequired: true });
+    expect((await status(w, id, "RECEIVED")).statusCode).toBe(200);
+    expect((await returnLog()).slice(-2)).toEqual([
+      { changeType: "RETURN_PICKUP_COMPLETED", previousValue: "INITIATED" },
+      { changeType: "RETURN_RECEIVED", previousValue: "PICKUP_COMPLETED" },
+    ]);
+  });
+
+  it("a new return keeps the pickup day and time asked for", async () => {
+    const w = await world();
+    const id = await newReturn(w, "1", {
+      pickupRequired: true,
+      pickupDate: "2026-12-20",
+      pickupTimeSlot: "AM",
+    });
+    const ret = await prisma.return.findUniqueOrThrow({ where: { id } });
+    expect(ret.pickupDate?.toISOString().slice(0, 10)).toBe("2026-12-20");
+    expect(ret.pickupTimeSlot).toBe("AM");
+
+    const res = makeRes();
+    await createReturnHandler(
+      makeReq(
+        "POST",
+        {},
+        {
+          salesOrderId: w.order.id,
+          lineItemId: w.order.lineItems[0].id,
+          reason: "CUSTOMER_CHANGED_MIND",
+          pickupRequired: true,
+          pickupDate: "someday",
+        },
+      ),
+      res,
+      w.session,
+    );
+    expect(res.statusCode).toBe(400);
   });
 
   it("the customer's return closes while the piece waits in the store's queue", async () => {

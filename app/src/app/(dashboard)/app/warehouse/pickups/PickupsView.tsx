@@ -17,6 +17,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { format } from "date-fns";
 import { getErrorMessage } from "@/lib/toastError";
+import { parseLocalDate } from "@/lib/dateUtils";
 
 interface PickupAddress {
   address1: string | null;
@@ -63,7 +64,7 @@ function groupPickupsByDate(pickups: Pickup[]): DateGroup[] {
     if (!p.pickupDate) {
       unscheduled.push(p);
     } else {
-      const dateKey = format(new Date(p.pickupDate), "yyyy-MM-dd");
+      const dateKey = format(parseLocalDate(p.pickupDate), "yyyy-MM-dd");
       if (!byDate[dateKey]) byDate[dateKey] = [];
       byDate[dateKey].push(p);
     }
@@ -289,7 +290,7 @@ function PickupCard({
                 <option value="">Choose a run</option>
                 {runs.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.runNumber} ({format(new Date(r.runDate), "MMM d")})
+                    {r.runNumber} ({format(parseLocalDate(r.runDate), "MMM d")})
                   </option>
                 ))}
               </select>

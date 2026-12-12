@@ -2,8 +2,8 @@
 
 // /app/src/app/(dashboard)/app/sales/returns/[id]/ReturnDetailView.tsx
 //
-// Return detail (summary, pickup, inspection, where the piece is, refund,
-// exchange, vendor return, change history). Reads GET /api/returns/:id in the
+// Return detail (summary, pickup or drop-off, inspection, where the piece is,
+// refund, exchange, change history). Reads GET /api/returns/:id in the
 // shared contract (lib/returns/returnDetailContract.ts), so a field the API
 // renames is a compile error here instead of a crash on load. Putting the
 // piece back or writing it off is the store's returned-stock queue
@@ -19,6 +19,8 @@ import { ArrowLeft } from "lucide-react";
 import { getErrorMessage } from "@/lib/toastError";
 import type { ReturnDetail } from "@/lib/returns/returnDetailContract";
 import { RefundPanel } from "./RefundPanel";
+import { receiveStep, type ReceiveStep } from "@/lib/returns/receiveStep";
+import { parseLocalDate } from "@/lib/dateUtils";
 
 const STATUS_LABELS: Record<string, string> = {
   INITIATED: "Initiated",
@@ -66,6 +68,12 @@ const CONDITION_COLORS: Record<string, string> = {
   MINOR_DAMAGE: "bg-yellow-100 text-yellow-800",
   MAJOR_DAMAGE: "bg-orange-100 text-orange-800",
   UNSALVAGEABLE: "bg-red-100 text-red-800",
+};
+
+const RECEIVE_LABELS: Record<ReceiveStep, string> = {
+  schedule: "Schedule Pickup",
+  pickedUp: "Mark Picked Up",
+  received: "Mark Received",
 };
 
 const STATUS_ORDER = [
@@ -199,8 +207,18 @@ export function ReturnDetailView({ id }: { id: string }) {
   const { pickup, inspection, disposition } = returnData;
   const showInspectionCard = isAtOrPastStatus(returnData.status, "RECEIVED");
   const showDispositionCard = disposition.receivedPlace != null;
-  const showVendorCard =
-    returnData.reason === "DEFECTIVE" || returnData.reason === "DAMAGED_IN_DELIVERY";
+  const step = receiveStep(returnData.status, pickup.required);
+  const receiveAction = step && (
+    <div className="mt-4">
+      <Button
+        size="sm"
+        onClick={() => updateStatus(step === "schedule" ? "PICKUP_SCHEDULED" : "RECEIVED")}
+        disabled={updating}
+      >
+        {updating ? "Updating..." : RECEIVE_LABELS[step]}
+      </Button>
+    </div>
+  );
 
   return (
     <div className="max-w-4xl mx-auto mt-8 font-serif">
@@ -286,7 +304,7 @@ export function ReturnDetailView({ id }: { id: string }) {
             {pickup.date && (
               <p>
                 <span className="font-medium text-brand-black">Date:</span>{" "}
-                {format(new Date(pickup.date), "PPP")}
+                {format(parseLocalDate(pickup.date), "PPP")}
               </p>
             )}
             {pickup.timeSlot && (
@@ -300,28 +318,18 @@ export function ReturnDetailView({ id }: { id: string }) {
               </p>
             )}
           </div>
-          {returnData.status === "INITIATED" && (
-            <div className="mt-4">
-              <Button
-                size="sm"
-                onClick={() => updateStatus("PICKUP_SCHEDULED")}
-                disabled={updating}
-              >
-                {updating ? "Updating..." : "Schedule Pickup"}
-              </Button>
-            </div>
-          )}
-          {returnData.status === "PICKUP_SCHEDULED" && (
-            <div className="mt-4">
-              <Button
-                size="sm"
-                onClick={() => updateStatus("PICKUP_COMPLETED")}
-                disabled={updating}
-              >
-                {updating ? "Updating..." : "Mark Picked Up"}
-              </Button>
-            </div>
-          )}
+          {receiveAction}
+        </div>
+      )}
+
+      {/* Drop-off: the customer brings it in */}
+      {!pickup.required && receiveAction && (
+        <div className="bg-white p-6 rounded-lg shadow-md mb-6">
+          <h2 className="text-xl font-semibold mb-3">Drop-off</h2>
+          <p className="text-sm text-brand-gray">
+            The customer brings the piece to the store. Mark it received when it&apos;s here.
+          </p>
+          {receiveAction}
         </div>
       )}
 
@@ -489,32 +497,6 @@ export function ReturnDetailView({ id }: { id: string }) {
           </Button>
         )}
       </div>
-
-      {/* Vendor Return Card */}
-      {showVendorCard && (
-        <div className="bg-white p-6 rounded-lg shadow-md mb-6">
-          <h2 className="text-xl font-semibold mb-3">Vendor Return</h2>
-          {returnData.vendorReturnPOs.length > 0 ? (
-            <div className="text-sm space-y-1">
-              {returnData.vendorReturnPOs.map((po) => (
-                <p key={po.id}>
-                  <span className="font-medium text-brand-black">PO:</span> {po.poNumber}
-                </p>
-              ))}
-            </div>
-          ) : (
-            <div>
-              <p className="text-sm text-brand-gray mb-3">
-                No vendor return PO created yet. Create a negative PO to return this item to the
-                vendor.
-              </p>
-              <Button size="sm" variant="outline" disabled>
-                Return to Vendor
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Change History */}
       <div className="bg-white p-6 rounded-lg shadow-md mb-6">

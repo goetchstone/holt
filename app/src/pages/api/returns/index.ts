@@ -103,11 +103,18 @@ async function handlePost(req: NextApiRequest, res: NextApiResponse, changedBy: 
     reasonNotes,
     pickupRequired,
     pickupAddressId,
+    pickupDate,
+    pickupTimeSlot,
     quantity,
   } = req.body;
 
   if (!salesOrderId || !reason) {
     return res.status(400).json({ error: "salesOrderId and reason are required" });
+  }
+  // The day the customer asked for; going on a run sets the real one.
+  const requestedPickup = pickupRequired && pickupDate ? new Date(pickupDate) : null;
+  if (requestedPickup && Number.isNaN(requestedPickup.getTime())) {
+    return res.status(400).json({ error: "Pickup date isn't a date." });
   }
 
   try {
@@ -166,6 +173,11 @@ async function handlePost(req: NextApiRequest, res: NextApiResponse, changedBy: 
           quantity: quantity != null && quantity !== "" ? (parseQty(quantity) ?? 1) : 1,
           pickupRequired: pickupRequired || false,
           pickupAddressId: pickupAddressId ? Number.parseInt(pickupAddressId) : undefined,
+          pickupDate: requestedPickup ?? undefined,
+          pickupTimeSlot:
+            pickupRequired && typeof pickupTimeSlot === "string" && pickupTimeSlot
+              ? pickupTimeSlot.slice(0, 20)
+              : undefined,
           createdBy: changedBy,
         },
       });

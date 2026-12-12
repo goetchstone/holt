@@ -264,9 +264,9 @@ export const PAGE_ACCESS: Record<string, PageAccess> = {
   "/app/sales/proposals": { permission: "sales.proposal" },
   "/app/sales/proposals/[id]": { permission: "sales.proposal" },
   "/app/sales/quotes/new": { permission: "sales.write" },
-  "/app/sales/returns": { permission: "sales.read" },
-  "/app/sales/returns/[id]": { permission: "sales.read" },
-  "/app/sales/returns/new": { permission: "sales.write" },
+  "/app/sales/returns": { permission: "sales.return" },
+  "/app/sales/returns/[id]": { permission: "sales.return" },
+  "/app/sales/returns/new": { permission: "sales.return" },
   "/app/sales/till": { permission: "sales.read" },
   "/app/sales/till/[id]": { permission: "sales.read" },
   "/app/scan": {
