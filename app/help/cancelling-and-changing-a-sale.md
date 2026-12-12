@@ -26,6 +26,19 @@ Choose **Cancel item** (the ×) on the line, and pick a reason.
 - **If the line's purchase order is acknowledged,** you're asked the same question as for a whole sale: did the vendor agree, or does the store keep the piece?
 - **A line that has gone to the customer** can't be cancelled. Do a return for it.
 
+## Adding a line
+
+**Add Item**, above the lines of a quote or an order, adds a product to this sale. It needs **Write orders**.
+
+1. Search by name, part number or barcode, and pick the product. **Choose another** picks again.
+2. Choose **Floor Stock** or **Special Order**, and **Customer Take**, **Pickup** or **Delivery**.
+3. Set the **Qty** and the **Price**. The price starts at the product's price today, or the customer's trade tier price.
+4. Choose **Add**.
+
+A price further below list than you may give on your own asks for **Manager approval**. The tax is worked out when the line goes on. On an order, a special-order line goes on a draft purchase order to its vendor.
+
+A custom or configured item, a store to pick from, and a hold aren't offered here. To hold a floor-stock line on a quote, add it, then hold it from its row.
+
 ## Replacing a line
 
 Choose **Replace item** (the circling arrows) to swap a line for something else, such as the same frame in a new fabric. Name the replacement. It keeps the line's quantity and price. The old line shows as replaced and no longer counts in any total.

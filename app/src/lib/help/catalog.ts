@@ -81,7 +81,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "cancelling-and-changing-a-sale",
     title: "Cancelling or changing a sale",
     summary:
-      "Cancel a whole sale or one line, replace a line, and what happens to the money and any purchase order.",
+      "Add a line, cancel a whole sale or one line, replace a line, and what happens to the money and any purchase order.",
     screens: ["/app/sales/orders/[id]"],
   },
   {

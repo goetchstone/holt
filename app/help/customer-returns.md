@@ -35,9 +35,9 @@ To keep a restocking fee, it must be mapped to an account first. If it isn't, th
 
 ## Exchanges
 
-**Create Exchange** makes an empty quote for the same customer, store and salesperson, numbered EX-..., and links it to the return. There's no screen yet for adding lines to it.
+**Create Exchange** makes a quote for the same customer, store and salesperson, numbered EX-..., and links it to the return under **Exchange**. Open it and use **Add Item** to put on what the customer is taking instead. See [Cancelling or changing a sale](/app/help/cancelling-and-changing-a-sale). It becomes an order like any quote.
 
-To sell the customer something else meanwhile, refund the return to store credit and spend it on the new sale. The register offers **Store Credit** as a way to pay, and an order's page shows the customer's store credit under its balance, with **Apply**.
+To put what the return is worth toward it, refund the return to store credit and spend it on the exchange. The register offers **Store Credit** as a way to pay, and an order's page shows the customer's store credit under its balance, with **Apply**.
 
 ## Getting the piece back
 

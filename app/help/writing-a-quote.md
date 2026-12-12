@@ -12,6 +12,8 @@ Every sale starts as a quote. Write one under **Sales › New Quote**. It needs 
 4. **Order Notes** for anything the order should carry, such as fabric choices. If you may split a sale, **Split the sale with** names a colleague and **Your share (%)**.
 5. Choose **Create Quote**. The quote opens with its number.
 
+To add to it later, use **Add Item** on the quote: see [Cancelling or changing a sale](/app/help/cancelling-and-changing-a-sale).
+
 A quote keeps nothing off sale except the lines it holds. Anything else on it can be sold to someone else until the quote becomes an order.
 
 If a price is further below list than you may give on your own, **Manager approval** asks for a manager and their PIN, then **Approve**. **Cancel** leaves the quote unsaved on the screen. Managers set their PIN on **My Account**.
