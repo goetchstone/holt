@@ -382,8 +382,11 @@ quote (`returns/[id]/exchange.ts` makes it empty) had no way to get its lines.
   `useDiscountApproval`, the manager's PIN.
 - **The screen sends no cost.** The route takes a sent cost over the product's, so the line costs what
   the product cost the store (landed, else `baseCost`; "A new line's cost" below).
-- **The screen refuses a quantity under 1 or a price under 0** (`newOrderLineProblem`). The route checks
-  neither; see the gap below.
+- **The screen refuses a quantity under 1 or a price under 0** (`newOrderLineProblem`), and the route
+  refuses a quantity of 0 or less or a negative price (`lineAmountProblem`, `lib/sales/lineAmounts.ts`), as
+  the edit and replace paths do: `lineDiscountPercent` measures a negative line by its absolute value, so
+  a negative line would be a credit with no PIN. An edit checks only the fields it changes, since a
+  register return line keeps its negative quantity.
 - **Not offered here:** a custom or configured line (the route mints no product for one, as
   `create-from-cart.ts` does), a pick-from store and a hold (the route takes neither). A quote's
   floor-stock line can be held from the order screen once it is on.
@@ -392,9 +395,10 @@ quote (`returns/[id]/exchange.ts` makes it empty) had no way to get its lines.
   when the order is going ahead. It refuses a cancelled or fulfilled order (400) and a return's own order
   (409). Tested in `__tests__/integration/addLineOnOrderScreen.integration.test.ts`, which drives the
   screen's own search, tier and body, and `__tests__/lib/sales/addLineShared.test.ts`.
-- **Gap:** the route accepts a negative quantity or unit price, and `lineDiscountPercent` measures a
-  negative line by its absolute value, so a request that skips the screen can put a credit line on an
-  order with no PIN.
+- **A special order's PO is costed by the piece.** A sale line's `cost` is the whole line's, so
+  `raiseSpecialOrderPos` divides it by the quantity (`specialOrderUnitCost`, `salePosShared.ts`); it
+  used the line's cost as each piece's, so a 2-piece special order went to the vendor, and into landed
+  cost on receiving, at double (fixed 2026-12-12).
 
 ## Cancelling, changing and deleting a sale (DECISIONS 51)
 

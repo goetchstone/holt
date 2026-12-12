@@ -21,6 +21,7 @@ import {
   recordedTrade,
 } from "@/lib/sales/discountApproval";
 import { lineDiscountPercent } from "@/lib/sales/discountPolicyShared";
+import { lineAmountProblem } from "@/lib/sales/lineAmounts";
 import { productCost } from "@/lib/purchasing/landedCostShared";
 import {
   resolveTaxDistrict,
@@ -72,6 +73,8 @@ export async function handler(
           .status(400)
           .json({ error: "productName, quantity, and unitPrice are required." });
       }
+      const amountProblem = lineAmountProblem(Number(quantity), Number(unitPrice));
+      if (amountProblem) return res.status(400).json({ error: amountProblem });
 
       const order = await prisma.salesOrder.findUnique({
         where: { id: orderId },

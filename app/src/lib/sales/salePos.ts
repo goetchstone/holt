@@ -7,7 +7,12 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createNumberedPurchaseOrder } from "@/lib/purchasing/poNumber";
 import { expectedArrival } from "@/lib/vendorLeadTime";
-import { poStanding, type PoDecision, type PoStanding } from "./salePosShared";
+import {
+  poStanding,
+  specialOrderUnitCost,
+  type PoDecision,
+  type PoStanding,
+} from "./salePosShared";
 
 type Tx = Prisma.TransactionClient;
 
@@ -57,8 +62,6 @@ export async function raiseSpecialOrderPos(orderId: number): Promise<void> {
     if (line.porNumber || line.purchaseOrderItems.length > 0) continue;
     const product = line.product;
     if (!product?.vendorId) continue;
-    // The line's configured cost if it has one, otherwise the catalog's.
-    const lineCost = Number(line.cost || 0);
     const items = byVendor.get(product.vendorId) ?? [];
     items.push({
       // Its goods arrive committed to this line while it's active, and free once it isn't.
@@ -67,7 +70,11 @@ export async function raiseSpecialOrderPos(orderId: number): Promise<void> {
       partNo: product.productNumber,
       productName: product.name,
       orderedQuantity: line.orderedQuantity,
-      unitCost: lineCost > 0 ? lineCost : Number(product.baseCost || 0),
+      unitCost: specialOrderUnitCost(
+        Number(line.cost || 0),
+        Number(line.orderedQuantity),
+        Number(product.baseCost || 0),
+      ),
     });
     byVendor.set(product.vendorId, items);
   }

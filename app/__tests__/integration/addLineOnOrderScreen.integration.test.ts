@@ -310,20 +310,26 @@ describe("Add Item puts the product on this order", () => {
     expect(await prisma.orderLineItem.count({ where: { salesOrderId: quote.id } })).toBe(1);
   });
 
-  it("raises a special order's PO when the line goes on an order", async () => {
+  it("raises a special order's PO when the line goes on an order, at one piece's cost", async () => {
     const w = await world();
     const sale = await order(w, "ORDER", w.walkIn.id);
     const line = await screenLine(sale.id);
-    const res = await add(sale.id, { ...line, source: "ORDER", fulfillment: "DELIVERY" });
+    const res = await add(sale.id, {
+      ...line,
+      quantity: 2,
+      source: "ORDER",
+      fulfillment: "DELIVERY",
+    });
     expect(res.statusCode).toBe(201);
     const po = await prisma.purchaseOrder.findFirstOrThrow({
       where: { salesOrderId: sale.id },
       include: { lineItems: true },
     });
     expect(po.vendorId).toBe(w.vendor.id);
-    expect(po.lineItems.map((l) => [l.orderLineItemId, Number(l.orderedQuantity)])).toEqual([
-      [res.body.id, 1],
-    ]);
+    // The sale line's cost is the line's (800); the PO's is the piece's.
+    expect(
+      po.lineItems.map((l) => [l.orderLineItemId, Number(l.orderedQuantity), Number(l.unitCost)]),
+    ).toEqual([[res.body.id, 2, 400]]);
   });
 });
 
@@ -354,5 +360,19 @@ describe("Add Item is refused where the order can't change", () => {
     expect(res.statusCode).toBe(409);
     expect(res.body.error).toContain("RET-2");
     expect(await prisma.orderLineItem.count({ where: { salesOrderId: returnOrder.id } })).toBe(0);
+  });
+
+  // Sent around the screen: the discount check sizes a line by its absolute
+  // value, so a negative one would be a credit with no manager PIN.
+  it.each([
+    [{ quantity: -1 }, "Quantity must be positive."],
+    [{ price: -500 }, "Unit price must be zero or more."],
+  ])("a negative line (%o), writing nothing", async (change, why) => {
+    const w = await world();
+    const quote = await order(w, "QUOTE", w.walkIn.id);
+    const res = await add(quote.id, { ...(await screenLine(quote.id)), ...change });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toBe(why);
+    expect(await prisma.orderLineItem.count({ where: { salesOrderId: quote.id } })).toBe(0);
   });
 });
