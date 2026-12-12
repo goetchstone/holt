@@ -200,7 +200,12 @@ describe("Till variance discipline — real DB", () => {
     await handleOpenTill(openReq, openRes, cashierSession, prisma);
 
     expect(openRes.statusCode).toBe(409);
-    expect((openRes.body as { error: string }).error).toMatch(/blocked/i);
+    // Says what to do in the app, never a route to call.
+    const refusal = (openRes.body as { error: string }).error;
+    expect(refusal).toMatch(/blocked/i);
+    expect(refusal).toContain("Till screen");
+    expect(refusal).not.toMatch(/\/api\//);
+    expect(blockedRegister.blockReason).not.toMatch(/\/api\//);
 
     const tillCount = await prisma.till.count({ where: { registerId: register.id } });
     expect(tillCount).toBe(1); // only the original till -- no new one was created
