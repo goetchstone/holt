@@ -1,15 +1,14 @@
 // /app/src/pages/api/warehouse/awaiting-delivery.ts
 //
-// Returns orders with status ORDER and no invoice — these have not been
-// delivered/fulfilled. Grouped by age: This Month, Last 30 Days, 1-3 Months,
-// 3-6 Months, 6-12 Months, Over 1 Year.
+// Every order still at status ORDER: sold, and not yet delivered or collected.
+// Counted by age: Last 30 Days, 1-3 Months, 3-6 Months, 6-12 Months, Over 1 Year.
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/logger";
 import { computeBalance } from "@/lib/paymentBalance";
-import { COUNTED_LINE_FILTER } from "@/lib/salesOrderRevenue";
+import { COUNTED_ITEM_LINE, COUNTED_LINE_FILTER } from "@/lib/salesOrderRevenue";
 
 interface LinkedPO {
   id: number;
@@ -34,7 +33,6 @@ export interface AwaitingDeliveryOrder {
   customerName: string;
   storeName: string | null;
   lineItemCount: number;
-  hasInvoice: boolean;
   ageInDays: number;
   dispatchStatus: string | null;
   linkedPOs: LinkedPO[];
@@ -45,8 +43,9 @@ export interface AwaitingDeliveryOrder {
   balanceDue: number;
 }
 
+// Transfer stock, as the page and its sibling Outbound and warehouse dashboard routes.
 export default requirePermission(
-  "purchasing.receive",
+  "inventory.transfer",
   async (req: NextApiRequest, res: NextApiResponse) => {
     if (req.method !== "GET") {
       return res.status(405).json({ error: "Method not allowed" });
@@ -60,7 +59,10 @@ export default requirePermission(
         include: {
           customer: { select: { firstName: true, lastName: true } },
           store: { select: { name: true } },
-          _count: { select: { lineItems: true } },
+          // Goods to deliver (rules 31, 33): cancelled, replaced, zero and gift card lines out.
+          _count: {
+            select: { lineItems: { where: { ...COUNTED_ITEM_LINE, orderedQuantity: { not: 0 } } } },
+          },
           lineItems: {
             select: {
               id: true,
@@ -121,7 +123,6 @@ export default requirePermission(
           customerName: `${custFirst} ${custLast}`.trim() || o.salesperson || "Unknown",
           storeName: o.store?.name ?? o.storeLocation ?? null,
           lineItemCount: o._count.lineItems,
-          hasInvoice: false,
           ageInDays,
           dispatchStatus: o.dispatchStatus,
           linkedPOs,

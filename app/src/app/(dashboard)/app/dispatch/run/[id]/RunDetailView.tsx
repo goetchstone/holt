@@ -78,7 +78,7 @@ type DeliveryRun = {
   vehicle: { id: number; name: string; type: string; capacity: number };
   driver: StaffMember | null;
   stops: Stop[];
-  pickLists?: { id: number; pickListNumber: string }[];
+  pickLists: { id: number; pickListNumber: string }[];
   aboard: AboardLine[];
 };
 
@@ -358,9 +358,18 @@ export function RunDetailView({ id }: { id: string }) {
           <FileText className="w-4 h-4 mr-1" />
           Generate Pick List
         </Button>
-        {run.pickLists && run.pickLists.length > 0 && (
-          <span className="text-sm text-brand-gray flex items-center">
-            Pick list: {run.pickLists.map((pl) => pl.pickListNumber).join(", ")}
+        {run.pickLists.length > 0 && (
+          <span className="text-sm text-brand-gray flex flex-wrap items-center gap-x-2">
+            Pick list:
+            {run.pickLists.map((pl) => (
+              <Link
+                key={pl.id}
+                href={`/app/dispatch/pick-list/${pl.id}`}
+                className="text-brand-blue hover:underline min-h-[44px] inline-flex items-center"
+              >
+                {pl.pickListNumber}
+              </Link>
+            ))}
           </span>
         )}
       </div>

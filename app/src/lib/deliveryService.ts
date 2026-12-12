@@ -49,6 +49,15 @@ export const UNASSIGNED_DELIVERY_WHERE = {
   status: { in: ["PENDING", "SCHEDULED", "CONFIRMED", "IN_PROGRESS"] },
 } satisfies Prisma.ServiceAppointmentWhereInput;
 
+/**
+ * A delivery on a run: its stop is still to do. A completed stop is not, or the rest of
+ * a part delivery would never come back to the dispatch board.
+ */
+export const ON_A_RUN_DELIVERY_WHERE = {
+  type: "DELIVERY",
+  deliveryStop: { is: { status: { not: "COMPLETED" } } },
+} satisfies Prisma.ServiceAppointmentWhereInput;
+
 export function isValidRunTransition(from: DeliveryRunStatus, to: DeliveryRunStatus): boolean {
   return VALID_RUN_TRANSITIONS[from]?.includes(to) ?? false;
 }
@@ -187,9 +196,9 @@ export async function generatePickList(
 type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 /**
- * Assign a sales order to a delivery run. Creates a ServiceAppointment
- * (DELIVERY, SCHEDULED) and a DeliveryStop (PENDING) in one step.
- * Used by both the dispatch board drag-and-drop and the planner pencil-in.
+ * Assign a sales order to a delivery run: a DeliveryStop (PENDING) for its delivery
+ * waiting in the dispatch pool, else for a new ServiceAppointment (DELIVERY,
+ * SCHEDULED). Used by both the dispatch board drag-and-drop and the planner pencil-in.
  */
 export async function assignOrderToRun(
   tx: TxClient,
@@ -211,39 +220,29 @@ export async function assignOrderToRun(
   });
   if (!order) throw new Error("Order not found");
 
-  // Check if order already has a DELIVERY appointment on a run
   const existing = await tx.serviceAppointment.findFirst({
-    where: {
-      salesOrderId: opts.salesOrderId,
-      type: "DELIVERY",
-      deliveryStop: { isNot: null },
-    },
+    where: { ...ON_A_RUN_DELIVERY_WHERE, salesOrderId: opts.salesOrderId },
     select: { id: true },
   });
   if (existing) throw new Error("Order is already assigned to a run");
 
-  // The zone that delivers to the order's address, else its customer's: the
-  // same lookup that prices its delivery fee (lib/delivery/deliveryFee.ts).
-  const zone = await zoneForZip(tx, await orderDeliveryZip(tx, order));
-  const deliveryZoneId = zone?.id ?? null;
-
-  // Generate appointment number
-  const dateStr = opts.runDate.toISOString().slice(0, 10).replace(/-/g, "");
-  const count = await tx.serviceAppointment.count({ where: { type: "DELIVERY" } });
-  const appointmentNumber = `DEL-${dateStr}-${String(count + 1).padStart(3, "0")}`;
-
-  const appointment = await tx.serviceAppointment.create({
-    data: {
-      appointmentNumber,
-      type: "DELIVERY",
-      status: "SCHEDULED",
-      salesOrderId: opts.salesOrderId,
-      customerId: order.customerId,
-      scheduledDate: opts.runDate,
-      deliveryZoneId,
-      createdBy: opts.createdBy,
-    },
+  // The rest of a part delivery, or a failed or undone one, goes on the run itself, so
+  // it isn't left in Add Stop's list as well.
+  const waiting = await tx.serviceAppointment.findFirst({
+    where: { ...UNASSIGNED_DELIVERY_WHERE, salesOrderId: opts.salesOrderId },
+    orderBy: { id: "asc" },
+    select: { id: true, status: true },
   });
+
+  const appointment = waiting
+    ? await tx.serviceAppointment.update({
+        where: { id: waiting.id },
+        data: {
+          scheduledDate: opts.runDate,
+          ...(waiting.status === "PENDING" ? { status: "SCHEDULED" as const } : {}),
+        },
+      })
+    : await createRunAppointment(tx, order, opts);
 
   const lastStop = await tx.deliveryStop.findFirst({
     where: { deliveryRunId: opts.runId },
@@ -262,6 +261,33 @@ export async function assignOrderToRun(
   });
 
   return { stopId: stop.id, appointmentId: appointment.id, stopOrder: nextOrder };
+}
+
+async function createRunAppointment(
+  tx: TxClient,
+  order: { id: number; customerId: number | null; deliveryAddressId: number | null },
+  opts: { runDate: Date; createdBy: string | null },
+) {
+  // The zone that delivers to the order's address, else its customer's: the
+  // same lookup that prices its delivery fee (lib/delivery/deliveryFee.ts).
+  const zone = await zoneForZip(tx, await orderDeliveryZip(tx, order));
+
+  const dateStr = opts.runDate.toISOString().slice(0, 10).replace(/-/g, "");
+  const count = await tx.serviceAppointment.count({ where: { type: "DELIVERY" } });
+  const appointmentNumber = `DEL-${dateStr}-${String(count + 1).padStart(3, "0")}`;
+
+  return tx.serviceAppointment.create({
+    data: {
+      appointmentNumber,
+      type: "DELIVERY",
+      status: "SCHEDULED",
+      salesOrderId: order.id,
+      customerId: order.customerId,
+      scheduledDate: opts.runDate,
+      deliveryZoneId: zone?.id ?? null,
+      createdBy: opts.createdBy,
+    },
+  });
 }
 
 /**

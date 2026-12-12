@@ -72,9 +72,9 @@ Three dispatch planning pages under `/dispatch/`:
 
 ### Ready to Deliver (`/dispatch/ready-to-deliver`)
 
-Shows ORDER-status orders where all items are physically in the warehouse. "Ready" is determined by PO-based in-stock logic: an order is ready when it has no POs, or every PO is `RECEIVED_FULL` / `SHORT_CLOSED`. Orders already assigned to a delivery run are excluded.
+Shows ORDER-status orders where all items are physically in the warehouse. "Ready" is determined by PO-based in-stock logic: an order is ready when it has no POs, or every PO is `RECEIVED_FULL` / `SHORT_CLOSED`. Orders on a run are excluded, by the board's rule ("On a run" below), so the rest of a part delivery is listed again.
 
-Grouped by delivery zone. Shows days waiting (color-coded: green <3d, amber 3-7d, red >7d) and scheduling status. Summary cards: total orders, scheduled, needs scheduling, zone count.
+Grouped by delivery zone, longest waiting first. **Days Waiting** (color-coded: green <3d, amber 3-7d, red >7d) counts from when the order became ready to go: the latest receipt (`ReceivingRecord.receivedDate`) across its POs, or its order date when it has no PO (`lib/delivery/readySince.ts`). A PO counted as received with no receipt on record, as an imported one can be, has no such day: the column shows "—" and the order sorts last. Before 2026-12-12 it counted from the order date. "Scheduled" reads the order's waiting delivery appointment (`UNASSIGNED_DELIVERY_WHERE`), so a completed stop's past date no longer reads as scheduled. Summary cards: total orders, scheduled, needs scheduling, zone count.
 
 **API**: `GET /api/dispatch/ready-to-deliver`
 
@@ -84,7 +84,7 @@ Forward-looking planning tool for inbound POs (SUBMITTED, CONFIRMED, RECEIVED_PA
 
 **Features**:
 
-- Zones start collapsed. Clickable metric cards filter by "Due This Week", "Due Next Week", "No ESD", or all.
+- Zones start collapsed. Clickable metric cards filter by "Due This Week", "Due Next Week", "2-4 Weeks", "No ESD", or all ("Total Inbound"). Weeks start on Monday. "2-4 Weeks" is an ESD after next week, through the end of the fourth week from this one. An ESD already past, or further out, is counted only in Total Inbound.
 - Customer context badges: green "N in stock" (other orders ready now), blue "N more inbound" (other orders also pending). Helps decide partial vs. full delivery.
 - Pencil-in: inline date picker per PO row. Creates/reuses a PLANNING delivery run for the chosen date and assigns the order. Green "Planned: date" badge appears; tap to remove. Penciled-in orders appear on the dispatch board for that date.
 
@@ -98,11 +98,26 @@ The pencil-in creates real records (ServiceAppointment SCHEDULED + DeliveryStop 
 
 Drag-and-drop board for assigning customer orders to delivery runs (trucks). Left panel shows unassigned customers grouped by zone (collapsed by default). Right panel shows trucks with sortable stop lists.
 
-Uses `@dnd-kit/core` with reusable components in `components/dnd/`. Dropping a customer auto-creates a `ServiceAppointment` (DELIVERY type) and `DeliveryStop` record for each of their orders.
+Uses `@dnd-kit/core` with reusable components in `components/dnd/`. Dropping a customer puts a `DeliveryStop` on the run for each of their orders (`assignOrderToRun`). An order with a delivery appointment waiting in the pool (the rest of a part delivery, or a failed or undone delivery) gets the stop on that appointment, which becomes SCHEDULED if it was PENDING. Any other order gets a new `ServiceAppointment` (DELIVERY, SCHEDULED). So an order put on a run from the board also leaves the run page's Add Stop list. Before 2026-12-12 the board always made a new appointment and left the waiting one in Add Stop's list.
+
+**On a run** (`ON_A_RUN_DELIVERY_WHERE`, `lib/deliveryService.ts`) is a DELIVERY appointment whose stop is not COMPLETED. An order counts as on a run when it has one. That keeps it off the board's Unassigned and off Ready to Deliver. `assignOrderToRun` refuses it ("Order is already assigned to a run"), and the planner reads its "Planned" date from it. A completed stop does not count, so after a part delivery the order's rest is back on Unassigned. Until 2026-12-12 any stop counted, completed or not, so the rest never came back to the board and could go out only through Add Stop.
 
 In-stock filter (default: on) requires ALL of a customer's orders to have all POs received. A customer with any order still pending will not appear when the filter is on.
 
+The trucks' item counts (`GET /api/dispatch/runs?include=stops`, `_count.lineItems`) count goods lines only (`COUNTED_ITEM_LINE`, quantity not 0): cancelled, replaced, zero-quantity and gift card lines are left out (rules 31, 33).
+
 **API**: `GET /api/dispatch/orders-by-zone` (unassigned orders by zone), plus run/stop/vehicle CRUD endpoints under `api/dispatch/`.
+
+### A run's page (`/dispatch/run/[id]`)
+
+- **Pick list**: each pick list generated for the run is a link to its page (`/app/dispatch/pick-list/[id]`). `GET /api/dispatch/runs/[id]` answers `pickLists` (id and number, oldest first). Before 2026-12-12 the route did not send them, so the page showed no pick list at all.
+- **Add Stop** lists the dispatch pool (`GET /api/dispatch/unassigned`, `UNASSIGNED_DELIVERY_WHERE`): delivery appointments in an open status with no stop. It lists appointments, not orders, so an order never put on a run is not in it; that order is on the board. The rest of a part delivery is in both.
+
+### The driver's screen (`/dispatch/driver`)
+
+Opens today's in-progress run whose driver is the signed-in staff member (`GET /api/dispatch/runs?driver=me`, found by `sessionStaffMember`). If they drive more than one, it lists those to choose from. If they drive none, it says so and lists every run in progress today to choose from, with each run's truck and driver. With no run in progress it says so. The rule is `driverRunChoice` (`lib/fulfilment/driverRun.ts`); the choice holds until the page is reloaded or the run is completed. Before 2026-12-12 it opened the first in-progress run of the day, whoever drove it. The screen fits a 375px phone: the page and the signature pad had minimum widths that made it scroll sideways.
+
+**Reaching these screens.** The Warehouse hub (`app/(dashboard)/app/warehouse/page.tsx`) has a "Driver's Screen" card and a "Pickup Schedule" card (`/app/warehouse/pickups`). A card shows to whoever its page opens for (`lib/auth/hubCards.ts`): Operate warehouse for the driver's screen, Take returns (`sales.return`) for the pickup schedule.
 
 **The store's order flags (GAP-07, 2026-11-03)** show as chips beside each unassigned order on the board, under the customer on a run's page and on the driver's stop card: "Call before delivery", "Fragile" (sales-orders.md "Invoice tools"). `orders-by-zone` answers them sorted; `GET /api/dispatch/runs` and `GET /api/dispatch/runs/[id]` select them as stored, and the screens sort them with `flagRefsOf` (`lib/sales/orderFlagsShared.ts`).
 
@@ -125,7 +140,8 @@ floor", DECISIONS #23). `PUT /api/dispatch/stops/[id]` decides nothing itself:
     Nothing at all is refused: that stop could not be done.
     A new PENDING DELIVERY appointment for the rest goes into the unassigned
     pool (`/api/dispatch/unassigned`), copying the customer, address, zone and
-    access notes. The order's change log gets PARTLY_DELIVERED.
+    access notes. The order is back on the board's Unassigned and on Ready to
+    Deliver ("On a run" above). The order's change log gets PARTLY_DELIVERED.
   - **A return pickup** (`RETURN_PICKUP`) sets the return to PICKUP_COMPLETED
     and the appointment to COMPLETED. It is never a handover.
 - **Could not be done** (`{ failReason }`, "Couldn't deliver" / "Couldn't
@@ -322,9 +338,11 @@ Held by `serviceRouteKeys.integration.test.ts`.
 - `lib/fulfilment/handover.ts` -- `markHandedOver` (the handover) and `recordDelivery` (a part delivery). Since 2026-11-30 the handover also puts the order on its customer's account if it was not there yet (`syncOrderLedger`): a quote handed over straight from the counter becomes `FULFILLED` without ever going through `promoteQuoteToOrder`, and was owed by nobody's ledger (`sales-orders.md`, "An order on its customer's account"). An order already on the account posts nothing more.
 - `lib/fulfilment/returnPickup.ts` -- `scheduleReturnPickup`, `completeReturnPickup`
 - `lib/fulfilment/deliveredLines.ts` -- the driver screen's delivered counts (pure)
+- `lib/fulfilment/driverRun.ts` -- `driverRunChoice`: which run the driver's screen opens, or which to choose from (pure)
+- `lib/delivery/readySince.ts` -- Ready to Deliver's Days Waiting: `readySince`, `daysWaiting` (pure)
 
 - `lib/serviceDispatchService.ts` -- transitions, number generation, auto-sync
-- `lib/deliveryService.ts` -- delivery zone resolution, assignOrderToRun(), findOrCreatePlanningRun(), `generatePickList()` (a run's or an order's pick list, written from the pull list in `lib/fulfilment/pullList.ts`: active lines only, the order's own committed stock at the place it sits, what is already staged or at the pickup place left off, units at another store flagged), `pickListForClient()` (every pick-list response goes through it: a line's quantity is Decimal, a part roll, and is sent as a number)
+- `lib/deliveryService.ts` -- `UNASSIGNED_DELIVERY_WHERE` (the pool) and `ON_A_RUN_DELIVERY_WHERE` (on a run), delivery zone resolution, assignOrderToRun(), findOrCreatePlanningRun(), `generatePickList()` (a run's or an order's pick list, written from the pull list in `lib/fulfilment/pullList.ts`: active lines only, the order's own committed stock at the place it sits, what is already staged or at the pickup place left off, units at another store flagged), `pickListForClient()` (every pick-list response goes through it: a line's quantity is Decimal, a part roll, and is sent as a number)
 - `lib/paymentBalance.ts` -- `computeBalance()` used by dispatch board for balance due
 - `pages/api/dispatch/` -- dispatch API endpoints (orders-by-zone, ready-to-deliver, delivery-planner, pencil-in, runs, stops, vehicles, assign-order)
 - `app/(dashboard)/app/dispatch/` -- dispatch pages (board, ready-to-deliver, planner, run, pick list, driver), all on `warehouse.operate`
@@ -371,7 +389,9 @@ Not covered: two Apply requests racing. The test database's pool has one connect
 
 Covered: `stockDelivery.integration.test.ts` (part delivery, the handover after it, a stop completed once, over-delivery refused, a failed stop back in the pool); `returnPickupStop.integration.test.ts` (scheduling once, kept off the pull list and picks, completion is not a handover, a failed pickup scheduled again); `deliveredLines.test.ts`; `deliveryRunStatus.integration.test.ts` (an open stop holds the run open, a failed stop does not, a planning run cannot be completed); `stockTruck.integration.test.ts` (the run's truck: loaded from the bay, delivered from first, a failed stop's units aboard until unloaded, no completion with anything aboard).
 
-Gaps: the rest of `deliveryService.ts` (zones, assignOrderToRun, findOrCreatePlanningRun) has no tests. Pencil-in endpoint has no tests.
+Covered: `dispatchPool.integration.test.ts` (the rest of a part delivery back on the board, Ready to Deliver and Add Stop's list; assigning it from the board uses its waiting appointment and only once; a new order gets a new appointment; Days Waiting from the last receipt, the order date, or not on record; `?driver=me`; a run's pick lists; Awaiting Delivery's key and goods count); `readySince.test.ts`; `driverRun.test.ts`.
+
+Gaps: zones and findOrCreatePlanningRun in `deliveryService.ts` have no tests. Pencil-in endpoint has no tests.
 
 ## Data Cleanup
 
@@ -421,4 +441,4 @@ Cutover bridge for the team's Excel-based customer-service workflow. Until the G
 
 ---
 
-Last verified: 2026-11-21 (who opens the dispatch pages and may use the dispatch and service routes, and Left open); the rest 2026-10-21
+Last verified: 2026-12-12 (Ready to Deliver, the planner's cards, the board's "On a run", a run's page and the driver's screen); 2026-11-21 (who opens the dispatch pages and may use the dispatch and service routes, and Left open); the rest 2026-10-21
