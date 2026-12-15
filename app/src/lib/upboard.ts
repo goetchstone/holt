@@ -221,7 +221,7 @@ interface ActionContext {
 }
 
 /** Each action's own change; compaction after it closes gaps and settles who is UP. */
-const HANDLERS: Record<UpBoardAction, (c: ActionContext) => Promise<number | null>> = {
+const ACTIONS: Record<UpBoardAction, (c: ActionContext) => Promise<number | null>> = {
   async take_customer({ tx, entry, customerNote, actorEmail, now }) {
     if (entry.status !== "UP") throw new ApiError(400, "Not currently UP.");
     await tx.upBoardEntry.update({
@@ -294,9 +294,6 @@ const HANDLERS: Record<UpBoardAction, (c: ActionContext) => Promise<number | nul
   },
 };
 
-// A Map, so a requested name like "constructor" never reaches Object.prototype.
-const ACTIONS = new Map(Object.entries(HANDLERS));
-
 /** Move a person through the rotation; answers with their board as it now stands. */
 export async function act(
   input: {
@@ -308,8 +305,9 @@ export async function act(
   now = new Date(),
 ): Promise<{ board: BoardRow[]; interactionId: number | null }> {
   const { action } = input;
-  const run = typeof action === "string" ? ACTIONS.get(action) : undefined;
-  if (typeof run !== "function") {
+  // Our own constant picks the handler, never the request's text ("constructor" and the like).
+  const name = UP_BOARD_ACTIONS.find((known) => known === action);
+  if (!name) {
     throw new ApiError(
       400,
       `Unknown action: ${String(action)}. Use: ${UP_BOARD_ACTIONS.join(", ")}`,
@@ -322,7 +320,7 @@ export async function act(
       include: { store: { select: { id: true, name: true } } },
     });
     if (!entry) throw new ApiError(404, "Not on any up-board. Clock in first.");
-    const interactionId = await run({
+    const interactionId = await ACTIONS[name]({
       tx,
       entry,
       customerNote: input.customerNote?.trim() || null,
