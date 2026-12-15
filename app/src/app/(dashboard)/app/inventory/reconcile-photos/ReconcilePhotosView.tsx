@@ -121,7 +121,9 @@ export function ReconcilePhotosView() {
     if (!selectedLocation) return;
     setLoading(true);
     try {
-      const res = await axios.get(`/api/inventory/unidentified-scans?location=${selectedLocation}`);
+      const res = await axios.get("/api/inventory/unidentified-scans", {
+        params: { location: selectedLocation },
+      });
       setScans(res.data);
     } catch {
       toast.error(`Failed to load scans for ${selectedLocation}.`);

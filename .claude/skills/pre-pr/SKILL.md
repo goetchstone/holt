@@ -171,6 +171,17 @@ finds them. VAL-04 (#183) removed two such literals and left both entries
 All required status checks COMPLETED + SUCCESS, gate state in the PR body
 matches what was actually scanned, no unaddressed reviewer comments.
 
+## 16. A read that decides a write is made under that write's lock (rule 68)
+
+For each write this PR adds or changes that depends on a read (a balance, a
+status, a count, "already exists", "already ran"), the PR body says where the
+read happens: inside the write's transaction, and after which lock. A check
+before the transaction can stay as a quick answer; the one under the lock
+decides. A money or access write gets a race test that holds the row from a
+second connection (copy `tillCloseAtomic.integration.test.ts`). The last-admin
+guard ran on every path but outside any transaction, and two admins switching
+each other off both got 200 until #148 locked the admin rows first.
+
 ---
 
 **The pilot doesn't fly without checking. The PR doesn't open without this
