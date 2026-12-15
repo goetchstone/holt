@@ -48,6 +48,10 @@ const PICKERS: Readonly<Record<string, Picker>> = {
   discounts: (s) => ({ discountLimitPercent: s.discountLimitPercent }),
   pricing: (s) => ({ pricing: { ...s.pricing } }),
   "split-sales": (s) => ({ defaultSplitPercent: s.defaultSplitPercent }),
+  "till-counts": (s) => ({
+    tillVarianceNoteOver: s.tillVarianceNoteOver,
+    tillVarianceBlockOver: s.tillVarianceBlockOver,
+  }),
   "follow-ups": (s) => ({
     followUpEmailHour: s.followUpEmailHour ?? null,
     outreachMinLifetimeSpend: s.outreachMinLifetimeSpend ?? null,

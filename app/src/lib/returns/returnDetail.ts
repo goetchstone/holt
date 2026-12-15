@@ -79,7 +79,6 @@ const RETURN_DETAIL_INCLUDE = {
     orderBy: { paymentDate: "asc" },
   },
   exchangeOrder: { select: { id: true, orderno: true } },
-  vendorReturnPOs: { select: { id: true, poNumber: true } },
 } satisfies Prisma.ReturnInclude;
 
 type ReturnRow = Prisma.ReturnGetPayload<{ include: typeof RETURN_DETAIL_INCLUDE }>;
@@ -263,6 +262,5 @@ export async function loadReturnDetail(db: Db, id: number): Promise<ReturnDetail
     },
     money: await moneyOf(db, ret),
     exchangeOrder: ret.exchangeOrder,
-    vendorReturnPOs: ret.vendorReturnPOs,
   };
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import Modal from "@/components/ui/Modal";
 
 export function BulkAssignBar({
   clientCount,
@@ -16,19 +17,15 @@ export function BulkAssignBar({
 }>) {
   const [toStaffId, setToStaffId] = useState("");
   const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const target = options.find((option) => String(option.id) === toStaffId);
 
   async function handleAssign() {
     if (!target) return;
-    const confirmed = confirm(
-      `Assign ${clientCount.toLocaleString("en-US")} clients who worked with ${workedWith} to ${target.displayName}?\n\n` +
-        `Their quotes with no owner will show in ${target.displayName}'s pipeline, and their future leads go to ${target.displayName}. ` +
-        "Who each sale is credited to doesn't change.",
-    );
-    if (!confirmed) return;
     setSaving(true);
     try {
       await onAssign(target.id, target.displayName);
+      setConfirming(false);
     } finally {
       setSaving(false);
     }
@@ -54,9 +51,29 @@ export function BulkAssignBar({
           </option>
         ))}
       </select>
-      <Button onClick={handleAssign} disabled={!target || saving} className="min-h-[44px]">
-        {saving ? "Assigning..." : "Assign all"}
+      <Button
+        onClick={() => setConfirming(true)}
+        disabled={!target || saving}
+        className="min-h-[44px]"
+      >
+        Assign all
       </Button>
+      {confirming && target && (
+        <Modal
+          title={`Assign ${clientCount.toLocaleString("en-US")} clients to ${target.displayName}?`}
+          onClose={() => setConfirming(false)}
+          onSave={handleAssign}
+          saving={saving}
+          saveLabel="Assign all"
+          savingLabel="Assigning..."
+        >
+          <p className="text-sm text-brand-black">
+            The clients who worked with {workedWith}: their quotes with no owner will show in{" "}
+            {target.displayName}&apos;s pipeline, and their future leads go to {target.displayName}.
+            Who each sale is credited to doesn&apos;t change.
+          </p>
+        </Modal>
+      )}
     </div>
   );
 }

@@ -1,37 +1,27 @@
 // /app/src/pages/api/upboard/[store].ts
-// GET /api/upboard/[store] — get the up-board for a store
-// Auto-expires shifts older than 9 hours on every read.
+// GET /api/upboard/[store]: one store's board, by StoreLocation id. Closes any
+// shift left open past the limit first (lib/upboard.ts).
 
-import { requirePermission } from "@/lib/auth/requireAuth";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { requirePermission } from "@/lib/auth/requireAuth";
 import { isModuleEnabled } from "@/lib/modules/requireModule";
-import { prisma } from "@/lib/prisma";
-import { expireStaleShifts } from "@/lib/upboard";
+import { badRequest, handleError, methodNotAllowed } from "@/lib/apiResponse";
+import { parseId, readBoard } from "@/lib/upboard";
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!(await isModuleEnabled("upBoard"))) {
     return res.status(404).json({ error: "Module not enabled" });
   }
+  if (req.method !== "GET") return methodNotAllowed(res, ["GET"]);
 
-  const store = req.query.store as string;
+  const storeLocationId = parseId(req.query.store);
+  if (!storeLocationId) return badRequest(res, "The store must be a store's id.");
 
-  if (req.method === "GET") {
-    // Clean up expired shifts before returning board state
-    await expireStaleShifts();
-
-    const entries = await prisma.upBoardEntry.findMany({
-      where: { storeLocation: store },
-      include: {
-        staffMember: {
-          select: { id: true, displayName: true, role: true },
-        },
-      },
-      orderBy: { position: "asc" },
-    });
-    return res.json(entries);
+  try {
+    return res.json(await readBoard(storeLocationId));
+  } catch (err) {
+    return handleError(res, err, "GET /upboard/[store]");
   }
-
-  return res.status(405).json({ error: "Method not allowed" });
 }
 
 export default requirePermission("staff.self", handler);

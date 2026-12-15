@@ -94,7 +94,7 @@ describe("helpForScreen", () => {
   });
 
   it("finds none for a screen without one, a deeper path, or nothing", () => {
-    expect(helpForScreen("/app/sales/orders")).toBeUndefined();
+    expect(helpForScreen("/app/sales/invoices")).toBeUndefined();
     expect(helpForScreen("/app/sales/orders/42/edit")).toBeUndefined();
     expect(helpForScreen(undefined)).toBeUndefined();
     expect(helpForScreen(["/app/admin/audit"])).toBeUndefined();

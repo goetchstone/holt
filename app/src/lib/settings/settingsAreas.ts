@@ -126,6 +126,15 @@ export const SETTINGS_AREAS: readonly SettingsArea[] = [
     fields: ["defaultSplitPercent"],
   },
   {
+    slug: "till-counts",
+    title: "Till counts",
+    summary:
+      "How far a till's cash may be out before closing needs a note, or the register is blocked.",
+    group: "sales",
+    fields: ["tillVarianceNoteOver", "tillVarianceBlockOver"],
+    module: "tills",
+  },
+  {
     slug: "follow-ups",
     title: "Morning email and follow-ups",
     summary: "When salespeople get their morning email, and which past clients it suggests.",

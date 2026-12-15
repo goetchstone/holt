@@ -42,8 +42,6 @@ const ACCEPTED: Record<string, string> = {
     "Zero unresolved rows in the reference dataset; every spelling resolves.",
   "CustomerInteraction.storeLocation":
     "StoreLocation mirror, same as SalesOrder and Payment: one spelling per StoreLocation row, written alongside the FK rather than instead of it.",
-  "UpBoardEntry.storeLocation":
-    "StoreLocation mirror. The up-board is per-store and always writes both, so the text has never diverged from the FK in the reference dataset.",
   "ServiceCase.storeLocation":
     "StoreLocation mirror. Service cases are opened against a store and record both; no unresolved rows in the reference dataset.",
   "InventoryTransfer.fromLocation":

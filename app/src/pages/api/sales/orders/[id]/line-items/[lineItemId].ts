@@ -31,6 +31,7 @@ import {
   recordedTrade,
 } from "@/lib/sales/discountApproval";
 import { lineDiscountPercent } from "@/lib/sales/discountPolicyShared";
+import { lineAmountProblem } from "@/lib/sales/lineAmounts";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { logError } from "@/lib/logger";
 import { resyncOrderAllocation } from "@/lib/inventory/orderInventorySync";
@@ -421,14 +422,10 @@ export async function handler(
         // unit price at the original quantity. `??`, not `||`: a zero unit
         // price is a price.
         const replQuantity = Number(replacement.quantity ?? lineItem.orderedQuantity);
-        if (!Number.isFinite(replQuantity) || replQuantity <= 0) {
-          return res.status(400).json({ error: "Quantity must be positive." });
-        }
         const originalUnitPrice = Number(lineItem.netPrice) / Number(lineItem.orderedQuantity || 1);
         const replUnitPrice = Number(replacement.unitPrice ?? originalUnitPrice);
-        if (!Number.isFinite(replUnitPrice) || replUnitPrice < 0) {
-          return res.status(400).json({ error: "Unit price must be zero or more." });
-        }
+        const replProblem = lineAmountProblem(replQuantity, replUnitPrice);
+        if (replProblem) return res.status(400).json({ error: replProblem });
         const replNetPrice = round2(replQuantity * replUnitPrice);
         const replTaxRate = Number(lineItem.vatRate || 0);
         const replVatAmount = round2(replNetPrice * replTaxRate);
@@ -546,9 +543,14 @@ export async function handler(
         const updates: Record<string, unknown> = {};
         const changes: string[] = [];
 
+        // Only what's being changed: a register return line keeps its negative quantity.
+        const amountProblem = lineAmountProblem(
+          quantity === undefined ? 1 : Number(quantity),
+          unitPrice === undefined ? 0 : Number(unitPrice),
+        );
+        if (amountProblem) return res.status(400).json({ error: amountProblem });
         if (quantity !== undefined) {
           const newQty = Number(quantity);
-          if (newQty <= 0) return res.status(400).json({ error: "Quantity must be positive." });
           changes.push(`qty: ${Number(lineItem.orderedQuantity)} → ${newQty}`);
           updates.orderedQuantity = newQty;
         }

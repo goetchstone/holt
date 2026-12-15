@@ -138,7 +138,6 @@ export function GoalsView() {
           page={page}
           loading={loading}
           columns={COLUMNS}
-          searchFields={["entityName"]}
           storageKey="goals"
           onRowClick={openEdit}
           onPageChange={setPage}

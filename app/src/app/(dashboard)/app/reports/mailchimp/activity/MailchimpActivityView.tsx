@@ -126,7 +126,6 @@ export function MailchimpActivityView() {
       <TableWithFilters<ActivityRow>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="mailchimpActivities"
         total={total}
         page={page}

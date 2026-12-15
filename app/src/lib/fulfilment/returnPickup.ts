@@ -4,8 +4,8 @@
 // pickup is a stop like any other -- a RETURN_PICKUP ServiceAppointment with
 // its DeliveryStop -- so the driver sees it in order and proves it the same
 // way. What completing it means is different: the piece is on the truck, the
-// Return moves to PICKUP_COMPLETED, and it is received into the store's
-// returns place when the truck is back (lib/returnService.ts). It is never a
+// Return moves to PICKUP_COMPLETED, and the warehouse receives it from the
+// returns queue's To Receive tab when the truck is back. It is never a
 // handover, and its order's lines are not on the run's pull list.
 
 import type { Prisma } from "@prisma/client";

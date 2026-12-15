@@ -59,7 +59,7 @@
 // they'll be cancelled if they happen to land beyond the rewrite's
 // footprint. On an affected order this re-cancels the MRC line. The gap is
 // surfaced by daily reconciliation. A future config-driven NEVER_CANCEL
-// list could close this; for now, the under-count is small and visible.
+// list could close this; the under-count is small and visible.
 //
 // RETURN LOOKUP (why gate 2 can be blind):
 // Returns are found by `(customerId, orderDate, OA-prefix)` in

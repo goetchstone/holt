@@ -1,16 +1,16 @@
 // /app/src/lib/modules/registry.ts
 //
 // THE module manifest -- single source of truth (CLAUDE.md rules 6/37) for
-// every optional / tiered module Holt ships. This replaces the old
+// every optional module Holt ships. This replaces the old
 // featureCatalog.ts FEATURES list; featureCatalog.ts now derives FEATURES
-// FROM this file so the 25 existing isFeatureEnabled call sites keep working
+// FROM this file so the existing isFeatureEnabled call sites keep working
 // unchanged (see docs/domains/modules.md).
 //
 // KEEP key / defaultEnabled EXACTLY as they were in featureCatalog.ts. `key`
 // round-trips through AppSettings.features in the database; renaming one here
 // is a data migration, not a refactor. Core modules (catalog, sales,
 // customers, reporting) are always on and are NOT listed here -- only the
-// modules a plan can switch off appear.
+// modules a deployment can switch off appear.
 //
 // category is "core" for every pre-existing module (unchanged visibility: all
 // of them already showed up in the Settings > Modules toggle grid regardless

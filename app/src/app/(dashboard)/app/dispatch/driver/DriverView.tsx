@@ -2,12 +2,10 @@
 
 // /app/src/app/(dashboard)/app/dispatch/driver/DriverView.tsx
 //
-// Driver delivery view: focused mobile screen for the active delivery run with
-// per-stop arrive/complete actions, signature + photo proof capture, and a
-// completion summary. App Router port of the legacy pages/dispatch/driver.tsx
-// body. The focused warehouse/driver wrapper (full-bleed linen background, no
-// dashboard max-width) is PRESERVED via the local DriverLayout. Reads the shared
-// /api/dispatch/* REST endpoints.
+// Driver delivery view: focused mobile screen for the signed-in driver's
+// in-progress run (lib/fulfilment/driverRun.ts), with per-stop arrive/complete
+// actions, signature + photo proof capture, and a completion summary. Reads the
+// shared /api/dispatch/* REST endpoints.
 //
 // Completing a delivery says how many of each line went (fewer is a part
 // delivery: the rest stays with the order for a later run). A stop that could
@@ -26,6 +24,7 @@ import { getErrorMessage } from "@/lib/toastError";
 import { deliveredPayload, openStopLines } from "@/lib/fulfilment/deliveredLines";
 import type { StopCompletion } from "@/lib/fulfilment/stops";
 import { CouldNotForm, DeliveredCounts, PickupItems, type StopReturn } from "./StopParts";
+import { type DriverRunChoice, driverRunChoice } from "@/lib/fulfilment/driverRun";
 import { type SelectedOrderFlag, flagRefsOf } from "@/lib/sales/orderFlagsShared";
 import { OrderFlagChip } from "@/app/(dashboard)/app/sales/orders/[id]/OrderFlagsPanel";
 
@@ -99,27 +98,36 @@ export function DriverView() {
   const [submitting, setSubmitting] = useState(false);
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [failingStopId, setFailingStopId] = useState<number | null>(null);
+  const [chosenRunId, setChosenRunId] = useState<number | null>(null);
+  const [choice, setChoice] = useState<DriverRunChoice<DeliveryRun> | null>(null);
 
   const fetchActiveRun = useCallback(async () => {
     try {
-      const today = format(new Date(), "yyyy-MM-dd");
-      const res = await axios.get(`/api/dispatch/runs?date=${today}&status=IN_PROGRESS`);
-      const runs: DeliveryRun[] = res.data.runs || [];
-
-      if (runs.length === 0) {
-        setRun(null);
-        return;
+      let runId = chosenRunId;
+      if (runId === null) {
+        const today = format(new Date(), "yyyy-MM-dd");
+        const inProgress = `/api/dispatch/runs?date=${today}&status=IN_PROGRESS`;
+        const [mine, all] = await Promise.all([
+          axios.get(`${inProgress}&driver=me`),
+          axios.get(inProgress),
+        ]);
+        const picked = driverRunChoice<DeliveryRun>(mine.data.runs || [], all.data.runs || []);
+        setChoice(picked);
+        if (picked.kind !== "open") {
+          setRun(null);
+          return;
+        }
+        runId = picked.run.id;
       }
 
-      // Fetch the full run detail for the first active run
-      const detail = await axios.get(`/api/dispatch/runs/${runs[0].id}`);
+      const detail = await axios.get(`/api/dispatch/runs/${runId}`);
       setRun(detail.data);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to load delivery run"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [chosenRunId]);
 
   useEffect(() => {
     fetchActiveRun();
@@ -204,6 +212,8 @@ export function DriverView() {
       await axios.put(`/api/dispatch/runs/${run.id}/status`, { status: "COMPLETED" });
       toast.success("Run completed");
       setRun(null);
+      if (chosenRunId === null) fetchActiveRun();
+      else setChosenRunId(null);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to complete run"));
     }
@@ -227,12 +237,49 @@ export function DriverView() {
     );
   }
 
+  if (!run && choice?.kind === "choose") {
+    return (
+      <DriverLayout>
+        <div className="py-8 px-4">
+          <Truck className="w-12 h-12 text-brand-gray/40 mx-auto mb-4" />
+          <p className="text-brand-navy text-lg text-center mb-1">
+            {choice.mine
+              ? "You drive more than one run in progress today"
+              : "No run in progress today has you as its driver"}
+          </p>
+          <p className="text-brand-gray text-sm text-center mb-6">
+            {choice.mine
+              ? "Choose the one you're on."
+              : "Choose the run you're on, or ask dispatch to name you its driver."}
+          </p>
+          <div className="space-y-3">
+            {choice.runs.map((r) => (
+              <button
+                key={r.id}
+                onClick={() => {
+                  setLoading(true);
+                  setChosenRunId(r.id);
+                }}
+                className="w-full min-h-[60px] text-left bg-white border border-brand-gray/10 rounded-lg p-4 hover:bg-brand-stripe transition"
+              >
+                <span className="block font-semibold text-brand-navy">{r.runNumber}</span>
+                <span className="block text-sm text-brand-gray">
+                  {r.vehicle.name} · {r.driver?.displayName ?? "No driver named"}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </DriverLayout>
+    );
+  }
+
   if (!run) {
     return (
       <DriverLayout>
         <div className="text-center py-16 px-6">
           <Truck className="w-12 h-12 text-brand-gray/40 mx-auto mb-4" />
-          <p className="text-brand-gray text-lg mb-6">No active delivery run</p>
+          <p className="text-brand-gray text-lg mb-6">No delivery run is in progress today</p>
           <Link
             href="/app/dispatch"
             className="text-brand-blue hover:underline min-h-[60px] inline-flex items-center text-base"
@@ -537,11 +584,7 @@ function completionMessage(completion: StopCompletion | null | undefined, pickup
 }
 
 function DriverLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-brand-linen" style={{ minWidth: 375 }}>
-      {children}
-    </div>
-  );
+  return <div className="min-h-screen bg-brand-linen">{children}</div>;
 }
 
 function StopStatusBadge({ status }: { status: string }) {

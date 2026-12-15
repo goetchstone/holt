@@ -5,7 +5,7 @@ Settings is where you decide how Holt works for your business: your name and log
 Settings is split into areas, listed down the left of every Settings page and grouped by what they're about. On a phone, **All settings** takes you back to the list.
 
 - **Your business:** Business details, Branding and theme, Currency and time zone, Numbering.
-- **Sales:** Sales tax, Sales with no payment, Quote holds, Discounts, Pricing, Split sales, Gift cards.
+- **Sales:** Sales tax, Sales with no payment, Quote holds, Discounts, Pricing, Split sales, Till counts.
 - **Customers:** Morning email and follow-ups, Client info choices, Links sent to customers, Online booking.
 - **Stock and purchasing:** Low stock alert, Landed cost, Cost code on tags, EDI with vendors.
 - **Staff:** Automatic sign-out.
@@ -35,4 +35,4 @@ The rest can wait until you need it. Each area says on its page what it decides.
 
 ## A module that's switched off
 
-Some areas only matter when a module is on: Gift cards, Online booking, and the purchasing areas. When the module is off, the area says so and links to **Modules**, where you can turn it on. Switching a module off deletes nothing.
+Some areas only matter when a module is on: Till counts, Online booking, and the purchasing areas. When the module is off, the area says so and links to **Modules**, where you can turn it on. Switching a module off deletes nothing.

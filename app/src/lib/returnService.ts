@@ -8,7 +8,8 @@ import type { ReturnStatus, InspectionCondition } from "@prisma/client";
 // Valid status transitions
 const VALID_TRANSITIONS: Record<ReturnStatus, ReturnStatus[]> = {
   INITIATED: ["PICKUP_SCHEDULED", "RECEIVED", "CANCELLED"],
-  PICKUP_SCHEDULED: ["PICKUP_COMPLETED", "CANCELLED"],
+  // RECEIVED here is picked up and received in one press; the route logs both steps.
+  PICKUP_SCHEDULED: ["PICKUP_COMPLETED", "RECEIVED", "CANCELLED"],
   PICKUP_COMPLETED: ["RECEIVED", "CANCELLED"],
   RECEIVED: ["INSPECTED", "CANCELLED"],
   INSPECTED: ["RESTOCKED", "WRITTEN_OFF", "CLOSED"],

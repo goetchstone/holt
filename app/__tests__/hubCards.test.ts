@@ -181,9 +181,9 @@ describe("every hub card opens a page that decides who sees it", () => {
         explained: true,
       });
     }
-    // A ratchet: the six page/data mismatches and the pending House Calls page.
+    // A ratchet over the page/data mismatches and the pending House Calls page.
     // Growing it needs a written argument; settling a page shrinks it.
-    expect(Object.keys(CARD_KEY_OVERRIDES).length).toBeLessThanOrEqual(7);
+    expect(Object.keys(CARD_KEY_OVERRIDES).length).toBeLessThanOrEqual(6);
   });
 });
 

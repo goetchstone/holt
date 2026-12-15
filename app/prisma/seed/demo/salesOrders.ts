@@ -34,7 +34,11 @@
 //   directly for bulk-seeding throughput.
 
 import type { PrismaClient } from "@prisma/client";
-import { applyRegisterVarianceBlock, classifyTillVariance } from "@/lib/tillVariance";
+import {
+  DEFAULT_TILL_VARIANCE_LIMITS,
+  applyRegisterVarianceBlock,
+  classifyTillVariance,
+} from "@/lib/tillVariance";
 import { METHOD_DISPLAY } from "@/lib/paymentMethodDisplay";
 import type { Rng } from "./rng";
 import { randFloat, randInt, subRng } from "./rng";
@@ -672,7 +676,7 @@ export async function seedSalesOrdersAndTills(
       variance = round2(randFloat(varianceRng, -3, 3));
     }
     const actualCash = round2(expectedCash + variance);
-    const classification = classifyTillVariance(variance);
+    const classification = classifyTillVariance(variance, DEFAULT_TILL_VARIANCE_LIMITS);
     if (classification.requiresNote && !note) {
       note = `Variance of $${Math.abs(variance).toFixed(2)} at close — recounted, discrepancy confirmed.`;
     }
@@ -712,6 +716,7 @@ export async function seedSalesOrdersAndTills(
         tillId: till.id,
         variance,
         classification,
+        limits: DEFAULT_TILL_VARIANCE_LIMITS,
       });
       result.blockedRegisterId = registerId;
     }

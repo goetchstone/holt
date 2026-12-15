@@ -9,13 +9,13 @@ Source read for this runbook: `lib/help/catalog.ts`, `lib/help/articles.ts`,
 
 ## How it fits together
 
-| Piece | Where | What it does |
-|---|---|---|
-| The words | `app/help/<slug>.md` | One Markdown file per article. It starts at `##`, since the title is the page's heading |
-| The list | `lib/help/catalog.ts` `HELP_ARTICLES` | Each article's slug, title, summary, and the screens it explains, named as `pagePermissions.ts` names them (`/app/sales/orders/[id]`) |
-| Rendering | `lib/help/articles.ts` | Reads the file, renders it with `marked`, then sanitizes with `sanitize-html` to headings, lists, emphasis, code, tables and links (relative or https) |
-| The "?" | `components/help/HelpButton.tsx` in the top bar | Opens a side panel with the article for the current path, from `GET /api/help/article?screen=` |
-| Help pages | `/app/help` (all articles, with search), `/app/help/[slug]` | Search matches every word typed against the title, summary and text |
+| Piece      | Where                                                       | What it does                                                                                                                                           |
+| ---------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The words  | `app/help/<slug>.md`                                        | One Markdown file per article. It starts at `##`, since the title is the page's heading                                                                |
+| The list   | `lib/help/catalog.ts` `HELP_ARTICLES`                       | Each article's slug, title, summary, and the screens it explains, named as `pagePermissions.ts` names them (`/app/sales/orders/[id]`)                  |
+| Rendering  | `lib/help/articles.ts`                                      | Reads the file, renders it with `marked`, then sanitizes with `sanitize-html` to headings, lists, emphasis, code, tables and links (relative or https) |
+| The "?"    | `components/help/HelpButton.tsx` in the top bar             | Opens a side panel with the article for the current path, from `GET /api/help/article?screen=`                                                         |
+| Help pages | `/app/help` (all articles, with search), `/app/help/[slug]` | Search matches every word typed against the title, summary and text                                                                                    |
 
 **Who can read it:** anyone signed in. The route and pages need `staff.self`, which every role holds (`BASELINE_PERMISSIONS`). It's never public: the owner chose in-app only (2026-11-10).
 
@@ -41,21 +41,26 @@ Source read for this runbook: `lib/help/catalog.ts`, `lib/help/articles.ts`,
 
 ## Articles so far
 
-| Article | Screen |
-|---|---|
-| Importing a vendor's price book (USE-10) | `/app/admin/pricing/import` |
-| Cancelling or changing a sale | `/app/sales/orders/[id]` |
-| Building your own reports | `/app/tools/query-builder` |
-| Finding who did what | `/app/admin/audit` |
-| Changing many prices at once (GAP-06) | `/app/inventory/mass-price-change` |
-| Scheduling a sale (GAP-06 part B) | `/app/inventory/sales` |
-| Trade pricing (GAP-06 part C) | `/app/admin/setup/trade-tiers` |
-| Card readers (GAP-03) | `/app/admin/setup/card-readers` |
-| Sending a purchase order to a vendor (print, email, EDI) | `/app/purchasing/orders/[id]` |
-| The purchase journal (receiving logs, vendor invoices, the file for the books, returns to a vendor) | `/app/admin/accounting/purchase-journal` |
-| Settings (2026-12-01: how it's laid out, each area's own Save, what to set first) | the six Settings screens: `/app/admin/settings`, `[area]`, `modules`, `modules/[module]`, `integrations`, `configuration` |
+| Article                                                                                             | Screen                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Importing a vendor's price book (USE-10)                                                            | `/app/admin/pricing/import`                                                                                                                                  |
+| Cancelling or changing a sale                                                                       | `/app/sales/orders/[id]`                                                                                                                                     |
+| Building your own reports                                                                           | `/app/tools/query-builder`                                                                                                                                   |
+| Finding who did what                                                                                | `/app/admin/audit`                                                                                                                                           |
+| Changing many prices at once (GAP-06)                                                               | `/app/inventory/mass-price-change`                                                                                                                           |
+| Scheduling a sale (GAP-06 part B)                                                                   | `/app/inventory/sales`                                                                                                                                       |
+| Trade pricing (GAP-06 part C)                                                                       | `/app/admin/setup/trade-tiers`                                                                                                                               |
+| Card readers (GAP-03)                                                                               | `/app/admin/setup/card-readers`                                                                                                                              |
+| Sending a purchase order to a vendor (print, email, EDI)                                            | `/app/purchasing/orders/[id]`                                                                                                                                |
+| The purchase journal (receiving logs, vendor invoices, the file for the books, returns to a vendor) | `/app/admin/accounting/purchase-journal`                                                                                                                     |
+| Settings (2026-12-01: how it's laid out, each area's own Save, what to set first)                   | the six Settings screens: `/app/admin/settings`, `[area]`, `modules`, `modules/[module]`, `integrations`, `configuration`                                    |
+| Writing a quote and turning it into a sale (2026-12-12)                                             | `/app/sales/quotes/new`, `/app/sales/orders`. B2B proposals are a flow of their own and aren't in it                                                         |
+| Selling at the register (2026-12-12: the sale, its payment, the till)                               | `/app/sales/pos`, `/app/sales/till`, `/app/sales/till/[id]`                                                                                                  |
+| Receiving a purchase order (2026-12-12)                                                             | `/app/purchasing/orders/[id]/receive`, `/app/purchasing/receiving`, `/app/warehouse/inbound`                                                                 |
+| Customer returns (2026-12-12)                                                                       | `/app/sales/returns`, `new`, `[id]`, `/app/warehouse/returns`, `/app/warehouse/pickups`                                                                      |
+| Deliveries (2026-12-12)                                                                             | `/app/warehouse/awaiting-delivery`, and every screen under `/app/dispatch`: the board, `planner`, `ready-to-deliver`, `run/[id]`, `pick-list/[id]`, `driver` |
 
-247 screens have none yet: see the fixture.
+The rest have none yet: see the fixture.
 
 The card readers article opens with a note that readers are not yet proven on a physical reader. It comes out when the first run in `docs/domains/pos.md` ("Card readers") is done.
 

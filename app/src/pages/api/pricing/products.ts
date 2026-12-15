@@ -256,7 +256,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse) {
             const tierInfo = dim.tiers.find((t) => t.id === gp.tierId);
             if (!tierInfo) continue;
             const numCode = Number.parseInt(tierInfo.code);
-            if (Number.isNaN(numCode)) continue; // skip COM/COL/letters for now
+            if (Number.isNaN(numCode)) continue; // only numeric grades rank; COM/COL and letters don't
             if (!highestExplicit || tierInfo.sortOrder > highestExplicit.sortOrder) {
               highestExplicit = {
                 tierId: tierInfo.id,

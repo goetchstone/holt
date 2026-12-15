@@ -687,3 +687,48 @@ is a change to *where* it is enforced, not to *what* it says
   the one place for X) gets a tripwire in the same PR, and a periodic
   whole-tree review, since each outside review found in a day what diff review
   had not.
+
+### 2026-12-11 — a whole-repo review: code older than the rules, and claims nobody re-read
+
+- **Signal:** outside review of the whole repo, checked against the code; owner
+  correction ("lets stop writing essays").
+- **What happened:** `lib/upboard.ts` predated the rules: no transaction, boards
+  keyed by store-name text, logic in routes, `any`. Its runbook already called
+  the race a "concurrency caveat" and its tests "not yet written", and said an
+  expired shift closes at 9 hours while the code closed it at the read. Two
+  pickup screens changed a return's status in two requests from the browser.
+  The NOTICE and README offered a commercial licence and a Premium tier the
+  owner had ruled out; that decision was in agent memory, not DECISIONS.
+  CONTRIBUTING and OPERATIONS described an older app. "For now" comments
+  survived the rule-67 sweep. The owner called long incident-history comments
+  essays. And on #185 I reported lint warnings fixed that the lint run still
+  showed.
+- **Principle:** 9 (a runbook's "known gap" is a verbal promise, rule 50);
+  6 (a decision with no home in the repo); 3 (a two-request change guards one
+  path); 5 (my lint claim).
+- **Would a rule have caught it?** Only if enforced differently.
+  `commentDrift.test.ts` now has a "for now" shape, proven both ways.
+  Candidates for `improve-rules`: a runbook "gap", "caveat" or "not yet" line
+  must point at a ROADMAP item (a tripwire over `docs/domains`); an owner
+  decision goes in DECISIONS the session it is made; rule 67's "fewest words"
+  gets a measure; and a periodic whole-tree review, the second time that has
+  come up.
+
+### 2026-12-12 — help written against the code found what testing hadn't
+
+- **Signal:** an agent writing the daily-flow help read each screen against
+  its API; a review of the agents' work.
+- **What happened:** writing the help surfaced stuck returns (a drop-off was
+  in no queue tab; a page-marked or driver pickup was offered Inspect, which
+  the server refused), an Add Item button that started a new quote, a dead
+  Return to Vendor button, and a special-order PO costed at the whole line's
+  cost per piece. Separately, a new refusal test passed for a role without
+  the key: with no admin in the database the first-run pass lets everyone
+  in, so a 403 assertion in such a test can never fail.
+- **Principle:** 4 (an instrument that could not disagree); 3 (the screen
+  refused negative lines, the routes did not).
+- **Would a rule have caught it?** Partly. Several gate tests already say
+  "an admin exists, so the safeguard is off"; nothing enforces it. Candidate
+  for `improve-rules`: a tripwire that an integration file asserting 403
+  creates an active privileged staff member. Writing help against the code
+  is a cheap audit worth repeating per area.

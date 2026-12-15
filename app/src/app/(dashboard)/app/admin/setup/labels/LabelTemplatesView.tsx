@@ -132,7 +132,6 @@ export function LabelTemplatesView() {
       <TableWithFilters<LabelTemplate>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="labelTemplates"
         total={total}
         page={page}

@@ -50,15 +50,13 @@ export async function handleOpenTill(
     }
 
     // Till variance discipline (docs/domains/pos.md "Variance discipline"):
-    // a prior till on this register closed with a variance escalation
-    // (|variance| > $100, see lib/tillVariance.ts). New opens are refused
-    // until a holder of "Adjust till counts" (pos.till.adjust) clears the
-    // block via POST /api/registers/[id]/unblock.
+    // a prior till here closed over the escalation threshold. Opens wait
+    // until a holder of "Adjust till counts" clears it (registers/[id]/unblock.ts).
     if (register.blockedAt) {
       res.status(409).json({
         error:
-          "Register is blocked pending review of a till variance escalation. " +
-          "A manager must clear the block (POST /api/registers/[id]/unblock) before a new till can be opened here.",
+          "This register is blocked: its last till closed with a cash difference over the limit. " +
+          "Someone who may Adjust till counts must clear the block on the Till screen before a till can be opened here.",
         blockedAt: register.blockedAt,
         blockReason: register.blockReason,
       });

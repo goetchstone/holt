@@ -323,7 +323,6 @@ export async function seedSetupData(
       await prisma.upBoardEntry.create({
         data: {
           staffMemberId: member.id,
-          storeLocation: store.name,
           storeLocationId: store.id,
           position: position + 1,
           status,

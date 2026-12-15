@@ -36,3 +36,16 @@ export function poLineChangeProblem(po: { poNumber: string; status: string }): s
   }
   return null;
 }
+
+/**
+ * One piece's cost on a special order's PO. A sale line's cost is the whole
+ * line's, so it's divided by the quantity; with none, the catalog cost.
+ */
+export function specialOrderUnitCost(
+  lineCost: number,
+  quantity: number,
+  catalogCost: number,
+): number {
+  if (!(lineCost > 0) || !(quantity > 0)) return catalogCost;
+  return Math.round((lineCost / quantity) * 10_000) / 10_000;
+}

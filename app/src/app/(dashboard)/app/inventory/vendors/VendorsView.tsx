@@ -156,7 +156,6 @@ export function VendorsView({ canMerge }: { canMerge: boolean }) {
       <TableWithFilters<Vendor>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="vendors"
         total={total}
         page={page}

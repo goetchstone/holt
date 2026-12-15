@@ -24,7 +24,8 @@ interface ReadyOrder {
   lineItemCount: number;
   isScheduled: boolean;
   scheduledDate: string | null;
-  daysSinceReceived: number;
+  /** Days since its last goods came in, or since its order date with no PO; null when not on record. */
+  daysWaiting: number | null;
   storeName: string | null;
 }
 
@@ -167,7 +168,12 @@ export function ReadyToDeliverView() {
                           <th className="px-4 py-2 font-medium hidden sm:table-cell">Address</th>
                           <th className="px-4 py-2 font-medium hidden md:table-cell">City</th>
                           <th className="px-4 py-2 font-medium hidden lg:table-cell">Store</th>
-                          <th className="px-4 py-2 font-medium text-center">Days Waiting</th>
+                          <th
+                            className="px-4 py-2 font-medium text-center"
+                            title="Since its last goods were received, or since the order date when it needed no purchase order"
+                          >
+                            Days Waiting
+                          </th>
                           <th className="px-4 py-2 font-medium">Status</th>
                         </tr>
                       </thead>
@@ -196,7 +202,7 @@ export function ReadyToDeliverView() {
                               {order.storeName || "-"}
                             </td>
                             <td className="px-4 py-3 text-center">
-                              <DaysWaitingBadge days={order.daysSinceReceived} />
+                              <DaysWaitingBadge days={order.daysWaiting} />
                             </td>
                             <td className="px-4 py-3">
                               <ScheduleStatus
@@ -244,7 +250,14 @@ function SummaryCard({
   );
 }
 
-function DaysWaitingBadge({ days }: { days: number }) {
+function DaysWaitingBadge({ days }: { days: number | null }) {
+  if (days === null) {
+    return (
+      <span className="text-xs text-brand-gray" title="No receipt on record for its purchase order">
+        —
+      </span>
+    );
+  }
   let colorClasses: string;
   if (days < 3) {
     colorClasses = "bg-green-50 text-green-700";

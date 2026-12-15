@@ -72,14 +72,14 @@ export default function OnHandSummary() {
           <TabsTrigger value="department">By Department</TabsTrigger>
           <TabsTrigger value="location">By Location</TabsTrigger>
         </TabsList>
-        <TabsContent tabValue="department">
+        <TabsContent value="department">
           <SortableSummaryTable
             data={departmentTotals}
             groupKey="department"
             showCost={showCost === true}
           />
         </TabsContent>
-        <TabsContent tabValue="location">
+        <TabsContent value="location">
           <SortableSummaryTable
             data={locationTotals}
             groupKey="location"

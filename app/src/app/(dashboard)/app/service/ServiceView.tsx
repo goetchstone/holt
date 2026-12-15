@@ -139,9 +139,7 @@ export function ServiceView() {
       } else if (activeTab === "open") {
         params.isClosed = "false";
       } else if (activeTab === "waiting") {
-        // "Waiting" is a sub-state of Open — the API doesn't have a
-        // dedicated query yet, so for now treat it as Open. A future
-        // enhancement can add status-name-prefix filtering.
+        // "Waiting" is a sub-state of Open with no query of its own, so it lists Open.
         params.isClosed = "false";
       } else if (activeTab === "completed") {
         params.isClosed = "true";

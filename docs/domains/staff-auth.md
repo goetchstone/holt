@@ -1034,7 +1034,7 @@ Every staff member lands on `/app` (owner decision Q5, 2026-09-24; F1). Until th
 
 ## Up-Board
 
-Staff rotation board for customer assignment. Managed in `lib/upboard.ts`. Shifts auto-expire after 9 hours. `compactAndPromote()` removes gaps. Each store location has its own independent board.
+Staff rotation board for customer assignment, one per store. All of it is `lib/upboard.ts`; see `docs/domains/upboard.md`.
 
 ## Key Files
 
@@ -1088,7 +1088,6 @@ invalidation race, `StaffRole` enum fallback), `rolePermissionSchema.test.ts`
 `grantsCustomized`, orphan keys, `requirePermission` end to end on the refund
 route).
 
-Gaps: `upboard.ts` logic untested (Prisma-dependent, needs refactoring to test).
 The migration's `roleId` backfill is never executed by the suite — integration
 tests build their schema with `prisma db push`, not `migrate deploy` — so it is
 covered by a source scan only.

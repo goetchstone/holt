@@ -9,11 +9,13 @@ import { prisma } from "@/lib/prisma";
 import { calculateTillExpected } from "@/lib/paymentService";
 import { lockTillForChange } from "@/lib/tillLock";
 import { logError } from "@/lib/logger";
+import { getAppSettings } from "@/lib/appSettings";
 import {
   classifyTillVariance,
   hasVarianceNote,
   varianceNoteRequiredMessage,
   applyRegisterVarianceBlock,
+  tillLimitsFrom,
 } from "@/lib/tillVariance";
 import { round2 } from "@/lib/money";
 
@@ -75,6 +77,7 @@ export async function handleClose(
     // landing in that gap was left out of it and showed up as an overage; and
     // two closes at once both passed the check above, the second replacing the
     // first's count.
+    const limits = tillLimitsFrom(await getAppSettings());
     const outcome = await client.$transaction(async (tx) => {
       const locked = await lockTillForChange(tx, tillId);
       if (!locked) return { refused: { status: 404, error: "Till not found" } } as const;
@@ -85,16 +88,12 @@ export async function handleClose(
       const expected = await calculateTillExpected(tillId, tx);
       const variance = round2(parsedActual - expected.expectedCash);
 
-      // Till variance discipline (docs/domains/pos.md). Variance is
-      // computed HERE (not in reconcile.ts, which only approves an
-      // already-computed variance) so the mandatory-note check and the
-      // register escalation block both apply at the moment the discrepancy is
-      // first known -- waiting until reconcile would let a new till be opened
-      // on an over-$100 register in the meantime.
-      const classification = classifyTillVariance(variance);
+      // Judged here, when the difference is first known: waiting for reconcile
+      // would let a till open on a register that should be blocked.
+      const classification = classifyTillVariance(variance, limits);
       if (classification.requiresNote && !hasVarianceNote(trimmedNotes)) {
         return {
-          refused: { status: 400, error: varianceNoteRequiredMessage(variance) },
+          refused: { status: 400, error: varianceNoteRequiredMessage(variance, limits) },
         } as const;
       }
 
@@ -137,14 +136,14 @@ export async function handleClose(
         },
       });
 
-      // Escalation tier (|variance| > $100): block new opens at this
-      // register until a manager clears it. Same transaction as the status
-      // flip so the block can never lag behind the CLOSED till it came from.
+      // Over the block limit: in the same transaction as the close, so the
+      // block never lags behind the till it came from.
       await applyRegisterVarianceBlock(tx, {
         registerId: locked.registerId,
         tillId,
         variance,
         classification,
+        limits,
       });
 
       return { closedTill, expected, classification };

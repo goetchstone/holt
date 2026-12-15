@@ -166,7 +166,7 @@ export default function SignatureCapture({
         width={width}
         height={height}
         className="w-full border border-brand-gray/30 rounded-lg bg-white touch-none"
-        style={{ minWidth: 300, minHeight: 150 }}
+        style={{ minHeight: 150 }}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}

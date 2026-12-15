@@ -147,18 +147,26 @@ export async function handler(req: NextApiRequest, res: NextApiResponse, session
         data: updateData,
       });
 
-      // Audit log
-      await tx.orderChangeLog.create({
-        data: {
-          salesOrderId: ret.salesOrderId,
-          lineItemId: ret.lineItemId,
-          changeType: `RETURN_${newStatus}`,
-          previousValue: ret.status,
-          newValue: newStatus,
-          reason: fields.reason || undefined,
-          changedBy,
-        },
-      });
+      // Audit log. A pickup received in one press logs the pickup too.
+      const pickedUpAndReceived =
+        newStatus === "RECEIVED" &&
+        (ret.status === "PICKUP_SCHEDULED" || (ret.status === "INITIATED" && ret.pickupRequired));
+      const steps: string[] = pickedUpAndReceived ? ["PICKUP_COMPLETED", "RECEIVED"] : [newStatus];
+      let previous: string = ret.status;
+      for (const step of steps) {
+        await tx.orderChangeLog.create({
+          data: {
+            salesOrderId: ret.salesOrderId,
+            lineItemId: ret.lineItemId,
+            changeType: `RETURN_${step}`,
+            previousValue: previous,
+            newValue: step,
+            reason: fields.reason || undefined,
+            changedBy,
+          },
+        });
+        previous = step;
+      }
 
       return updated;
     });

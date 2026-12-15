@@ -127,7 +127,6 @@ export function TypesView() {
       <TableWithFilters<TypeWithCategory>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="types"
         total={total}
         page={page}
