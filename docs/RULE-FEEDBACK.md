@@ -789,3 +789,45 @@ is a change to *where* it is enforced, not to *what* it says
   CI failed with ERESOLVE in that PR alone, as designed.
 - A pinned-Trivy scan of main's image reported 10 findings and #188's reported 0, so the weekly job's tool can
   disagree.
+
+### 2026-12-15 — improver pass: a check holds only under the lock of the write it decides
+
+- **Signal:** the session-start report (22 signals since 2026-11-21: 18 fix PRs and 4 ledger entries).
+- **Window:** the fix-branch PRs the 2026-11-21 pass didn't read (#142, #147, #148, #149, #155, #161, #162, #163,
+  #182, #183, #184, #187), the ledger from 2026-12-10, failed CI runs since 2026-11-21, and guards that fired.
+- **New failure mode, changed in this PR:** principle 12, rule 68. #161, #162, #163 and #148 each fixed a read that
+  decided a write but was made before the write's lock. Replayed at each pre-fix commit, the guard was one shared
+  function on every path, so rule 42 held, and the read still came before the lock. New code repeats it: #136,
+  under these rules, judged a password change in one statement and wrote it in another, and three days later #148
+  locked the member's row and judged under the lock. #187 shipped Add Item through a line number read outside its
+  transaction, deferred. Enforcement is persuasive (pre-pr item 16); a source scan can't tell a read that decides
+  a write from any other read.
+- **Ledger candidates:**
+  - **403 tests that need an active admin (2026-12-12): not as proposed.** With no admin, the first-run pass lets
+    everyone in, so a 403 assertion fails loudly; that is how c11c4532 was found. The silent direction is an allow
+    assertion: a role that lost its key still gets 200. No incident shows it. Measure first: count "Bootstrap
+    safeguard triggered" in one integration run.
+  - **`--match-head-commit` at merge (2026-12-15): wrong layer; the next candidate.** The hardening #163's body
+    describes (587fb6cf) is not on main. A hook on `gh pr merge` could refuse while the local branch is ahead of
+    the PR's head.
+  - **Repository-only advisories in `dependency-sweep` (2026-12-15): wrong layer**, one near miss. A skill step.
+  - **Postgres client major (2026-12-15)** and **a CodeQL fix only CI can judge (2026-12-15):** not rules
+    problems; the first is in ROADMAP.
+  - **2026-12-11's four (a stated home gets a tripwire, a periodic whole-tree review, runbook gaps point at
+    ROADMAP, owner decisions go in DECISIONS the same session):** one incident each. The whole-tree review has
+    come up twice; it is a cadence for the owner to set, not a rule.
+- **Not rules problems:** #142 (the planned move to permission keys), #147 (next-auth links an OAuth account onto
+  the signed-in session), #149 (caller found by email; now held by a ratchet), #155 (upstream image missing),
+  #182 and #183 (rule 67 and the rounding home, handled in their own PRs), #184.
+- **CodeQL, again:** alert 74 (high) opened on main at #187's merge while #187's check was green. It sits on
+  `[lineItemId].ts:542`, unchanged since the first commit; #187 changed the lines below it. The PR's analyses
+  report 0 results on a tree where main's report 14, so a PR's check shows only alerts on lines it changed. That
+  explains #68 in the 2026-11-05 entry. The session-start report raised it within hours, so rule 65's third part
+  held. Alert 74 still needs a state (rule 48).
+- **Guards that fired:** `signInFactWriters` failed #147 in CI on the writer #148's manifest hadn't listed;
+  `commentDrift` failed #182 on a dated comment it added; the CVE gates on main (2026-12-01, 12-07, 12-14) led to
+  #172, #179 and #188; Scorecard red on main led to #155. Flakes on main (`idleLogoff`, 2026-11-25) were fixed
+  where they start in #159 and #160.
+- **Still open from 2026-11-21:** removing `GIT_*` in `jest.no-database.setup.ts`, an owner-aware test-database
+  lock, a coverage headroom check, a `pinnedTo` and review-date check in `audit-overrides.mjs`, and failing on
+  unused osv ignores.
