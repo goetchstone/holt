@@ -125,3 +125,9 @@ Each came from a specific failure in one working session.
 | # | Origin |
 |---|---|
 | 67 | An outside review of `schema.prisma` read two comments as fact and both were false: "334 of 335 API routes still gate on the enum" (two did) and DELIVERED "NOT YET IMPLEMENTED" (built). The sweep that followed corrected about seventy more: access gates, dead migration and runbook pointers, wrong defaults. Owner asked for a rule that comments stay short and useful to people and agents alike (ledger 2026-12-10). Under principle 6; enforced by `__tests__/commentDrift.test.ts` and `.claude/skills/pre-commit` item 12. |
+
+## Rule 68 — learned 2026-12
+
+| # | Origin |
+|---|---|
+| 68 | Four fix PRs in four days closed the same shape: a read that decides a write, made before the write's lock. A payout overlap was checked before its transaction and a half-month was paid twice (#161). A till's expected cash was summed before the close, and a payment read the till as open with no lock (#162). The ledger read a customer's balance unlocked inside its transaction and lost one of two payments (#163). The last-admin guard ran outside any transaction and two admins each switched the other off (#148). In each the guard was shared and on every path, so rule 42 held. The shape goes back to #119's payment races, and ROADMAP tracks more sites. Found by the improver pass of 2026-12-15 (ledger entry of that date). New principle 12; enforced at `.claude/skills/pre-pr` item 16, with the second-connection race tests as the instrument and `__tests__/advisoryLockSpaces.test.ts` holding the lock spaces. |

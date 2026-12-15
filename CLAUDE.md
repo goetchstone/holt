@@ -402,6 +402,32 @@ around it plain.
     stand-in. A schema migration is a normal cost, never a reason to route around
     the specified design. Checked in `.claude/skills/pre-pr`.
 
+### 12. A check holds only under the lock of the write it decides
+
+A read that decides a write (a balance, a status, a count, whether one already
+exists) is true when it is read and can be false by the time the write lands. A
+transaction alone does not prevent that: at Postgres's default isolation a plain
+read takes no lock, so another writer can change the row between the read and
+the write. Principle 3 does not cover it. The guard can be one shared function
+on every path and still decide on a stale answer.
+
+**How it hides:** one request at a time. Tests, demos and manual checks run
+serially, so the interleaving never happens until two people press at once.
+Then a total is off by one payment, and nothing errors.
+
+68. **Decide from the row you lock.** A check whose answer a write depends on
+    runs inside that write's transaction, after the lock that holds its answer
+    still: `FOR UPDATE` on the row, `FOR SHARE` where many writers may proceed
+    together, or a transaction-scoped advisory lock (each space declared once,
+    `__tests__/advisoryLockSpaces.test.ts`). A check before the transaction may
+    stay as a quick refusal; the one under the lock decides. Prove it with a race
+    test that holds the row from a second connection so the two writers line up
+    on purpose (`tillCloseAtomic`, `customerLedgerLocking`, `paymentRaces`). In
+    #161, #162, #163 and #148 the guard was shared and on every path (rule 42),
+    and still a payout period was paid twice, a till's close missed a payment in
+    flight, a ledger lost one of two payments, and two admins each switched the
+    other off. Checked in `.claude/skills/pre-pr`.
+
 ## Retired
 
 **1. KISS.** Retired 2026-08-26 for zero citations, no origin link, and no
