@@ -97,9 +97,11 @@ describe("the rotation", () => {
     await expect(
       act({ staffMemberId: b, action: "take_customer", actorEmail: null }),
     ).rejects.toMatchObject({ statusCode: 400 });
-    await expect(act({ staffMemberId: b, action: "dance", actorEmail: null })).rejects.toMatchObject(
-      { statusCode: 400 },
-    );
+    for (const action of ["dance", "constructor", "toString", "__proto__"]) {
+      await expect(act({ staffMemberId: b, action, actorEmail: null })).rejects.toMatchObject({
+        statusCode: 400,
+      });
+    }
   });
 
   it("promotes the next when UP goes on break, and the returner joins at the bottom", async () => {
@@ -157,7 +159,10 @@ describe("concurrent presses", () => {
     const now = new Date();
     for (const id of [a, b]) await clockIn({ staffMemberId: id, storeLocationId: main.id });
     const clockInAt = new Date(now.getTime() - (SHIFT_MAX_HOURS + 1) * HOUR);
-    await prisma.staffShift.updateMany({ where: { staffMemberId: a }, data: { clockIn: clockInAt } });
+    await prisma.staffShift.updateMany({
+      where: { staffMemberId: a },
+      data: { clockIn: clockInAt },
+    });
 
     await Promise.all([readBoard(main.id, now), readBoard(main.id, now), readBoard(main.id, now)]);
 

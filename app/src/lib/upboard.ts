@@ -30,10 +30,6 @@ export const UP_BOARD_ACTIONS = [
 ] as const;
 export type UpBoardAction = (typeof UP_BOARD_ACTIONS)[number];
 
-function isUpBoardAction(value: unknown): value is UpBoardAction {
-  return typeof value === "string" && (UP_BOARD_ACTIONS as readonly string[]).includes(value);
-}
-
 /** A whole number above zero, or null: the shape of every id the routes take. */
 export function parseId(raw: unknown): number | null {
   const n = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
@@ -225,7 +221,7 @@ interface ActionContext {
 }
 
 /** Each action's own change; compaction after it closes gaps and settles who is UP. */
-const ACTIONS: Record<UpBoardAction, (c: ActionContext) => Promise<number | null>> = {
+const HANDLERS: Record<UpBoardAction, (c: ActionContext) => Promise<number | null>> = {
   async take_customer({ tx, entry, customerNote, actorEmail, now }) {
     if (entry.status !== "UP") throw new ApiError(400, "Not currently UP.");
     await tx.upBoardEntry.update({
@@ -298,6 +294,9 @@ const ACTIONS: Record<UpBoardAction, (c: ActionContext) => Promise<number | null
   },
 };
 
+// A Map, so a requested name like "constructor" never reaches Object.prototype.
+const ACTIONS = new Map(Object.entries(HANDLERS));
+
 /** Move a person through the rotation; answers with their board as it now stands. */
 export async function act(
   input: {
@@ -309,7 +308,8 @@ export async function act(
   now = new Date(),
 ): Promise<{ board: BoardRow[]; interactionId: number | null }> {
   const { action } = input;
-  if (!isUpBoardAction(action)) {
+  const run = typeof action === "string" ? ACTIONS.get(action) : undefined;
+  if (typeof run !== "function") {
     throw new ApiError(
       400,
       `Unknown action: ${String(action)}. Use: ${UP_BOARD_ACTIONS.join(", ")}`,
@@ -322,7 +322,7 @@ export async function act(
       include: { store: { select: { id: true, name: true } } },
     });
     if (!entry) throw new ApiError(404, "Not on any up-board. Clock in first.");
-    const interactionId = await ACTIONS[action]({
+    const interactionId = await run({
       tx,
       entry,
       customerNote: input.customerNote?.trim() || null,
