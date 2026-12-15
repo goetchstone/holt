@@ -12,6 +12,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import type { Department } from "@prisma/client";
 import { useMoneyFormatter } from "@/components/branding/BrandingProvider";
+import { weeklyDashboardSearch } from "@/lib/reports/weeklyDashboardQuery";
 
 type EntityType = "company" | "department" | "supplier";
 
@@ -48,9 +49,10 @@ export function DashboardView() {
 
   useEffect(() => {
     setLoading(true);
-    const departmentFilter = selectedDepartments.join(",");
     axios
-      .get<ApiResponse>(`/api/dashboard/weekly?type=${entityType}&departments=${departmentFilter}`)
+      .get<ApiResponse>(
+        `/api/dashboard/weekly?${weeklyDashboardSearch({ type: entityType, departments: selectedDepartments })}`,
+      )
       .then((res) => setData(res.data))
       .catch(() => toast.error("Failed to load dashboard data."))
       .finally(() => setLoading(false));

@@ -23,6 +23,7 @@ import {
 import { format, startOfWeek, subWeeks } from "date-fns";
 import MultiSelectDropdown from "@/components/form/MultiSelectDropdown";
 import { useMoneyFormatter } from "@/components/branding/BrandingProvider";
+import { weeklyDashboardSearch } from "@/lib/reports/weeklyDashboardQuery";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -99,7 +100,7 @@ export function WeeklySummaryView() {
     setLoading(true);
     axios
       .get<ApiResponse>(
-        `/api/dashboard/weekly?type=${entityType}&departments=&startDate=${startDate}&wow=1`,
+        `/api/dashboard/weekly?${weeklyDashboardSearch({ type: entityType, departments: [], startDate, wow: true })}`,
       )
       .then((res) => {
         setData(res.data);
@@ -115,7 +116,12 @@ export function WeeklySummaryView() {
     setLoading(true);
     axios
       .get<ApiResponse>(
-        `/api/dashboard/weekly?type=${entityTypeRef.current}&departments=${selectedDepartments.join(",")}&startDate=${startDateRef.current}&wow=1`,
+        `/api/dashboard/weekly?${weeklyDashboardSearch({
+          type: entityTypeRef.current,
+          departments: selectedDepartments,
+          startDate: startDateRef.current,
+          wow: true,
+        })}`,
       )
       .then((res) => setData(res.data))
       .catch(() => toast.error("Failed to load dashboard data."))

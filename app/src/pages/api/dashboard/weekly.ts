@@ -25,6 +25,7 @@ import { visitorsByStoreLocation } from "@/lib/storeTraffic";
 import { buildRows } from "@/lib/weeklySummaryRows";
 import { logError } from "@/lib/logger";
 import { COUNTED_ITEM_LINE, SALES_REVENUE_STATUSES } from "@/lib/salesOrderRevenue";
+import { departmentsFromQuery } from "@/lib/reports/weeklyDashboardQuery";
 
 // Canonical revenue scope. Was a local literal with the same three values;
 // salesOrderRevenue.ts allows an inline copy only when deliberately NARROWER
@@ -226,7 +227,7 @@ function buildWowExtras(wow: boolean, win: WeekWindow, cmp: Comparisons) {
 async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
     const typeParam = (req.query.type as string)?.toLowerCase() || "company";
-    const departmentsQuery = (req.query.departments as string)?.split(",").filter(Boolean);
+    const departmentsQuery = departmentsFromQuery(req.query.departments);
     const selectedStartDate = req.query.startDate as string | undefined;
     const wow = req.query.wow === "1"; // week-over-week mode (weekly-summary)
 
@@ -253,8 +254,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       ),
     ].sort((a, b) => a.localeCompare(b));
 
-    const deptFilter =
-      departmentsQuery && departmentsQuery.length > 0 ? departmentsQuery : availableDepartments;
+    const deptFilter = departmentsQuery.length > 0 ? departmentsQuery : availableDepartments;
 
     const cmp = await loadComparisons(wow, typeParam, deptFilter, win);
 
