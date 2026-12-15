@@ -135,7 +135,6 @@ export function ProductsListView() {
       <TableWithFilters<ProductWithRelations>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="products"
         total={total}
         page={page}

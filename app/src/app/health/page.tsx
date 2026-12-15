@@ -2,8 +2,7 @@
 //
 // Smoke route proving the App Router shell renders alongside the Pages Router.
 // Server component: resolves branding server-side to confirm the server-data
-// path works end-to-end. Reachable at /health. Removed once real App Router
-// routes exist; for now it's the F2 foundation check.
+// path works end-to-end. Reachable at /health.
 
 import { getPublicBranding } from "@/lib/appSettings";
 import { HealthPing } from "./HealthPing";

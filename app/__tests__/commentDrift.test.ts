@@ -59,6 +59,11 @@ const DRIFT: Record<string, { pattern: RegExp; why: string; sourceOnly?: boolean
     pattern: /Origin: owner/,
     why: "provenance belongs in docs/DECISIONS.md; cite the entry",
   },
+  forNow: {
+    // "what it sells for now" is a price, not a state.
+    pattern: /(?<!sells? )\b[Ff]or now\b/,
+    why: "a state that ends without anyone editing the comment; say what holds, or point at the ROADMAP item",
+  },
   wasUntil: {
     pattern: /\b[Ww]as `?[A-Za-z_.]+`? until\b/,
     why: "a rename's history; git keeps it",

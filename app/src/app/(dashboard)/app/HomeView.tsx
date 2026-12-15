@@ -19,7 +19,7 @@ import { useMoneyFormatter } from "@/components/branding/BrandingProvider";
 import type { HomeSections } from "@/lib/homeSections";
 
 interface UpBoardStore {
-  store: string;
+  storeId: number;
   label: string;
 }
 
@@ -86,7 +86,7 @@ export function HomeView({ sections }: HomeViewProps) {
   const { stores: dbStores } = useStoreLocations({ type: "STORE" });
 
   const upBoardStores: UpBoardStore[] = useMemo(
-    () => dbStores.map((s) => ({ store: s.name, label: s.name })),
+    () => dbStores.map((s) => ({ storeId: s.id, label: s.name })),
     [dbStores],
   );
 
@@ -276,8 +276,8 @@ export function HomeView({ sections }: HomeViewProps) {
             Designer Rotation
           </h2>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-4">
-            {upBoardStores.map(({ store, label }) => (
-              <UpBoard key={store} store={store} storeLabel={label} />
+            {upBoardStores.map(({ storeId, label }) => (
+              <UpBoard key={storeId} storeId={storeId} storeLabel={label} />
             ))}
           </div>
         </section>

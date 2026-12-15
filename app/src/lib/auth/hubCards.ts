@@ -29,13 +29,13 @@ export interface CardKeyOverride {
 }
 
 /**
- * Cards that need a key beyond their page's own. Six pages open on a key wider
+ * Cards that need a key beyond their page's own. Some pages open on a key wider
  * than the data they load, so a card on the page's key alone would send some
  * readers to a screen whose data call refuses them; one page still gates on a
  * role list awaiting the owner, so its card keeps today's audience. A ratchet
  * (CLAUDE.md rule 65): hubCards.test.ts fails on an entry without a reason, one
  * no hub card links to, one equal to its page's key, a card on a pending page
- * without an entry, and an eighth entry. Delete an entry once its page and its
+ * without an entry, and an entry past its cap. Delete an entry once its page and its
  * data are settled on one key.
  */
 export const CARD_KEY_OVERRIDES: Readonly<Record<string, CardKeyOverride>> = {
@@ -46,10 +46,6 @@ export const CARD_KEY_OVERRIDES: Readonly<Record<string, CardKeyOverride>> = {
   "/app/interactions": {
     permission: "customer.write",
     reason: "the page opens on customer.read, but /api/interactions needs customer.write",
-  },
-  "/app/sales/returns": {
-    permission: "sales.return",
-    reason: "the page opens on sales.read, but /api/returns needs sales.return",
   },
   "/app/sales/import-hd": {
     permission: "admin.data",

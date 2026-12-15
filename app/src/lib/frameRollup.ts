@@ -39,7 +39,7 @@ export interface FrameDecision {
   // Frame key the product should roll up to. If the vendor is classified
   // as flat, frame === productNumber (so it's still per-product).
   frameKey: string;
-  // Human-readable frame label. Same as frameKey for now.
+  // Human-readable frame label.
   frameLabel: string;
   // True if the vendor's pattern was detected as configurable and we
   // actually collapsed this SKU's suffix.

@@ -138,10 +138,8 @@ describe("computePerformance — margin", () => {
     expect(r.hasEstimatedCost).toBe(true);
   });
 
-  // Bug-fix (user-reported): some line items have cost=0 (data-quality
-  // issue, not a real "free item"). Per user direction, zero costs are
-  // flagged and estimated as retail / 2 for now. So zero costs use
-  // revenue/2 AND flag the row as estimated so the UI can show "(est)".
+  // A zero cost is missing data, not a free item: estimated as revenue / 2 and
+  // flagged so the UI shows "(est)".
   it("treats line.cost = 0 as missing and falls back to revenue/2", () => {
     const drafts = [draft(1, 4, 1000, 2500, 9001, "frame")];
     const sales = [sale(9001, 2, 5000, 0)]; // ZERO cost → revenue/2 = 2500

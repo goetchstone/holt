@@ -1,6 +1,6 @@
 // /app/src/components/ui/file-input.tsx
 
-import { ChangeEvent } from "react";
+import { ChangeEvent, useId } from "react";
 import clsx from "clsx";
 
 interface FileInputProps {
@@ -11,6 +11,7 @@ interface FileInputProps {
 }
 
 export function FileInput({ label, accept, onChange, className }: FileInputProps) {
+  const id = useId();
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
     onChange(file);
@@ -18,8 +19,11 @@ export function FileInput({ label, accept, onChange, className }: FileInputProps
 
   return (
     <div className={clsx("flex flex-col", className)}>
-      <label className="text-sm font-medium text-brand-black mb-1">{label}</label>
+      <label htmlFor={id} className="text-sm font-medium text-brand-black mb-1">
+        {label}
+      </label>
       <input
+        id={id}
         type="file"
         accept={accept}
         onChange={handleChange}

@@ -6,10 +6,12 @@ import { requirePermission } from "@/lib/auth/requireAuth";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/logger";
 import { ORDER_FLAGS_SELECT } from "@/lib/sales/orderFlags";
+import { COUNTED_ITEM_LINE } from "@/lib/salesOrderRevenue";
+import { sessionStaffMember } from "@/lib/auth/roleAssignment";
 
 async function handler(req: NextApiRequest, res: NextApiResponse, session: Session) {
   if (req.method === "GET") {
-    return handleGet(req, res);
+    return handleGet(req, res, session);
   } else if (req.method === "POST") {
     return handlePost(req, res, session.user?.email || null);
   }
@@ -29,7 +31,12 @@ const stopsInclude = {
               id: true,
               orderno: true,
               customer: { select: { firstName: true, lastName: true } },
-              _count: { select: { lineItems: true } },
+              // Goods on the truck (rules 31, 33): cancelled, replaced, zero and gift card lines out.
+              _count: {
+                select: {
+                  lineItems: { where: { ...COUNTED_ITEM_LINE, orderedQuantity: { not: 0 } } },
+                },
+              },
               // The store's flags (GAP-07), as selected: the board sorts them
               // with flagRefsOf (lib/sales/orderFlagsShared.ts).
               flags: ORDER_FLAGS_SELECT,
@@ -42,7 +49,7 @@ const stopsInclude = {
   },
 };
 
-async function handleGet(req: NextApiRequest, res: NextApiResponse) {
+async function handleGet(req: NextApiRequest, res: NextApiResponse, session: Session) {
   const where: any = {};
 
   if (req.query.date) {
@@ -58,6 +65,13 @@ async function handleGet(req: NextApiRequest, res: NextApiResponse) {
 
   if (req.query.vehicleId) {
     where.vehicleId = Number.parseInt(req.query.vehicleId as string);
+  }
+
+  // The driver's screen: the runs the caller drives. No staff row drives none.
+  if (req.query.driver === "me") {
+    const me = await sessionStaffMember(session, { id: true });
+    if (!me) return res.status(200).json({ runs: [] });
+    where.driverId = me.id;
   }
 
   const includeStops = req.query.include === "stops";

@@ -12,12 +12,14 @@ import type { PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { logError } from "@/lib/logger";
+import { getAppSettings } from "@/lib/appSettings";
 import { lockTillForChange } from "@/lib/tillLock";
 import {
   classifyTillVariance,
   hasVarianceNote,
   varianceNoteRequiredMessage,
   applyRegisterVarianceBlock,
+  tillLimitsFrom,
 } from "@/lib/tillVariance";
 
 /**
@@ -27,10 +29,7 @@ import {
  * The permission check happens in the requirePermission wrapper below
  * ("Adjust till counts", pos.till.adjust: by default the Owner,
  * Administrators, General Managers and Managers), not reinvented here.
- * That gate already applies to EVERY reconcile regardless of variance size,
- * which is a superset of the ">$20 requires manager" rule, left as-is
- * rather than narrowed to "only >$20 needs a manager" (docs/domains/pos.md
- * "Variance discipline").
+ * That gate applies to every reconcile, whatever the difference.
  */
 export async function handleReconcile(
   req: NextApiRequest,
@@ -68,6 +67,7 @@ export async function handleReconcile(
     // stands then. Two reconciles at once both passed the check above and both
     // answered 200; the second wrote its note over the first's, built from the
     // notes it had read before either had written.
+    const limits = tillLimitsFrom(await getAppSettings());
     const outcome = await client.$transaction(async (tx) => {
       const locked = await lockTillForChange(tx, tillId);
       if (!locked) return { refused: { status: 404, error: "Till not found" } } as const;
@@ -78,20 +78,17 @@ export async function handleReconcile(
       }
       const existingNotes = locked.notes ?? "";
       const variance = locked.variance ? Number(locked.variance) : 0;
-      const classification = classifyTillVariance(variance);
+      const classification = classifyTillVariance(variance, limits);
 
-      // Defense-in-depth (CLAUDE.md rule 42: a guard present on one mutation
-      // path and missing on another is no guard at all). close.ts already
-      // refuses to CLOSE a till above the $5 threshold without a note, so in
-      // the normal flow this never fires -- it only matters if a till reaches
-      // CLOSED some other way (legacy rows, a future bulk path) without one.
+      // The same note rule as close.ts (rule 42), for a till that reached
+      // CLOSED some other way.
       if (
         classification.requiresNote &&
         !hasVarianceNote(suppliedNotes) &&
         !hasVarianceNote(existingNotes)
       ) {
         return {
-          refused: { status: 400, error: varianceNoteRequiredMessage(variance) },
+          refused: { status: 400, error: varianceNoteRequiredMessage(variance, limits) },
         } as const;
       }
 
@@ -112,6 +109,7 @@ export async function handleReconcile(
         tillId,
         variance,
         classification,
+        limits,
       });
 
       return { reconciled, classification };

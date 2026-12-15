@@ -12,6 +12,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import { logError } from "@/lib/logger";
+import { ON_A_RUN_DELIVERY_WHERE } from "@/lib/deliveryService";
 import { startOfWeek, endOfWeek, addWeeks, format } from "date-fns";
 
 type WeekFilter = "all" | "thisWeek" | "nextWeek" | "later" | "noEsd";
@@ -108,7 +109,7 @@ export default requirePermission(
                   select: { status: true },
                 },
                 serviceAppointments: {
-                  where: { type: "DELIVERY", deliveryStop: { isNot: null } },
+                  where: ON_A_RUN_DELIVERY_WHERE,
                   select: {
                     scheduledDate: true,
                     deliveryStop: {

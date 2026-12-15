@@ -7,7 +7,7 @@
 // Client component (interactive sort + CSV export) — usable from both the
 // Pages Router and App Router server components.
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import Papa from "papaparse";
 import { neutraliseRow } from "@/lib/csv";
 
@@ -39,6 +39,7 @@ interface ReportTableProps<T> {
 }
 
 type SortDir = "asc" | "desc";
+const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
 
 function getDisplayValue<T>(row: T, col: ReportColumn<T>): string | number | null {
   if (col.format) return col.format(row);
@@ -83,21 +84,22 @@ export function ReportTable<T>({
     [sortKey],
   );
 
-  const sorted = [...rows].sort((a, b) => {
-    if (!sortKey) return 0;
-    const col = columns.find((c) => c.key === sortKey);
-    if (!col) return 0;
-    const av = getSortValue(a, col);
-    const bv = getSortValue(b, col);
-    if (av == null && bv == null) return 0;
-    if (av == null) return 1;
-    if (bv == null) return -1;
-    const cmp =
-      typeof av === "number" && typeof bv === "number"
-        ? av - bv
-        : String(av).localeCompare(String(bv));
-    return sortDir === "asc" ? cmp : -cmp;
-  });
+  const sorted = useMemo(() => {
+    const col = sortKey ? columns.find((c) => c.key === sortKey) : undefined;
+    if (!col) return rows;
+    return [...rows].sort((a, b) => {
+      const av = getSortValue(a, col);
+      const bv = getSortValue(b, col);
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      const cmp =
+        typeof av === "number" && typeof bv === "number"
+          ? av - bv
+          : String(av).localeCompare(String(bv));
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+  }, [rows, columns, sortKey, sortDir]);
 
   const totalPages = pageSize ? Math.ceil(sorted.length / pageSize) : 1;
   const visible = pageSize ? sorted.slice(page * pageSize, (page + 1) * pageSize) : sorted;
@@ -143,6 +145,17 @@ export function ReportTable<T>({
                 <th
                   key={col.key as string}
                   onClick={col.sortable !== false ? () => handleSort(col.key as string) : undefined}
+                  onKeyDown={
+                    col.sortable !== false
+                      ? (e) => {
+                          if (e.key !== "Enter" && e.key !== " ") return;
+                          e.preventDefault();
+                          handleSort(col.key as string);
+                        }
+                      : undefined
+                  }
+                  tabIndex={col.sortable !== false ? 0 : undefined}
+                  aria-sort={sortKey === col.key ? ARIA_SORT[sortDir] : undefined}
                   className={[
                     "px-4 py-3 text-xs font-semibold text-brand-gray uppercase tracking-wider whitespace-nowrap",
                     col.align === "right"

@@ -131,7 +131,6 @@ export function PrintersView() {
       <TableWithFilters<Printer>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="printers"
         total={total}
         page={page}

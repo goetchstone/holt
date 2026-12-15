@@ -12,6 +12,7 @@ import { computeBalance } from "@/lib/paymentBalance";
 import { ORDER_FLAGS_SELECT } from "@/lib/sales/orderFlags";
 import { type OrderFlagRef, flagRefsOf } from "@/lib/sales/orderFlagsShared";
 import { COUNTED_LINE_FILTER, isCountedItemLine } from "@/lib/salesOrderRevenue";
+import { ON_A_RUN_DELIVERY_WHERE } from "@/lib/deliveryService";
 
 export interface DispatchLineItem {
   id: number;
@@ -66,7 +67,7 @@ export default requirePermission(
 
     try {
       const orders = await prisma.salesOrder.findMany({
-        where: { status: "ORDER" },
+        where: { status: "ORDER", serviceAppointments: { none: ON_A_RUN_DELIVERY_WHERE } },
         include: {
           customer: {
             select: {
@@ -101,11 +102,6 @@ export default requirePermission(
           payments: {
             select: { paymentAmount: true, status: true, isRefund: true },
           },
-          serviceAppointments: {
-            where: { type: "DELIVERY", deliveryStop: { isNot: null } },
-            select: { id: true },
-            take: 1,
-          },
           flags: ORDER_FLAGS_SELECT,
         },
         orderBy: { orderDate: "asc" },
@@ -135,9 +131,6 @@ export default requirePermission(
       const customerMap = new Map<string, DispatchCustomer>();
 
       for (const o of orders) {
-        const isOnRun = o.serviceAppointments.length > 0;
-        if (isOnRun) continue;
-
         const custFirst = o.customer?.firstName ?? "";
         const custLast = o.customer?.lastName ?? "";
         const customerName = `${custFirst} ${custLast}`.trim() || o.salesperson || "Unknown";

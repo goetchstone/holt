@@ -165,7 +165,6 @@ export function PurchaseOrdersView({ canWrite = false }: { canWrite?: boolean })
       <TableWithFilters<PurchaseOrderRow>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="purchase-orders-filters"
         total={total}
         page={page}

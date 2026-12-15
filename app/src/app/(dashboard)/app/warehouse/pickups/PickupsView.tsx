@@ -17,6 +17,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { format } from "date-fns";
 import { getErrorMessage } from "@/lib/toastError";
+import { parseLocalDate } from "@/lib/dateUtils";
 
 interface PickupAddress {
   address1: string | null;
@@ -63,7 +64,7 @@ function groupPickupsByDate(pickups: Pickup[]): DateGroup[] {
     if (!p.pickupDate) {
       unscheduled.push(p);
     } else {
-      const dateKey = format(new Date(p.pickupDate), "yyyy-MM-dd");
+      const dateKey = format(parseLocalDate(p.pickupDate), "yyyy-MM-dd");
       if (!byDate[dateKey]) byDate[dateKey] = [];
       byDate[dateKey].push(p);
     }
@@ -153,16 +154,12 @@ export function PickupsView() {
   const handleComplete = async (id: number) => {
     setCompleting(id);
     try {
-      await axios.put(`/api/returns/${id}/status`, { status: "PICKUP_COMPLETED" });
+      // One request: the server records the pickup and the receipt together.
       await axios.put(`/api/returns/${id}/status`, { status: "RECEIVED" });
       toast.success("Pickup marked complete");
       await loadData();
     } catch (error: unknown) {
-      const message =
-        axios.isAxiosError(error) && error.response?.data?.error
-          ? error.response.data.error
-          : "Failed to update pickup status";
-      toast.error(message);
+      toast.error(getErrorMessage(error, "Couldn't mark the pickup complete."));
     } finally {
       setCompleting(null);
     }
@@ -293,7 +290,7 @@ function PickupCard({
                 <option value="">Choose a run</option>
                 {runs.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.runNumber} ({format(new Date(r.runDate), "MMM d")})
+                    {r.runNumber} ({format(parseLocalDate(r.runDate), "MMM d")})
                   </option>
                 ))}
               </select>

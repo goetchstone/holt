@@ -134,14 +134,14 @@ export function ConfigurationView() {
           <TabsTrigger value="history">Change History</TabsTrigger>
         </TabsList>
 
-        <TabsContent tabValue="source">
+        <TabsContent value="source">
           <SourceSystemPanel />
           <div className="mt-6 border-t border-brand-linen pt-4">
             <UnmatchedStockPanel />
           </div>
         </TabsContent>
 
-        <TabsContent tabValue="traffic">
+        <TabsContent value="traffic">
           <TrafficStoreMappingPanel
             storeLocations={state.storeLocations}
             unmappedTrafficSourceNames={state.unmappedTrafficSourceNames}
@@ -149,15 +149,15 @@ export function ConfigurationView() {
           />
         </TabsContent>
 
-        <TabsContent tabValue="imports">
+        <TabsContent value="imports">
           <ImportDefinitionsPanel definitions={importDefinitions} onSaved={reload} />
         </TabsContent>
 
-        <TabsContent tabValue="export">
+        <TabsContent value="export">
           <ImportExportPanel onSaved={reload} />
         </TabsContent>
 
-        <TabsContent tabValue="history">
+        <TabsContent value="history">
           <ChangeHistoryPanel />
         </TabsContent>
       </Tabs>

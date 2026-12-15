@@ -4097,21 +4097,22 @@ model StaffShift {
   @@index([storeLocationId])
 }
 
+// Who is on a store's floor rotation now (lib/upboard.ts). Live state, not
+// history: the shift (StaffShift) is the record of who worked where.
 model UpBoardEntry {
-  id              Int            @id @default(autoincrement())
+  id              Int           @id @default(autoincrement())
   staffMemberId   Int
-  staffMember     StaffMember    @relation(fields: [staffMemberId], references: [id])
-  storeLocation   String // Board this entry belongs to
-  storeLocationId Int?
-  store           StoreLocation? @relation("BoardStore", fields: [storeLocationId], references: [id])
+  staffMember     StaffMember   @relation(fields: [staffMemberId], references: [id])
+  storeLocationId Int // The board: one per store
+  store           StoreLocation @relation("BoardStore", fields: [storeLocationId], references: [id])
   position        Int // Order in rotation (1 = next up)
-  status          UpBoardStatus  @default(AVAILABLE)
-  statusSince     DateTime       @default(now()) // When status last changed
+  status          UpBoardStatus @default(AVAILABLE)
+  statusSince     DateTime      @default(now()) // When status last changed
   customerNote    String? // Optional: who they're helping
 
-  @@unique([storeLocation, position]) // No two people at same position
-  @@unique([staffMemberId, storeLocation]) // One entry per person per board
-  @@index([storeLocation, status])
+  @@unique([storeLocationId, position]) // No two people at same position
+  @@unique([staffMemberId, storeLocationId]) // One entry per person per board
+  @@index([storeLocationId, status])
 }
 
 // ─── Signature Elements ──────────────────────────────────────────
@@ -6162,6 +6163,13 @@ model AppSettings {
   // long a store holds a piece is its own call; the default, 3, is the strict
   // end. A CHECK keeps it within 0-365.
   quoteHoldMaxDays Int @default(3)
+
+  // A till's cash difference, either way, over tillVarianceNoteOver needs a note
+  // to close; over tillVarianceBlockOver the register is blocked until someone
+  // clears it (lib/tillVariance.ts). The defaults are the strict end. A CHECK
+  // keeps the block limit above the note limit.
+  tillVarianceNoteOver  Decimal @default(5) @db.Decimal(12, 2)
+  tillVarianceBlockOver Decimal @default(100) @db.Decimal(12, 2)
 
   // The share of a split sale credited to its salesperson, in whole percent;
   // the split partner gets the rest (GAP-07, lib/commissionSplit.ts). A new

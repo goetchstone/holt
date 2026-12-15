@@ -7,11 +7,8 @@
 //
 //   - `nav`      -- link cards out to the module's own pages.
 //   - `settings.fields` -- declarative field list, same spirit as
-//     lib/integrationCatalog.ts INTEGRATION_PROVIDERS. Rendered read-only
-//     for now: no shipped module has fields yet (dmarcTools -- the first
-//     real module -- only has `nav`), so there's no AppSettings column to
-//     persist them to. Wiring a save path is future work for whichever
-//     module needs it first; see docs/domains/modules.md.
+//     lib/integrationCatalog.ts INTEGRATION_PROVIDERS. Rendered read-only:
+//     nothing saves module fields (docs/domains/modules.md).
 //
 // A module reaches this component only when isModuleSettingsRoutable()
 // already confirmed it's enabled and has at least one of the two sections

@@ -29,6 +29,7 @@ export async function handleGet(id: number, res: NextApiResponse) {
       include: {
         vehicle: true,
         driver: { select: { id: true, displayName: true } },
+        pickLists: { select: { id: true, pickListNumber: true }, orderBy: { id: "asc" } },
         stops: {
           orderBy: { stopOrder: "asc" },
           include: {

@@ -349,3 +349,10 @@ ALTER TABLE "OrderLineItem" ADD CONSTRAINT "OrderLineItem_tradeDiscountPercent_r
 -- Freight is what the invoice charged; a return's journal turns it around.
 ALTER TABLE "ReceivingLog" DROP CONSTRAINT IF EXISTS "ReceivingLog_freight_not_negative";
 ALTER TABLE "ReceivingLog" ADD CONSTRAINT "ReceivingLog_freight_not_negative" CHECK ("freight" >= 0);
+
+-- 20261212120000_till_variance_limits
+-- The register blocks over a bigger difference than the one that needs a note.
+ALTER TABLE "AppSettings" DROP CONSTRAINT IF EXISTS "AppSettings_tillVariance_limits";
+ALTER TABLE "AppSettings" ADD CONSTRAINT "AppSettings_tillVariance_limits" CHECK (
+  "tillVarianceNoteOver" >= 0 AND "tillVarianceBlockOver" > "tillVarianceNoteOver"
+);

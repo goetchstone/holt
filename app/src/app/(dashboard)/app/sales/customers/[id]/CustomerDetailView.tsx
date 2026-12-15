@@ -900,7 +900,7 @@ export function CustomerDetailView({
         </TabsList>
 
         {showNotes && (
-          <TabsContent tabValue="notes">
+          <TabsContent value="notes">
             <CustomerNotesPanel
               customerId={customer.id}
               customerName={`${customer.firstName ?? ""} ${customer.lastName ?? ""}`.trim()}
@@ -909,7 +909,7 @@ export function CustomerDetailView({
           </TabsContent>
         )}
 
-        <TabsContent tabValue="contact">
+        <TabsContent value="contact">
           <div className="space-y-4">
             <p>
               <strong>Email:</strong> {customer.email || "N/A"}
@@ -947,7 +947,7 @@ export function CustomerDetailView({
           </div>
         </TabsContent>
 
-        <TabsContent tabValue="trade">
+        <TabsContent value="trade">
           <div className="space-y-4">
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-semibold">Trade & Tax</h2>
@@ -1065,7 +1065,7 @@ export function CustomerDetailView({
           </div>
         </TabsContent>
 
-        <TabsContent tabValue="addresses">
+        <TabsContent value="addresses">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-semibold">Addresses</h2>
             <Button onClick={() => setIsAddAddressModalOpen(true)}>Add Address</Button>
@@ -1095,13 +1095,13 @@ export function CustomerDetailView({
           )}
         </TabsContent>
 
-        <TabsContent tabValue="email">
+        <TabsContent value="email">
           <h2 className="text-xl font-semibold mb-4">Email Activity Log</h2>
           <EmailActivityPanel email={customer.email} />
         </TabsContent>
 
         {canSeeWealth && (
-          <TabsContent tabValue="wealth">
+          <TabsContent value="wealth">
             <h2 className="text-xl font-semibold mb-4">Wealth Profile</h2>
             {customer.windfallEnrichment ? (
               <div className="space-y-6">
@@ -1228,7 +1228,7 @@ export function CustomerDetailView({
           </TabsContent>
         )}
 
-        <TabsContent tabValue="POS">
+        <TabsContent value="POS">
           <h2 className="text-xl font-semibold mb-4">the POS IDs</h2>
           {customer.externalIds.length > 0 ? (
             <ul className="list-disc list-inside">
@@ -1241,7 +1241,7 @@ export function CustomerDetailView({
           )}
         </TabsContent>
 
-        <TabsContent tabValue="orders">
+        <TabsContent value="orders">
           <h2 className="text-xl font-semibold mb-4">Customer Orders</h2>
           {customer.salesOrders && customer.salesOrders.length > 0 ? (
             <PaginatedTable

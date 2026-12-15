@@ -23,6 +23,7 @@ import { parseEdiIdentity, type EdiParty } from "@/lib/edi/ediShared";
 import { isLandedCostSplit, type LandedCostSplit } from "@/lib/purchasing/landedCostShared";
 import { IDLE_LOGOFF_DEFAULT_MINUTES, isIdleLogoffMinutes } from "@/lib/auth/idleLogoff";
 import { QUOTE_HOLD_DEFAULT_MAX_DAYS, isQuoteHoldMaxDays } from "@/lib/sales/quoteHoldsShared";
+import { DEFAULT_TILL_VARIANCE_LIMITS, tillVarianceLimitsProblem } from "@/lib/tillVariance";
 import { EVEN_SPLIT_PERCENT, isSplitPercent } from "@/lib/commissionSplit";
 import {
   DEFAULT_MARKUP_PRECEDENCE,
@@ -179,6 +180,10 @@ export interface ResolvedAppSettings {
   /** The longest, in days from today, a quote may hold floor stock for its
    *  customer (lib/sales/quoteHolds.ts). 0 = quotes hold nothing. */
   quoteHoldMaxDays: number;
+  /** A till's cash difference over this needs a note to close (lib/tillVariance.ts). */
+  tillVarianceNoteOver: number;
+  /** Over this, the till's register is blocked until someone clears it. */
+  tillVarianceBlockOver: number;
   /** How a landed charge on a PO is spread across its lines unless the buyer
    *  picks another (lib/purchasing/landedCostShared.ts). By value by default. */
   landedCostSplit: LandedCostSplit;
@@ -253,6 +258,8 @@ export const DEFAULT_APP_SETTINGS: ResolvedAppSettings = {
   lowStockAlertEmails: null,
   lowStockAlertHour: null,
   quoteHoldMaxDays: QUOTE_HOLD_DEFAULT_MAX_DAYS,
+  tillVarianceNoteOver: DEFAULT_TILL_VARIANCE_LIMITS.noteOver,
+  tillVarianceBlockOver: DEFAULT_TILL_VARIANCE_LIMITS.blockOver,
   landedCostSplit: "VALUE",
   idleLogoffMinutes: IDLE_LOGOFF_DEFAULT_MINUTES,
   setupConfirmedAt: null,
@@ -301,6 +308,8 @@ interface AppSettingsRow {
   lowStockAlertEmails?: string | null;
   lowStockAlertHour?: number | null;
   quoteHoldMaxDays?: number | null;
+  tillVarianceNoteOver?: unknown;
+  tillVarianceBlockOver?: unknown;
   landedCostSplit?: string | null;
   idleLogoffMinutes?: number | null;
   setupConfirmedAt?: Date | null;
@@ -318,6 +327,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 // Pure: merge a DB row (or null) over the hard defaults. Exported for unit
 // tests so the resolution logic is verified without a database.
+/** The row's till limits, or the strict defaults if the pair is unusable. */
+function tillLimitsOf(row: AppSettingsRow) {
+  const noteOver = Number(row.tillVarianceNoteOver);
+  const blockOver = Number(row.tillVarianceBlockOver);
+  return tillVarianceLimitsProblem({ noteOver, blockOver })
+    ? {
+        tillVarianceNoteOver: DEFAULT_TILL_VARIANCE_LIMITS.noteOver,
+        tillVarianceBlockOver: DEFAULT_TILL_VARIANCE_LIMITS.blockOver,
+      }
+    : { tillVarianceNoteOver: noteOver, tillVarianceBlockOver: blockOver };
+}
+
 export function resolveAppSettings(row: AppSettingsRow | null): ResolvedAppSettings {
   if (!row) {
     return {
@@ -400,6 +421,7 @@ export function resolveAppSettings(row: AppSettingsRow | null): ResolvedAppSetti
     quoteHoldMaxDays: isQuoteHoldMaxDays(row.quoteHoldMaxDays)
       ? row.quoteHoldMaxDays
       : QUOTE_HOLD_DEFAULT_MAX_DAYS,
+    ...tillLimitsOf(row),
     landedCostSplit: isLandedCostSplit(row.landedCostSplit) ? row.landedCostSplit : "VALUE",
     // Anything the column guard would refuse resolves to the strict default.
     idleLogoffMinutes: isIdleLogoffMinutes(row.idleLogoffMinutes)

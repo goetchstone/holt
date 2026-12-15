@@ -182,7 +182,6 @@ export function CustomersListView({
       <TableWithFilters<CustomerWithIncludes>
         data={data}
         columns={columns}
-        searchFields={[]}
         storageKey="customer-filters"
         total={total}
         page={page}

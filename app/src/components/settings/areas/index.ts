@@ -12,6 +12,7 @@ import {
   SalesTaxForm,
   SalesWithNoPaymentForm,
   SplitSalesForm,
+  TillCountsForm,
 } from "./SalesAreas";
 import {
   ClientInfoForm,
@@ -34,6 +35,7 @@ export const AREA_FORMS: Readonly<Record<string, AreaFormEntry>> = {
   discounts: { Form: DiscountsForm },
   pricing: { Form: PricingForm },
   "split-sales": { Form: SplitSalesForm },
+  "till-counts": { Form: TillCountsForm },
   "follow-ups": { Form: FollowUpsForm },
   "client-info": { Form: ClientInfoForm },
   "customer-links": { Form: CustomerLinksForm },
