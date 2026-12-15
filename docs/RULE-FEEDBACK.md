@@ -732,3 +732,60 @@ is a change to *where* it is enforced, not to *what* it says
   for `improve-rules`: a tripwire that an integration file asserting 403
   creates an active privileged staff member. Writing help against the code
   is a cheap audit worth repeating per area.
+
+### 2026-12-15 — Dependabot offered a version inside a repository-only advisory
+
+- **Signal:** the dependency sweep that replaced #189–#191 (#193).
+- **What happened:** #191 moved nodemailer to 10.6.6. Two days earlier nodemailer had published two advisories on its
+  own repository (one high: `addressparser` sends mail to a different domain than validators read), both affecting
+  10.6.6 and fixed in 10.6.7. Neither GitHub's database nor OSV listed them yet, so Dependabot, osv-scanner and the
+  pre-push scan all passed 10.6.6. The sweep took 10.6.7 only because an agent memory said to check the repository's
+  own advisories.
+- **Principle:** 10 (own the version state you depend on); 4 (the scanners could not disagree about an advisory they
+  hadn't ingested).
+- **Would a rule have caught it?** Only if enforced differently. The lesson lives in one agent's memory; the
+  `dependency-sweep` skill doesn't say to check `gh api repos/<owner>/<repo>/security-advisories` for packages whose
+  maintainers publish there first (nodemailer and axios have). Candidate: a step in the skill.
+
+### 2026-12-15 — a base-image digest bump moved the Postgres client major
+
+- **Signal:** verifying Dependabot's `node:24-alpine` digest bump (#188) locally.
+- **What happened:** the new digest moved Alpine from 3.24.4 to 3.25.0, and the Dockerfile's unpinned
+  `apk add postgresql-client` went from 18.7 to 19.0 against a 17.9 server. The in-app backup and restore use those
+  tools. Nothing in the PR said so: the diff is three digests, and PR CI never builds the image. A backup and restore
+  round trip through 19.0 came back identical, so no harm this time.
+- **Principle:** 10 (a dependency that resolves at build time is version state nobody owns).
+- **Would a rule have caught it?** No check compares the image's client major with the server's. Candidates: pin the
+  client's major in the Dockerfile, or a check in the weekly image job. Tracked in ROADMAP.
+
+### 2026-12-15 — the first CodeQL fix could only be judged by CI
+
+- **Signal:** CodeQL on #187 (alerts 72, then 73).
+- **What happened:** `js/unvalidated-dynamic-method-call` on the up-board's action dispatch. The first fix (a Map plus
+  a function check) still failed: the check sat outside the transaction callback that made the call, and CodeQL's
+  guard does not carry into a closure. No CodeQL runs locally, so each attempt cost a full CI run. The second fix looks
+  the handler up by a constant name found in the fixed list, so no request text is ever used as a key.
+- **Principle:** 4.
+- **Would a rule have caught it?** Not a rules problem. The durable lesson is the shape: dispatch by a constant found
+  in a fixed list, not by the request's string, and judge a CodeQL fix only by CodeQL.
+
+### 2026-12-15 — a local commit never reached its PR
+
+- **Signal:** branch cleanup after the merge train.
+- **What happened:** `fix/customer-ledger-locking` held a commit (`587fb6cf`, an error-recorder test hardening) made
+  on 2026-11-27 before #163 merged, but the PR's head was an earlier merge commit, so it never shipped. It was found
+  only because the branch was checked against its PR before deletion.
+- **Principle:** 9 (nothing leaves the session unaddressed).
+- **Would a rule have caught it?** Yes, cheaply: enabling auto-merge with `--match-head-commit $(git rev-parse HEAD)`
+  refuses when the local branch is ahead of the PR. The merge train of 2026-12-15 did this; nothing makes it the
+  practice. Candidate: the merge step of `pre-pr` or the merge-train notes.
+
+### 2026-12-15 — guards and checks that fired
+
+- The client-API tripwire (`clientApiRoutes.test.ts`) refused #195's first shape twice: once for a new file naming an
+  `/api` path it didn't scan, once for URLs built wholly inside a helper, which it can't read. The fix kept the path
+  literal at each call site.
+- The tRPC group's own comment predicted #190: Dependabot moved client and server without `@trpc/react-query`, and
+  CI failed with ERESOLVE in that PR alone, as designed.
+- A pinned-Trivy scan of main's image reported 10 findings and #188's reported 0, so the weekly job's tool can
+  disagree.
