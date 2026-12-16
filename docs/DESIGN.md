@@ -74,8 +74,7 @@ be drilled into at every level.
    what the figures are and their date ("On hand at cost, as of Dec 15,
    9:00 am"), and Print and Download Excel in `actions`, on the right.
 2. **Filters**, hidden when printing. The report opens on a sensible default
-   and loads without a Run press. Quick ranges (This month, Last month, YTD)
-   are buttons beside the date pickers.
+   and loads without a Run press. See "Filters" below.
 3. **Overview.** Three to six stat tiles with the numbers the report exists to
    answer.
 4. **Charts.** One or two.
@@ -86,14 +85,29 @@ be drilled into at every level.
 Work lists (orders to complete, follow-ups, stale quotes) are things to act
 on, not analysis. They get tiles and the list, and need no chart.
 
+### Filters
+
+- Pickers are multi-select tap chips, never a fixed comparison. The buyer picks
+  one or more departments, and an "All" chip clears the pick (owner: "I should
+  be able to select a department or multiple and then see the vendors under
+  that"). A comparison lets the buyer pick one or more seasons on each side.
+- A pick narrows everything on the page together: tiles, charts, attention
+  lists, the table and the Excel download.
+- Quick ranges are buttons beside the date pickers: Last 12 months (the
+  default), YTD, This month, Last month. Work them out from the browser's
+  local date, never from `toISOString()`, which is UTC and is already
+  tomorrow on a US evening.
+
 ### Overview tiles
 
 - One shared tile everywhere, `KpiCard` from `@/components/report`, with no
   page-local variants: a white card, an uppercase gray label, a large serif
   value, an optional sub line, an optional comparison against last year with
   an up or down mark, and an optional link.
-- Keep the tiles in one row at iPad width. With more than four, use
-  `size="compact"` so large dollar figures fit.
+- From 1280px up, the tiles sit in one row. Below 1280px (an upright iPad with
+  the sidebar is 1024px), show three to a row: six tiles in one row there cut
+  a seven-figure amount off ("$1,234," for $1,234,567). With more than four in
+  a row, use `size="compact"`.
 - The label states the basis, e.g. "On hand at cost" or "On hand at retail".
   The sub line holds units or context.
 - When the table is drilled, the tiles show that scope.
@@ -102,8 +116,16 @@ on, not analysis. They get tiles and the list, and need no chart.
 
 ### Charts
 
+- Every analysis report has one or two charts under the tiles (owner: "people
+  love them some visuals"), drawn from the rows the table is showing at
+  whatever level is drilled.
 - Each chart sits in a `ChartCard` with a Download PNG button, since buyers
   put charts into presentations.
+- For a merchandise report the default pair is horizontal bars, top 12: net
+  sales against the same dates last year (navy beside light gold), and on
+  hand plus on order at cost, stacked (navy and gold).
+- Below 1280px, charts stack. Side by side there, twelve bars are too thin to
+  read.
 - Brand colors only, read from the theme tokens in one shared module that
   every chart imports, never hex: a store re-skins through `AppSettings.theme`
   (default values in `src/styles/globals.css`). `brand-navy` is this year or
@@ -113,6 +135,8 @@ on, not analysis. They get tiles and the list, and need no chart.
 - Keep lines few: two or three series, and this year against last by default.
   The owner found a seven-line chart hard to read. Anything else goes in the
   Excel download.
+- A seasonal comparison has at most four lines. For each side, a solid on-hand
+  line (received less sold) and a dashed running-sold line, both at cost.
 - State the basis in the title ("On Hand and On Order at Cost, by
   Department") or on the axis ("At cost"). Every series on an axis shares one
   basis; never mix cost and retail. Estimates and projections say so in the
@@ -136,7 +160,12 @@ on, not analysis. They get tiles and the list, and need no chart.
     new tab, and that list has its own Print and Excel.
 - The list behind a number adds up to that number to the cent. Build it with
   the same query rules as the figure (`docs/domains/reporting.md`), and test
-  that it does.
+  that it does. A row's drill-down follows the row's own rules: on hand is the
+  free stock `freePositionSql` (`lib/inventory/allocation.ts`) picks, with
+  below-zero positions netted and customer-hold places left out; on order
+  counts each PO line as ordered less received, never below zero, so an
+  over-received line owes nothing instead of cancelling another line's
+  units.
 - A long item list shows the largest 250 on screen, says how many are left,
   and puts all of them in the Excel.
 - Hide rows that are all zero (owner: "just noise or old classifications").
@@ -145,17 +174,36 @@ on, not analysis. They get tiles and the list, and need no chart.
   scrolls keeps its header and total row in view and prints at full length.
 - Columns sort by value, not by the formatted text.
 - Avoid horizontal scrolling at iPad width. Show a lean set of columns and put
-  the rest in the Excel.
+  the rest in the Excel. A secondary field can sit in small gray text under
+  the main one (the department under the vendor) instead of taking a column.
 - When there is nothing to show, use a dash on the page and a blank cell in
   Excel.
+- A date-only value, stored as midnight UTC, is shown through `parseLocalDate`
+  (`lib/dateUtils.ts`). `new Date(value)` shows it as the day before in US
+  time zones: a Dec 15 sale reads "last sold Dec 14".
+
+### Attention lists
+
+Cards such as running thin, dead money and hidden demand count and total
+their whole list. A count or total that summarises a list comes from the whole
+list, never from the rows on screen. A card that counted only the five items
+it showed said "5 products" of dead money when one department alone had
+several hundred.
+
+- A card shows its first five items.
+- "See all" opens the full list under the cards, with a total row that matches
+  the card's figure.
+- Each item opens its stock by store and location.
 
 ### Print and Excel
 
 - Every report has both. Excel replaces CSV.
 - Print is landscape, scaled to fit, with the sidebar, top bar, filters and
   buttons hidden.
-- A pure, tested function builds the Excel tabs. There is one tab per table on
-  screen, plus a tab with the chart's data. Numbers are numeric cells, money
+- A pure, tested function builds the Excel tabs. The first tab is the table's
+  rows with a total row; the charts are drawn from those rows, so it is their
+  data too. Each other table on screen gets its own tab, and so does a chart
+  drawn from anything else. Numbers are numeric cells, money
   is to the cent, percentages are numbers of percent (52.3), and total rows
   are included. The download follows the current filters and drill scope
   (write the scope in a column). Text cells still go through
@@ -165,7 +213,8 @@ on, not analysis. They get tiles and the list, and need no chart.
 ### Touch and look
 
 - Design for iPad Pro first. Every control, row chevron and sortable header is
-  at least 44px tall. Check at 1024×1366.
+  at least 44px tall. A 24px expand control keeps a 44px tap target with
+  negative margins, so it takes no more room. Check at 1024×1366.
 - Brand tokens only, with serif headings.
 - Every money label says "at cost", "at retail" or "net sales". For stock,
   show cost first (owner: buyers want cost, not quantity). Label estimates and
