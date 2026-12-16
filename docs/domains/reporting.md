@@ -2,6 +2,8 @@
 
 Sales dashboards, salesperson reports, consignment summaries, tax reports. All reports aggregate order line item data and must follow consistent filtering rules.
 
+How every report page is laid out (tiles, charts, drill-down, Print and Excel): `docs/DESIGN.md`, "Report pages".
+
 ## The Cancelled Line Rule
 
 **Every query that sums or counts line item amounts MUST use the shared counted-line filter.** No exceptions. That's `lineItemStatus: COUNTED_LINE_FILTER` in Prisma (`lib/salesOrderRevenue.ts`), `countedLineSql()` in a `Prisma.sql` template, or `countedLineSqlText()` in a query built as text (`lib/reports/revenueScope.ts`). This is CLAUDE.md rule 33.
