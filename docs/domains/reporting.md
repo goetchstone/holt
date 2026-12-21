@@ -370,6 +370,8 @@ Pivot by department or vendor; drill from dept row → supplier rows → line it
 
 **Margin fallback chain** (added 2026-04-30 for line-cost-zero data): line.cost → product.baseCost × qty → retail/2 (50% imputation). See `imputeMissingCost` in `lib/marginMath.ts`.
 
+**Editing a line's product.** A drilled line item's Edit dialog relinks it to a product, or creates one and links it, through the order's line route (`action: "relink"`). On an open sale that sells the new product at the line's price, so the route applies the discount policy and the dialog asks for a manager's PIN when it says so (`useDiscountApproval`; sales-orders.md, "Relinking an open line"). A line on a closed sale, the usual case here, relinks without asking. The dialog shows the server's own error message.
+
 ### Customer Report
 
 Server-side paginated (50/page) — page numbers are query-param-driven so a customer search is bookmarkable. Includes `customerLevel`, `lifetimeSpend`, `creditBalance`.

@@ -353,6 +353,96 @@ describe("every route that can sell below list follows it", () => {
     expect(res.body.percent).toBe(50);
   });
 
+  // A relink moves the line's stock commitment and pick list to the new product, so on an
+  // open sale it sells that product at the line's price, and is measured like a replace.
+  async function pillowSale(w: World) {
+    const pillow = await prisma.product.create({
+      data: {
+        productNumber: "PILLOW-1",
+        name: "Throw Pillow",
+        vendorId: w.sofa.vendorId,
+        departmentId: w.sofa.departmentId,
+        categoryId: w.sofa.categoryId,
+        baseRetail: 50,
+      },
+    });
+    const sale = await call(
+      createFromCart,
+      "POST",
+      {},
+      {
+        storeLocation: w.store.name,
+        items: [{ productId: pillow.id, quantity: 1, unitPrice: 50, discounts: [] }],
+      },
+    );
+    expect(sale.statusCode).toBe(201);
+    const line = await prisma.orderLineItem.findFirstOrThrow({
+      where: { salesOrderId: sale.body.id },
+    });
+    return { orderId: sale.body.id as number, line, pillow };
+  }
+
+  it("relinking an open line to a dearer product", async () => {
+    const w = await world();
+    const { orderId, line, pillow } = await pillowSale(w);
+    const ids = { id: String(orderId), lineItemId: String(line.id) };
+
+    const refused = await call(lineRoute, "PUT", ids, { action: "relink", productId: w.sofa.id });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.body.percent).toBe(95);
+    const untouched = await prisma.orderLineItem.findUniqueOrThrow({ where: { id: line.id } });
+    expect(untouched.productId).toBe(pillow.id);
+
+    const approved = await call(lineRoute, "PUT", ids, {
+      action: "relink",
+      productId: w.sofa.id,
+      discountApproval: { approverId: w.manager.id, pin: PIN },
+    });
+    expect(approved.statusCode).toBe(200);
+    const relinked = await prisma.orderLineItem.findUniqueOrThrow({ where: { id: line.id } });
+    expect(relinked.productId).toBe(w.sofa.id);
+    // The line now records the sofa's list, so a later price edit is measured from it.
+    expect(Number(relinked.listPrice)).toBe(1000);
+    expect(Number(relinked.netPrice)).toBe(50);
+    expect(
+      await prisma.orderChangeLog.count({
+        where: { salesOrderId: orderId, changeType: "DISCOUNT_APPROVED", lineItemId: line.id },
+      }),
+    ).toBe(1);
+  });
+
+  it("an open line keeps its part number, which the product-link backfill links by", async () => {
+    const w = await world();
+    const { orderId, line, pillow } = await pillowSale(w);
+    const res = await call(
+      lineRoute,
+      "PUT",
+      { id: String(orderId), lineItemId: String(line.id) },
+      { action: "relink", productId: null, partNo: w.sofa.productNumber },
+    );
+    expect(res.statusCode).toBe(409);
+    const after = await prisma.orderLineItem.findUniqueOrThrow({ where: { id: line.id } });
+    expect(after.productId).toBe(pillow.id);
+    expect(after.partNo).toBe(line.partNo);
+  });
+
+  it("relinking a cancelled line only fixes how it reports, and asks for nothing", async () => {
+    const w = await world();
+    const { orderId, line } = await pillowSale(w);
+    const ids = { id: String(orderId), lineItemId: String(line.id) };
+    const cancelled = await call(lineRoute, "PUT", ids, {
+      action: "cancel",
+      reason: "Changed mind",
+    });
+    expect(cancelled.statusCode).toBe(200);
+
+    const relinked = await call(lineRoute, "PUT", ids, { action: "relink", productId: w.sofa.id });
+    expect(relinked.statusCode).toBe(200);
+    const after = await prisma.orderLineItem.findUniqueOrThrow({ where: { id: line.id } });
+    expect(after.productId).toBe(w.sofa.id);
+    expect(Number(after.listPrice)).toBe(50);
+  });
+
   it("adding a product below its retail", async () => {
     const w = await world();
     const { orderId } = await orderWithSofa(w);
