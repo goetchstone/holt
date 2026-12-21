@@ -3,6 +3,7 @@
 import type { Prisma } from "@prisma/client";
 import {
   CancelOrderError,
+  lockLineAsRead,
   overpaidAfterLineChange,
   refundOverpayment,
   refuseLiveCardLine,
@@ -313,6 +314,13 @@ export async function handler(
         }
 
         const result = await prisma.$transaction(async (tx) => {
+          // What decided the check above holds only under the order's lock (rule 68).
+          await lockLineAsRead(tx, {
+            orderId,
+            lineItemId: itemId,
+            asRead: lineItem,
+            orderStatus: order.status,
+          });
           if (relinkApprover) {
             await logDiscountApproval(tx, {
               orderId,

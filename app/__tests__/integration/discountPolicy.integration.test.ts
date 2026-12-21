@@ -24,7 +24,9 @@ jest.mock("next-auth", () => ({
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { Session } from "next-auth";
 import { getServerSession } from "next-auth";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { holdRows, waitForLockWaits } from "../helpers/locks";
 import { resetTestDb } from "@/lib/testing/withTestDb";
 import { DEFAULT_ORG_ID, invalidateAppSettingsCache } from "@/lib/appSettings";
 import { syncBuiltInRoles } from "@/lib/auth/builtInRoles";
@@ -424,6 +426,34 @@ describe("every route that can sell below list follows it", () => {
     const after = await prisma.orderLineItem.findUniqueOrThrow({ where: { id: line.id } });
     expect(after.productId).toBe(pillow.id);
     expect(after.partNo).toBe(line.partNo);
+  });
+
+  // Each check passes on what it read: the relink sees $1,000 against the sofa's $1,000 list,
+  // the price cut sees $50 against the pillow's $50. Together they'd sell the sofa at $50, so the
+  // one that commits second finds the line changed under the order's lock (rule 68).
+  it("a relink and a price cut sent together can't sell the dearer product at the cut", async () => {
+    const w = await world();
+    const { orderId, line } = await pillowSale(w);
+    const ids = { id: String(orderId), lineItemId: String(line.id) };
+    const raised = await call(lineRoute, "PUT", ids, { action: "update", unitPrice: 1000 });
+    expect(raised.statusCode).toBe(200);
+
+    // The relink queues on the order first, so it commits first; the cut then finds the product
+    // and list it was measured from have changed.
+    const hold = await holdRows(
+      Prisma.sql`SELECT id FROM "SalesOrder" WHERE id = ${orderId} FOR UPDATE`,
+    );
+    const relink = call(lineRoute, "PUT", ids, { action: "relink", productId: w.sofa.id });
+    expect(await waitForLockWaits(1)).toBeGreaterThanOrEqual(1);
+    const cut = call(lineRoute, "PUT", ids, { action: "update", unitPrice: 50 });
+    expect(await waitForLockWaits(2)).toBeGreaterThanOrEqual(2);
+    await hold.release();
+    expect((await relink).statusCode).toBe(200);
+    expect((await cut).statusCode).toBe(409);
+
+    const after = await prisma.orderLineItem.findUniqueOrThrow({ where: { id: line.id } });
+    expect(after.productId).toBe(w.sofa.id);
+    expect(Number(after.netPrice)).toBe(1000);
   });
 
   it("relinking a cancelled line only fixes how it reports, and asks for nothing", async () => {
