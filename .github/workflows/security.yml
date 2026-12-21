@@ -438,8 +438,8 @@ jobs:
 
       - name: Build production image
         run: |
-          docker build -f app/Dockerfile -t furniture-configurator:ci-scan ./app
-          docker images furniture-configurator:ci-scan
+          docker build -f app/Dockerfile -t holt:ci-scan ./app
+          docker images holt:ci-scan
 
       - name: Run Trivy
         id: scan
@@ -457,7 +457,7 @@ jobs:
               --ignore-unfixed \
               --format json \
               --output /repo/trivy.json \
-              furniture-configurator:ci-scan
+              holt:ci-scan
           RC=$?
           docker run --rm \
             -v /var/run/docker.sock:/var/run/docker.sock \
@@ -467,7 +467,7 @@ jobs:
               --ignore-unfixed \
               --format table \
               --output /repo/trivy.txt \
-              furniture-configurator:ci-scan > /dev/null 2>&1 || true
+              holt:ci-scan > /dev/null 2>&1 || true
           echo "rc=$RC" >> $GITHUB_OUTPUT
           exit 0
 

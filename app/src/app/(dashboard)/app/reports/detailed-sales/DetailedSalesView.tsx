@@ -32,6 +32,8 @@ import TaxonomyPicker from "@/components/form/TaxonomyPicker";
 import { Button } from "@/components/ui/button";
 import { parseLocalDate } from "@/lib/dateUtils";
 import { useMoneyFormatter } from "@/components/branding/BrandingProvider";
+import { useDiscountApproval } from "@/components/sales/useDiscountApproval";
+import { getErrorMessage } from "@/lib/toastError";
 import { api } from "@/lib/trpc/client";
 import type { DetailedSalesRow, DetailedSalesItem } from "@/lib/reports/detailedSales";
 
@@ -1157,6 +1159,9 @@ function EditLineItemModal({
   onSaved: (updated: DrilldownItem) => void;
 }>) {
   const fmt = useMoneyFormatter();
+  // On an open sale a relink can sell a dearer product at the line's price, which the
+  // server treats as a discount (GAP-06); this asks for a manager when it says so.
+  const { send: sendWithApproval, modal: approvalModal } = useDiscountApproval();
   const [tab, setTab] = useState<"link" | "create">("link");
   const [query, setQuery] = useState(item.partNo ?? "");
   const [hits, setHits] = useState<ProductSearchHit[]>([]);
@@ -1211,11 +1216,15 @@ function EditLineItemModal({
   async function handleSave() {
     setSaving(true);
     try {
-      await axios.put(`/api/sales/orders/${item.orderId}/line-items/${item.id}`, {
-        action: "relink",
-        productId: selectedProductId,
-        reason: "Manual relink from Detailed Sales report",
-      });
+      const sent = await sendWithApproval((discountApproval) =>
+        axios.put(`/api/sales/orders/${item.orderId}/line-items/${item.id}`, {
+          action: "relink",
+          productId: selectedProductId,
+          reason: "Manual relink from Detailed Sales report",
+          discountApproval,
+        }),
+      );
+      if (!sent) return;
       toast.success(
         selectedProductId
           ? "Line item linked."
@@ -1229,8 +1238,8 @@ function EditLineItemModal({
         departmentName: picked?.departmentName ?? null,
         categoryName: picked?.categoryName ?? null,
       });
-    } catch {
-      toast.error("Failed to save.");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to save."));
     } finally {
       setSaving(false);
     }
@@ -1272,11 +1281,18 @@ function EditLineItemModal({
         baseRetail: newRetail ? Number.parseFloat(newRetail) : null,
       });
       const newProductId = createRes.data.id;
-      await axios.put(`/api/sales/orders/${item.orderId}/line-items/${item.id}`, {
-        action: "relink",
-        productId: newProductId,
-        reason: "Created new product from Detailed Sales drilldown",
-      });
+      const sent = await sendWithApproval((discountApproval) =>
+        axios.put(`/api/sales/orders/${item.orderId}/line-items/${item.id}`, {
+          action: "relink",
+          productId: newProductId,
+          reason: "Created new product from Detailed Sales drilldown",
+          discountApproval,
+        }),
+      );
+      if (!sent) {
+        toast.info("Product created; the line still has its old link.");
+        return;
+      }
       toast.success(`Created product and linked line item.`);
       onSaved({
         ...item,
@@ -1286,267 +1302,272 @@ function EditLineItemModal({
         categoryName: null,
       });
     } catch (err) {
-      const msg =
-        axios.isAxiosError(err) && err.response?.data?.error
-          ? err.response.data.error
-          : "Failed to create product.";
-      toast.error(msg);
+      toast.error(getErrorMessage(err, "Failed to create product."));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div
-      className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4"
-      role="presentation"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-      onKeyDown={(e) => e.key === "Escape" && onClose()}
-    >
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
-        <div>
-          <h2 className="text-lg font-semibold text-brand-black font-serif">Edit Line Item</h2>
-          <p className="text-sm text-brand-gray mt-0.5">
-            {item.orderno} · {item.customerName ?? "no customer"} ·{" "}
-            {item.orderDate ? parseLocalDate(item.orderDate).toLocaleDateString() : "—"} ·{" "}
-            {fmt(item.netPrice)}
-          </p>
-          <p className="text-xs text-brand-gray mt-1">
-            Part # <span className="font-mono">{item.partNo ?? "—"}</span> · Currently:{" "}
-            {item.departmentName ? (
-              <>
-                {item.departmentName}
-                {item.categoryName ? ` / ${item.categoryName}` : ""}
-              </>
-            ) : (
-              <em>Uncategorized</em>
-            )}
-          </p>
-        </div>
-
-        <div className="flex gap-2 border-b border-brand-gray/20">
-          <button
-            type="button"
-            onClick={() => setTab("link")}
-            className={`px-4 py-2 text-sm font-semibold min-h-[40px] transition ${
-              tab === "link"
-                ? "text-brand-blue border-b-2 border-brand-blue"
-                : "text-brand-gray hover:text-brand-black"
-            }`}
-          >
-            Link to existing
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("create")}
-            className={`px-4 py-2 text-sm font-semibold min-h-[40px] transition ${
-              tab === "create"
-                ? "text-brand-blue border-b-2 border-brand-blue"
-                : "text-brand-gray hover:text-brand-black"
-            }`}
-          >
-            Create new product
-          </button>
-        </div>
-
-        {tab === "link" && (
+    <>
+      <div
+        className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4"
+        role="presentation"
+        onClick={(e) => e.target === e.currentTarget && onClose()}
+        onKeyDown={(e) => e.key === "Escape" && onClose()}
+      >
+        <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
           <div>
-            <label
-              htmlFor="detailed-sales-product-search"
-              className="block text-xs font-semibold text-brand-gray uppercase tracking-wide mb-1"
+            <h2 className="text-lg font-semibold text-brand-black font-serif">Edit Line Item</h2>
+            <p className="text-sm text-brand-gray mt-0.5">
+              {item.orderno} · {item.customerName ?? "no customer"} ·{" "}
+              {item.orderDate ? parseLocalDate(item.orderDate).toLocaleDateString() : "—"} ·{" "}
+              {fmt(item.netPrice)}
+            </p>
+            <p className="text-xs text-brand-gray mt-1">
+              Part # <span className="font-mono">{item.partNo ?? "—"}</span> · Currently:{" "}
+              {item.departmentName ? (
+                <>
+                  {item.departmentName}
+                  {item.categoryName ? ` / ${item.categoryName}` : ""}
+                </>
+              ) : (
+                <em>Uncategorized</em>
+              )}
+            </p>
+          </div>
+
+          <div className="flex gap-2 border-b border-brand-gray/20">
+            <button
+              type="button"
+              onClick={() => setTab("link")}
+              className={`px-4 py-2 text-sm font-semibold min-h-[40px] transition ${
+                tab === "link"
+                  ? "text-brand-blue border-b-2 border-brand-blue"
+                  : "text-brand-gray hover:text-brand-black"
+              }`}
             >
-              Search product (by name, part #, or UPC)
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="detailed-sales-product-search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") runSearch();
-                }}
-                className="flex-1 border border-brand-gray/30 rounded-lg px-3 py-2 text-sm text-brand-black focus:outline-none focus:ring-1 focus:ring-brand-blue"
-                placeholder={item.partNo ?? "e.g. SKU-10001, ACC-0042"}
-              />
-              <Button
-                onClick={runSearch}
-                disabled={searching || !query.trim()}
-                className="min-h-[40px] px-4"
-              >
-                {searching ? "…" : "Search"}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {tab === "link" && hits.length > 0 && (
-          <div className="border border-brand-gray/20 rounded-lg divide-y divide-brand-gray/10 max-h-64 overflow-y-auto">
-            {hits.map((h) => (
-              <button
-                type="button"
-                key={h.id}
-                onClick={() => setSelectedProductId(h.id)}
-                className={`w-full text-left px-3 py-2 hover:bg-brand-linen transition ${
-                  selectedProductId === h.id ? "bg-brand-linen" : ""
-                }`}
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-brand-black truncate">{h.name}</p>
-                    <p className="text-xs text-brand-gray">
-                      <span className="font-mono">{h.productNumber}</span>
-                      {h.vendorName ? ` · ${h.vendorName}` : ""}
-                      {h.departmentName ? ` · ${h.departmentName}` : ""}
-                      {h.categoryName ? ` / ${h.categoryName}` : ""}
-                    </p>
-                  </div>
-                  {selectedProductId === h.id && (
-                    <span className="text-brand-blue text-xs font-semibold shrink-0">Selected</span>
-                  )}
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {tab === "link" && query && !searching && hits.length === 0 && (
-          <p className="text-sm text-brand-gray italic">
-            No matches. Switch to{" "}
+              Link to existing
+            </button>
             <button
               type="button"
               onClick={() => setTab("create")}
-              className="text-brand-blue underline"
+              className={`px-4 py-2 text-sm font-semibold min-h-[40px] transition ${
+                tab === "create"
+                  ? "text-brand-blue border-b-2 border-brand-blue"
+                  : "text-brand-gray hover:text-brand-black"
+              }`}
             >
               Create new product
-            </button>{" "}
-            to add it right here.
-          </p>
-        )}
+            </button>
+          </div>
 
-        {tab === "create" && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label
-                  htmlFor="detailed-sales-new-name"
-                  className="block text-xs font-semibold text-brand-gray uppercase tracking-wide mb-1"
-                >
-                  Name <span className="text-red-500">*</span>
-                </label>
+          {tab === "link" && (
+            <div>
+              <label
+                htmlFor="detailed-sales-product-search"
+                className="block text-xs font-semibold text-brand-gray uppercase tracking-wide mb-1"
+              >
+                Search product (by name, part #, or UPC)
+              </label>
+              <div className="flex gap-2">
                 <input
-                  id="detailed-sales-new-name"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  className="w-full border border-brand-gray/30 rounded-lg px-3 py-2 text-sm text-brand-black min-h-[40px] focus:outline-none focus:ring-1 focus:ring-brand-blue"
+                  id="detailed-sales-product-search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") runSearch();
+                  }}
+                  className="flex-1 border border-brand-gray/30 rounded-lg px-3 py-2 text-sm text-brand-black focus:outline-none focus:ring-1 focus:ring-brand-blue"
+                  placeholder={item.partNo ?? "e.g. SKU-10001, ACC-0042"}
                 />
-              </div>
-              <div>
-                <label
-                  htmlFor="detailed-sales-new-partno"
-                  className="block text-xs font-semibold text-brand-gray uppercase tracking-wide mb-1"
+                <Button
+                  onClick={runSearch}
+                  disabled={searching || !query.trim()}
+                  className="min-h-[40px] px-4"
                 >
-                  Part Number <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="detailed-sales-new-partno"
-                  value={newPartNo}
-                  onChange={(e) => setNewPartNo(e.target.value)}
-                  className="w-full border border-brand-gray/30 rounded-lg px-3 py-2 text-sm text-brand-black font-mono min-h-[40px] focus:outline-none focus:ring-1 focus:ring-brand-blue"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="detailed-sales-new-upc"
-                  className="block text-xs font-semibold text-brand-gray uppercase tracking-wide mb-1"
-                >
-                  UPC / Barcode
-                </label>
-                <input
-                  id="detailed-sales-new-upc"
-                  value={newUpc}
-                  onChange={(e) => setNewUpc(e.target.value)}
-                  className="w-full border border-brand-gray/30 rounded-lg px-3 py-2 text-sm text-brand-black font-mono min-h-[40px] focus:outline-none focus:ring-1 focus:ring-brand-blue"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="detailed-sales-new-cost"
-                    className="block text-xs font-semibold text-brand-gray uppercase tracking-wide mb-1"
-                  >
-                    Cost
-                  </label>
-                  <input
-                    id="detailed-sales-new-cost"
-                    value={newCost}
-                    onChange={(e) => setNewCost(e.target.value)}
-                    type="number"
-                    step="0.01"
-                    className="w-full border border-brand-gray/30 rounded-lg px-3 py-2 text-sm text-brand-black min-h-[40px] focus:outline-none focus:ring-1 focus:ring-brand-blue"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="detailed-sales-new-retail"
-                    className="block text-xs font-semibold text-brand-gray uppercase tracking-wide mb-1"
-                  >
-                    Retail
-                  </label>
-                  <input
-                    id="detailed-sales-new-retail"
-                    value={newRetail}
-                    onChange={(e) => setNewRetail(e.target.value)}
-                    type="number"
-                    step="0.01"
-                    className="w-full border border-brand-gray/30 rounded-lg px-3 py-2 text-sm text-brand-black min-h-[40px] focus:outline-none focus:ring-1 focus:ring-brand-blue"
-                  />
-                </div>
+                  {searching ? "…" : "Search"}
+                </Button>
               </div>
             </div>
-
-            <TaxonomyPicker
-              vendorId={taxonomy.vendorId}
-              departmentId={taxonomy.departmentId}
-              categoryId={taxonomy.categoryId}
-              typeId={taxonomy.typeId}
-              onChange={setTaxonomy}
-            />
-          </div>
-        )}
-
-        <div className="flex gap-3 pt-2 border-t border-brand-gray/10">
-          {tab === "link" ? (
-            <>
-              <Button onClick={handleSave} disabled={saving} className="flex-1 min-h-[44px]">
-                {saving ? "Saving…" : selectedProductId ? "Save Link" : "Unlink"}
-              </Button>
-              {item.productId && (
-                <Button
-                  onClick={() => {
-                    setSelectedProductId(null);
-                    setTimeout(handleSave, 0);
-                  }}
-                  disabled={saving}
-                  className="min-h-[44px] px-4 bg-brand-gray hover:bg-brand-black"
-                >
-                  Clear Link
-                </Button>
-              )}
-            </>
-          ) : (
-            <Button onClick={handleCreateAndLink} disabled={saving} className="flex-1 min-h-[44px]">
-              {saving ? "Creating…" : "Create Product & Link"}
-            </Button>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-brand-gray/30 text-brand-gray text-sm min-h-[44px]"
-          >
-            Cancel
-          </button>
+
+          {tab === "link" && hits.length > 0 && (
+            <div className="border border-brand-gray/20 rounded-lg divide-y divide-brand-gray/10 max-h-64 overflow-y-auto">
+              {hits.map((h) => (
+                <button
+                  type="button"
+                  key={h.id}
+                  onClick={() => setSelectedProductId(h.id)}
+                  className={`w-full text-left px-3 py-2 hover:bg-brand-linen transition ${
+                    selectedProductId === h.id ? "bg-brand-linen" : ""
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-brand-black truncate">{h.name}</p>
+                      <p className="text-xs text-brand-gray">
+                        <span className="font-mono">{h.productNumber}</span>
+                        {h.vendorName ? ` · ${h.vendorName}` : ""}
+                        {h.departmentName ? ` · ${h.departmentName}` : ""}
+                        {h.categoryName ? ` / ${h.categoryName}` : ""}
+                      </p>
+                    </div>
+                    {selectedProductId === h.id && (
+                      <span className="text-brand-blue text-xs font-semibold shrink-0">
+                        Selected
+                      </span>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {tab === "link" && query && !searching && hits.length === 0 && (
+            <p className="text-sm text-brand-gray italic">
+              No matches. Switch to{" "}
+              <button
+                type="button"
+                onClick={() => setTab("create")}
+                className="text-brand-blue underline"
+              >
+                Create new product
+              </button>{" "}
+              to add it right here.
+            </p>
+          )}
+
+          {tab === "create" && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="detailed-sales-new-name"
+                    className="block text-xs font-semibold text-brand-gray uppercase tracking-wide mb-1"
+                  >
+                    Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="detailed-sales-new-name"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    className="w-full border border-brand-gray/30 rounded-lg px-3 py-2 text-sm text-brand-black min-h-[40px] focus:outline-none focus:ring-1 focus:ring-brand-blue"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="detailed-sales-new-partno"
+                    className="block text-xs font-semibold text-brand-gray uppercase tracking-wide mb-1"
+                  >
+                    Part Number <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="detailed-sales-new-partno"
+                    value={newPartNo}
+                    onChange={(e) => setNewPartNo(e.target.value)}
+                    className="w-full border border-brand-gray/30 rounded-lg px-3 py-2 text-sm text-brand-black font-mono min-h-[40px] focus:outline-none focus:ring-1 focus:ring-brand-blue"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="detailed-sales-new-upc"
+                    className="block text-xs font-semibold text-brand-gray uppercase tracking-wide mb-1"
+                  >
+                    UPC / Barcode
+                  </label>
+                  <input
+                    id="detailed-sales-new-upc"
+                    value={newUpc}
+                    onChange={(e) => setNewUpc(e.target.value)}
+                    className="w-full border border-brand-gray/30 rounded-lg px-3 py-2 text-sm text-brand-black font-mono min-h-[40px] focus:outline-none focus:ring-1 focus:ring-brand-blue"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="detailed-sales-new-cost"
+                      className="block text-xs font-semibold text-brand-gray uppercase tracking-wide mb-1"
+                    >
+                      Cost
+                    </label>
+                    <input
+                      id="detailed-sales-new-cost"
+                      value={newCost}
+                      onChange={(e) => setNewCost(e.target.value)}
+                      type="number"
+                      step="0.01"
+                      className="w-full border border-brand-gray/30 rounded-lg px-3 py-2 text-sm text-brand-black min-h-[40px] focus:outline-none focus:ring-1 focus:ring-brand-blue"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="detailed-sales-new-retail"
+                      className="block text-xs font-semibold text-brand-gray uppercase tracking-wide mb-1"
+                    >
+                      Retail
+                    </label>
+                    <input
+                      id="detailed-sales-new-retail"
+                      value={newRetail}
+                      onChange={(e) => setNewRetail(e.target.value)}
+                      type="number"
+                      step="0.01"
+                      className="w-full border border-brand-gray/30 rounded-lg px-3 py-2 text-sm text-brand-black min-h-[40px] focus:outline-none focus:ring-1 focus:ring-brand-blue"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <TaxonomyPicker
+                vendorId={taxonomy.vendorId}
+                departmentId={taxonomy.departmentId}
+                categoryId={taxonomy.categoryId}
+                typeId={taxonomy.typeId}
+                onChange={setTaxonomy}
+              />
+            </div>
+          )}
+
+          <div className="flex gap-3 pt-2 border-t border-brand-gray/10">
+            {tab === "link" ? (
+              <>
+                <Button onClick={handleSave} disabled={saving} className="flex-1 min-h-[44px]">
+                  {saving ? "Saving…" : selectedProductId ? "Save Link" : "Unlink"}
+                </Button>
+                {item.productId && (
+                  <Button
+                    onClick={() => {
+                      setSelectedProductId(null);
+                      setTimeout(handleSave, 0);
+                    }}
+                    disabled={saving}
+                    className="min-h-[44px] px-4 bg-brand-gray hover:bg-brand-black"
+                  >
+                    Clear Link
+                  </Button>
+                )}
+              </>
+            ) : (
+              <Button
+                onClick={handleCreateAndLink}
+                disabled={saving}
+                className="flex-1 min-h-[44px]"
+              >
+                {saving ? "Creating…" : "Create Product & Link"}
+              </Button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-lg border border-brand-gray/30 text-brand-gray text-sm min-h-[44px]"
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+      {approvalModal}
+    </>
   );
 }

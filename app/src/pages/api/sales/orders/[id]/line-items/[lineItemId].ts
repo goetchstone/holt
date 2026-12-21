@@ -3,6 +3,7 @@
 import type { Prisma } from "@prisma/client";
 import {
   CancelOrderError,
+  lockLineAsRead,
   overpaidAfterLineChange,
   refundOverpayment,
   refuseLiveCardLine,
@@ -20,6 +21,7 @@ import { deliveryFeeLineEditProblem } from "@/lib/delivery/deliveryFee";
 import { giftCardLineEditProblem, issuePaidGiftCards } from "@/lib/sales/giftCardLines";
 import type { CallerAccess } from "@/lib/auth/gateOptions";
 import {
+  type Approver,
   DiscountApprovalError,
   NO_EXTRA_ACCESS,
   authorizeDiscount,
@@ -39,6 +41,7 @@ import { syncOrderLedger } from "@/lib/sales/orderLedger";
 import { HoldError, quoteHoldContext, setLineHold } from "@/lib/sales/quoteHolds";
 import { readLineNote } from "@/lib/sales/lineNotesShared";
 import { round2 } from "@/lib/money";
+import { isCountedItemLine } from "@/lib/salesOrderRevenue";
 
 /** What the request does to the line: PUT's action, or "remove" for a DELETE. */
 function lineAction(req: NextApiRequest): string {
@@ -274,7 +277,59 @@ export async function handler(
           updates.partNo = partNo.trim();
         }
 
+        // On an open sale the line's stock commitment and pick list follow productId, so a
+        // relink sells the new product at the line's price: it is priced as replacing the
+        // line is (GAP-06). A cancelled or replaced line, or a closed sale, only reports.
+        const openCountedLine =
+          (order.status === "QUOTE" || order.status === "ORDER") && isCountedItemLine(lineItem);
+        // The product-link backfill (lib/orderLineItemLinker.ts) links an unlinked line by
+        // its part number after every import, so a new one would pick the product later.
+        if (openCountedLine && updates.partNo !== undefined) {
+          return res.status(409).json({
+            error:
+              "This line is on an open sale, so its part number stays as it was sold. Relink it to the product instead.",
+          });
+        }
+        const sellsNewProduct =
+          openCountedLine && productId !== null && productId !== lineItem.productId;
+        let relinkPercent = 0;
+        let relinkApprover: Approver | null = null;
+        if (sellsNewProduct) {
+          const [relinkPolicy] = await catalogLinePolicies(
+            prisma,
+            [{ productId, fallback: existingLinePolicy(lineItem) }],
+            { customerId: order.customerId },
+          );
+          const sold = {
+            quantity: Number(lineItem.orderedQuantity),
+            netPrice: Number(lineItem.netPrice),
+          };
+          relinkPercent = lineDiscountPercent({ listUnit: relinkPolicy.baselineUnit, ...sold });
+          relinkApprover = await authorizeDiscount(prisma, {
+            percent: relinkPercent,
+            access,
+            approval: req.body.discountApproval,
+          });
+          Object.assign(updates, recordedList(relinkPolicy), recordedTrade(relinkPolicy, sold));
+        }
+
         const result = await prisma.$transaction(async (tx) => {
+          // What decided the check above holds only under the order's lock (rule 68).
+          await lockLineAsRead(tx, {
+            orderId,
+            lineItemId: itemId,
+            asRead: lineItem,
+            orderStatus: order.status,
+          });
+          if (relinkApprover) {
+            await logDiscountApproval(tx, {
+              orderId,
+              lineItemId: itemId,
+              approver: relinkApprover,
+              percent: relinkPercent,
+              changedBy,
+            });
+          }
           const updated = await tx.orderLineItem.update({
             where: { id: itemId },
             data: updates,

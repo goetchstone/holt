@@ -444,8 +444,18 @@ manager"). Holt ships the locked-down choice. `lib/sales/discountApproval.ts`:
 - **Every route that can sell below list calls `authorizeDiscount()`**:
   - `create-from-cart` (the register and New Quote);
   - `orders/[id]/line-items` (add a line);
-  - `line-items/[lineItemId]` (`update` with a price, and `replace`);
+  - `line-items/[lineItemId]` (`update` with a price, `replace`, and `relink` on an
+    open sale);
   - `orders/[id]/delivery-fee`.
+
+  A `relink` changes what the line's price buys: on a quote or order, a counted line's
+  stock commitment and pick list follow its `productId`. So relinking one to another
+  product is measured as replacing it is (`catalogLinePolicies` on the new product,
+  with the line's own price), and the line records the new product's list and trade
+  price. Relinking a cancelled or replaced line, or a line on a closed sale, only
+  changes how it reports and asks for nothing. Until 2026-12-21 relink ran no check,
+  so a $50 line relinked to a sofa put the sofa on the pick list at $50
+  (`discountPolicy.integration.test.ts`).
 
   A route called directly with no `access` (as the integration tests do) holds
   nothing extra, the locked-down default.

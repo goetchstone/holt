@@ -69,7 +69,9 @@ ENV NODE_ENV=production
 # These layers are static and must stay above the GIT_COMMIT ARG so they
 # remain cached across deploys. Synology Docker lacks seccomp support, so
 # re-running apk on every build fails.
-RUN apk add --no-cache poppler-utils su-exec postgresql-client
+# `apk upgrade` first: Alpine's fixes can land before a node:24-alpine digest
+# carries them, and the image CVE scan reads what's installed.
+RUN apk upgrade --no-cache && apk add --no-cache poppler-utils su-exec postgresql-client
 
 # The base image ships the npm CLI, and its own bundled packages carry CVEs that
 # Trivy reports against this image. Nothing here needs it once the build is

@@ -620,35 +620,71 @@ async function lockOrder(tx: Db, orderId: number): Promise<void> {
   await tx.$queryRaw`SELECT id FROM "SalesOrder" WHERE id = ${orderId} FOR NO KEY UPDATE`;
 }
 
-/** What a line change works from: the line's status, quantity and money as the request read it. */
+/**
+ * What a line change works from: the line's status, quantity and money as the request read it,
+ * and the product and list price its discount check was measured from (lib/sales/discountApproval.ts).
+ */
 export type LineAsRead = Pick<
   Prisma.OrderLineItemGetPayload<object>,
-  "lineItemStatus" | "orderedQuantity" | "netPrice" | "vatAmount"
+  "lineItemStatus" | "orderedQuantity" | "netPrice" | "vatAmount" | "productId" | "listPrice"
 >;
 
 const sameAmount = (a: unknown, b: unknown) => Number(a ?? 0) === Number(b ?? 0);
 
+const LINE_CHANGED =
+  "This line changed while this was on its way (sent twice, or changed in another tab). Reload the order to see where it stands.";
+
 /**
- * With the order locked: the line is still as the request read it (status, quantity, price and
- * tax), or the change stops (409) before it moves money or writes a total worked out from the
- * old line. The one check for every step of a line change: each refund's guard and the change's
- * own transaction.
+ * With the order locked: the line is still as the request read it (status, quantity, price,
+ * tax, product and list price), or the change stops (409) before it moves money or writes
+ * anything worked out from the old line. The one check for every step of a line change: each
+ * refund's guard and the change's own transaction.
  */
 async function assertLineAsRead(tx: Db, lineItemId: number, asRead: LineAsRead): Promise<void> {
   const line = await tx.orderLineItem.findUniqueOrThrow({
     where: { id: lineItemId },
-    select: { lineItemStatus: true, orderedQuantity: true, netPrice: true, vatAmount: true },
+    select: {
+      lineItemStatus: true,
+      orderedQuantity: true,
+      netPrice: true,
+      vatAmount: true,
+      productId: true,
+      listPrice: true,
+    },
   });
   if (
     line.lineItemStatus !== asRead.lineItemStatus ||
     !sameAmount(line.orderedQuantity, asRead.orderedQuantity) ||
     !sameAmount(line.netPrice, asRead.netPrice) ||
-    !sameAmount(line.vatAmount, asRead.vatAmount)
+    !sameAmount(line.vatAmount, asRead.vatAmount) ||
+    line.productId !== asRead.productId ||
+    (line.listPrice === null) !== (asRead.listPrice === null) ||
+    !sameAmount(line.listPrice, asRead.listPrice)
   ) {
-    throw new CancelOrderError(
-      "This line changed while this was on its way (sent twice, or changed in another tab). Reload the order to see where it stands.",
-    );
+    throw new CancelOrderError(LINE_CHANGED);
   }
+}
+
+/**
+ * The lock and check settleLineChange takes, for a line change that moves no money (a relink):
+ * the order locked, and it and the line still as the request read them, or 409.
+ */
+export async function lockLineAsRead(
+  tx: Db,
+  change: {
+    orderId: number;
+    lineItemId: number;
+    asRead: LineAsRead;
+    orderStatus: Prisma.SalesOrderGetPayload<object>["status"];
+  },
+): Promise<void> {
+  await lockOrder(tx, change.orderId);
+  const order = await tx.salesOrder.findUniqueOrThrow({
+    where: { id: change.orderId },
+    select: { status: true },
+  });
+  if (order.status !== change.orderStatus) throw new CancelOrderError(LINE_CHANGED);
+  await assertLineAsRead(tx, change.lineItemId, change.asRead);
 }
 
 /**
