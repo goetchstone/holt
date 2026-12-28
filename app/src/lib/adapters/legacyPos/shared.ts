@@ -17,6 +17,7 @@ export {
   findOrCreateCustomer,
 } from "@/lib/importHelpers";
 import { safeString, safeFloat } from "@/lib/importHelpers";
+import { businessDayStart, isDayKey } from "@/lib/reports/businessDay";
 import type { PaymentMethod } from "@prisma/client";
 import { findOrCreateVendorId } from "@/lib/vendors/vendorByName";
 import { cacheGeneration } from "@/lib/cacheGeneration";
@@ -686,6 +687,37 @@ export function parseDateFlexible(v: unknown): Date | undefined {
   // Fallback to native parser
   const d = new Date(s);
   return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
+/**
+ * The calendar day a POS date cell names, as YYYY-MM-DD: written YYYY-MM-DD or M/D/YYYY, with or
+ * without a time after it, or anything else the native parser reads, which it reads as local time.
+ */
+export function posDayKey(v: unknown): string | undefined {
+  const s = safeString(v);
+  if (!s) return undefined;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  const mdy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
+  let key: string | undefined;
+  if (iso) key = `${iso[1]}-${iso[2]}-${iso[3]}`;
+  else if (mdy) key = `${mdy[3]}-${mdy[1].padStart(2, "0")}-${mdy[2].padStart(2, "0")}`;
+  else {
+    const parsed = new Date(s);
+    const two = (n: number) => String(n).padStart(2, "0");
+    key = Number.isNaN(parsed.getTime())
+      ? undefined
+      : `${parsed.getFullYear()}-${two(parsed.getMonth() + 1)}-${two(parsed.getDate())}`;
+  }
+  return key && isDayKey(key) ? key : undefined;
+}
+
+/**
+ * A POS date as the instant its day began in the store's time zone. The POS gives a day, not a
+ * time; stored as 00:00 UTC it read as the evening before in every store-time report.
+ */
+export function posDay(v: unknown, timeZone: string): Date | undefined {
+  const key = posDayKey(v);
+  return key ? businessDayStart(key, timeZone) : undefined;
 }
 
 // ---------------------------------------------------------------------------

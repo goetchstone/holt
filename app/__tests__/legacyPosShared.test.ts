@@ -20,6 +20,8 @@ import {
   normalizeEmail,
   parseLegacyPosAddress,
   parseDateFlexible,
+  posDay,
+  posDayKey,
   derivePOStatus,
   classifyPOReceiptStatus,
   findProduct,
@@ -954,5 +956,32 @@ describe("findProduct autoCreate fallback", () => {
       }),
     );
     expect(capturedCreateData!.vendor).toEqual({ connect: { id: 1 } });
+  });
+});
+
+describe("posDayKey and posDay: a POS date is the day it names, begun in the store's zone", () => {
+  it.each([
+    ["2026-04-21", "2026-04-21"],
+    ["2026-04-21 15:42:00", "2026-04-21"],
+    ["4/21/2026", "2026-04-21"],
+    ["04/21/2026 3:42 PM", "2026-04-21"],
+    ["Apr 21 2026", "2026-04-21"],
+  ])("reads %p as %p", (cell, day) => {
+    expect(posDayKey(cell)).toBe(day);
+  });
+
+  it.each([[""], [null], [undefined], ["not a date"], ["2026-02-30"], ["13/40/2026"]])(
+    "reads no day from %p",
+    (cell) => {
+      expect(posDayKey(cell)).toBeUndefined();
+    },
+  );
+
+  it("stores the start of that day in the store's zone, not 00:00 UTC", () => {
+    // 00:00 UTC is 8pm the evening before in New York, so a store-time report read it then.
+    expect(posDay("2026-04-21", "America/New_York")).toEqual(new Date("2026-04-21T04:00:00.000Z"));
+    expect(posDay("1/21/2026", "America/New_York")).toEqual(new Date("2026-01-21T05:00:00.000Z"));
+    expect(posDay("2026-04-21", "UTC")).toEqual(new Date("2026-04-21T00:00:00.000Z"));
+    expect(posDay("", "America/New_York")).toBeUndefined();
   });
 });

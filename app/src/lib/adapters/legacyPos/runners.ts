@@ -11,7 +11,7 @@ import { getVendorPrefixRules } from "@/lib/vendorPrefixService";
 import { isVendorNumber, toBarcode, toVendorNumber } from "@/lib/vendorNumbering";
 import { hasOrderFlag, SKIP_SAME_DAY_REWRITE_CLEANUP } from "@/lib/adapters/legacyPos/orderFlags";
 import { prisma, TX_TIMEOUT } from "@/lib/prisma";
-import { getAppSettings } from "@/lib/appSettings";
+import { getAppSettings, getBusinessTimeZone } from "@/lib/appSettings";
 import { cacheGeneration } from "@/lib/cacheGeneration";
 import {
   safeString,
@@ -27,6 +27,7 @@ import {
   deriveSalesOrderStatus,
   findProduct,
   parseDateFlexible,
+  posDay,
   derivePOStatus,
   resolvePaymentMode,
   isRefundPayment,
@@ -162,6 +163,7 @@ export async function runSalesImport(
 ): Promise<SalesImportResult> {
   // Loaded once per run: these loop over thousands of line items.
   const prefixRules = await getVendorPrefixRules();
+  const timeZone = await getBusinessTimeZone();
   const results: SalesImportResult = {
     salesOrdersCreated: 0,
     salesOrdersUpdated: 0,
@@ -338,7 +340,7 @@ export async function runSalesImport(
           const effectiveStatus = shouldKeepStatus ? existingStatus : status;
 
           const orderData = {
-            orderDate: safeDate(firstRow.Orderdate) || new Date(),
+            orderDate: posDay(firstRow.Orderdate, timeZone) || new Date(),
             status: effectiveStatus,
             customerId: customer?.id,
             externalCustomerCode: cuscode || undefined,
@@ -577,7 +579,7 @@ export async function runSalesImport(
               soldRugOrders.push({
                 salesOrderId: salesOrder.id,
                 rugMatches,
-                orderDate: safeDate(firstRow.Orderdate) || new Date(),
+                orderDate: posDay(firstRow.Orderdate, timeZone) || new Date(),
               });
             }
           }
@@ -1116,6 +1118,7 @@ export async function runQuotesImport(
   quoteData: Record<string, unknown>[],
   createdBy?: string,
 ): Promise<QuotesImportResult> {
+  const timeZone = await getBusinessTimeZone();
   const results: QuotesImportResult = {
     quotesCreated: 0,
     quotesUpdated: 0,
@@ -1154,7 +1157,7 @@ export async function runQuotesImport(
         try {
           const firstRow = orderLines[0];
           const quoteCode = safeString(firstRow.Quotecode) || undefined;
-          const quoteDate = safeDate(firstRow.Orderdate) || undefined;
+          const quoteDate = posDay(firstRow.Orderdate, timeZone) || undefined;
           const existing = existingOrderMap.get(orderno);
 
           if (existing) {
@@ -1207,7 +1210,7 @@ export async function runQuotesImport(
           const salesOrder = await tx.salesOrder.create({
             data: {
               orderno,
-              orderDate: safeDate(firstRow.Orderdate) ?? null,
+              orderDate: posDay(firstRow.Orderdate, timeZone) ?? null,
               customerId: customer?.id,
               externalCustomerCode: cuscode || undefined,
               salesperson: safeString(firstRow.Salesperson),

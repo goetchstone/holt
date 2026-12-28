@@ -255,6 +255,16 @@ The sweep runs OUTSIDE the per-batch transaction — idempotent, and a single fa
 
 ## the POS CSV Quirks
 
+- **A POS date is a day, not a time (2026-12-28).** The sales and quote reports give an order's
+  `Orderdate` with no time. Read as a `Date` it was 00:00 UTC, the evening before in a store west
+  of UTC, so every report that buckets by `AppSettings.timezone` put an imported sale on the
+  previous day (all 49,769 orders in a restored deployment sat on midnight UTC). The sales and
+  quote runners now store `posDay(cell, timeZone)` (`lib/adapters/legacyPos/shared.ts`): the
+  instant that day began in the store's zone, read once per run from `getBusinessTimeZone()`.
+  Migration `20261228120000_imported_order_days_in_store_time` moved the orders already imported
+  (`orderDate` and `quoteDate`, no `createdBy`, exactly on midnight UTC), each from the day it
+  held; `importedOrderDaysMigration.integration.test.ts` runs its SQL. The other POS dates
+  (purchase orders, receiving, payments, invoices) still read as midnight: ROADMAP, "A sale's day".
 - **No order statuses.** the POS does not export order status. Statuses are derived by `deriveSalesOrderStatus()`. See `docs/domains/sales-orders.md`.
 - **`@` means empty.** `safeString()` returns undefined for the `@` character, which the POS uses as a placeholder.
 - **Column name inconsistency.** Same field appears as `Orderno`/`orderno`, `Barcode No`/`barcode_no`, `Part No`/`part_no` across reports. All runners check both cases.
@@ -294,7 +304,7 @@ The sweep runs OUTSIDE the per-batch transaction — idempotent, and a single fa
 
 ## Test Coverage
 
-Covered: `safeString`, `safeFloat`, `safeDate`, `deriveSalesOrderStatus`, `isReturnOrder`, `derivePOStatus`, `parseDateFlexible`
+Covered: `safeString`, `safeFloat`, `safeDate`, `deriveSalesOrderStatus`, `isReturnOrder`, `derivePOStatus`, `parseDateFlexible`, `posDayKey`, `posDay`
 
 Gaps: `findProduct()` and its `autoCreate` behavior have no tests.
 
