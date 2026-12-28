@@ -139,7 +139,7 @@ export default requirePermission(
         vendorId: p.vendorId,
       }));
 
-      const frameDecisions = buildFrameDecisions(frameInputs, true);
+      const frameDecisions = buildFrameDecisions(frameInputs);
 
       // Build the ProductFrameIndex (productId -> frameKey)
       const productToFrame: ProductFrameIndex = new Map(

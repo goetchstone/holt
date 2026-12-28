@@ -423,6 +423,7 @@ app/src/lib/weekOverWeek.ts|docs/domains/reporting.md
 app/src/lib/weeklySummaryRows.ts|docs/domains/reporting.md
 app/src/lib/frameRollup.ts|docs/domains/reporting.md
 app/src/lib/buyersRollup.ts|docs/domains/reporting.md
+app/src/lib/buyersAttention.ts|docs/domains/reporting.md
 app/src/lib/storeColors.ts|docs/domains/reporting.md
 app/src/lib/goalsConfig.ts|docs/domains/reporting.md
 app/src/pages/api/dashboard/*|docs/domains/reporting.md

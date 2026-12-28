@@ -106,26 +106,12 @@ export function classifyVendors(inputs: FrameInput[]): Set<number> {
   return configurable;
 }
 
-// Build a productId -> FrameDecision map. When `enabled` is false every
-// product gets frameKey = productNumber (caller still gets a per-product
-// row, matching the non-rollup behavior). When enabled we strip the last
-// segment for products whose vendor classified as configurable.
-export function buildFrameDecisions(
-  inputs: FrameInput[],
-  enabled: boolean,
-): Map<number, FrameDecision> {
+// Build a productId -> FrameDecision map, stripping the last segment for
+// products whose vendor classified as configurable. Only for a rolled-up view:
+// a product with a decision becomes a frame row with no product id
+// (buildBuyersRollup), so a caller showing products passes none.
+export function buildFrameDecisions(inputs: FrameInput[]): Map<number, FrameDecision> {
   const out = new Map<number, FrameDecision>();
-  if (!enabled) {
-    for (const i of inputs) {
-      const fallback = i.productNumber ?? String(i.productId);
-      out.set(i.productId, {
-        frameKey: `${i.vendorId ?? 0}:${fallback}`,
-        frameLabel: fallback,
-        collapsed: false,
-      });
-    }
-    return out;
-  }
   const configurable = classifyVendors(inputs);
   for (const i of inputs) {
     const sku = i.productNumber ?? String(i.productId);

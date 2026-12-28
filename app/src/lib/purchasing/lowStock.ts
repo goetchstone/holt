@@ -5,10 +5,9 @@
 //
 //   free stock   freePositionWhere, what the register and the allocator call
 //                free: nothing committed to an order, set aside or on display.
-//   on order     what's left to come on stock POs shipping to this store. Open
-//                ones only (SUBMITTED, CONFIRMED, RECEIVED_PARTIAL), and not a
-//                line ordered for a customer, or a return to the vendor: that
-//                stock is spoken for. A PO with no ship-to counts at no store.
+//   on order     what's left to come on stock POs shipping to this store
+//                (lib/purchasing/stockOnOrder.ts). A PO with no ship-to counts
+//                at no store.
 //   on a draft   the same, on a DRAFT: being ordered, not ordered.
 //   left out     a product that's discontinued or inactive, or whose category
 //                keeps no stock (GAP-21), and an inactive store. Its reorder
@@ -18,6 +17,7 @@ import type { Prisma } from "@prisma/client";
 import { freePositionWhere } from "@/lib/inventory/allocation";
 import { roundQty, toQty } from "@/lib/inventory/quantity";
 import { STOCKED_SELECT, isStockedProduct } from "@/lib/inventory/stocked";
+import { DRAFT_PO_STATUS, leftToCome, stockOnOrderLineWhere } from "./stockOnOrder";
 import { type LowStockRow, shortfall } from "./lowStockShared";
 
 type Db = Pick<
@@ -35,14 +35,10 @@ function addTo(map: Map<string, number>, k: string, quantity: number) {
 async function comingIn(db: Db, productIds: number[], storeIds: number[]) {
   const lines = await db.purchaseOrderItem.findMany({
     where: {
-      productId: { in: productIds },
-      orderLineItemId: null,
-      purchaseOrder: {
-        status: { in: ["DRAFT", "SUBMITTED", "CONFIRMED", "RECEIVED_PARTIAL"] },
-        isReturn: false,
-        salesOrderId: null,
-        shipToLocationId: { in: storeIds },
-      },
+      AND: [
+        stockOnOrderLineWhere({ drafts: true }),
+        { productId: { in: productIds }, purchaseOrder: { shipToLocationId: { in: storeIds } } },
+      ],
     },
     select: {
       productId: true,
@@ -55,11 +51,11 @@ async function comingIn(db: Db, productIds: number[], storeIds: number[]) {
   const onDraft = new Map<string, number>();
   for (const line of lines) {
     const received = line.receivingRecords.reduce((sum, r) => sum + toQty(r.quantityReceived), 0);
-    const left = toQty(line.orderedQuantity) - received;
+    const left = leftToCome(toQty(line.orderedQuantity), received);
     const store = line.purchaseOrder.shipToLocationId;
     if (left <= 0 || line.productId == null || store == null) continue;
     addTo(
-      line.purchaseOrder.status === "DRAFT" ? onDraft : onOrder,
+      line.purchaseOrder.status === DRAFT_PO_STATUS ? onDraft : onOrder,
       key(line.productId, store),
       left,
     );

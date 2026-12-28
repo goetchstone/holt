@@ -17,13 +17,23 @@
 //   - avgMarginPct:   (soldTotal - soldCost) / soldTotal, null if not sold
 //   - costEstimated:  true if any contributing fact used the retail/2 cost fallback
 //
-// The rollup always carries soldCost, avgMarginPct and costEstimated;
+// The rollup always carries the cost fields (BUYERS_COST_FIELDS);
 // buyersSummaryForCaller (lib/reports/buyersReport.ts) drops them at the edge
 // for a viewer without "View cost" (BuyersNodeForCaller).
 
 import { round2 } from "@/lib/money";
 
 export type BuyersPivot = "department" | "vendor";
+
+/** What only a holder of "View cost" receives, in every node and the totals. */
+export const BUYERS_COST_FIELDS = [
+  "soldCost",
+  "avgMarginPct",
+  "costEstimated",
+  "onHandCost",
+  "uncostedOnHand",
+] as const;
+export type BuyersCostField = (typeof BUYERS_COST_FIELDS)[number];
 
 export interface ProductFact {
   productId: number;
@@ -45,6 +55,10 @@ export interface ProductFact {
   // the floor = keep a sample").
   customerStock: number;
   onOrder: number;
+  // onHand at its unit cost (productCostSql). Units with no cost are left out
+  // of it and counted in uncostedOnHand, so a total can say what it misses.
+  onHandCost: number;
+  uncostedOnHand: number;
   soldQty: number;
   soldTotal: number;
   // Stock vs Special split: "stock" lines came from a PO not allocated to a
@@ -78,6 +92,8 @@ export interface BuyersNode {
   onHand: number;
   customerStock: number;
   onOrder: number;
+  onHandCost: number;
+  uncostedOnHand: number;
   soldQty: number;
   soldTotal: number;
   stockSoldQty: number;
@@ -93,16 +109,13 @@ export interface BuyersNode {
   children: BuyersNode[];
 }
 
-/** A tree node as any viewer receives it: sold cost, margin % and the estimate
- *  flag present only for a holder of "View cost" (lib/reports/buyersReport.ts,
- *  buyersSummaryForCaller). One type for both, so the screen walks one shape. */
-export interface BuyersNodeForCaller extends Omit<
-  BuyersNode,
-  "soldCost" | "avgMarginPct" | "costEstimated" | "children"
-> {
-  soldCost?: number;
-  avgMarginPct?: number | null;
-  costEstimated?: boolean;
+/** A tree node as any viewer receives it: the cost fields present only for a
+ *  holder of "View cost" (lib/reports/buyersReport.ts, buyersSummaryForCaller).
+ *  One type for both, so the screen walks one shape. */
+export interface BuyersNodeForCaller
+  extends
+    Omit<BuyersNode, BuyersCostField | "children">,
+    Partial<Pick<BuyersNode, BuyersCostField>> {
   children: BuyersNodeForCaller[];
 }
 
@@ -114,6 +127,8 @@ export interface BuyersRollupResult {
     onHand: number;
     customerStock: number;
     onOrder: number;
+    onHandCost: number;
+    uncostedOnHand: number;
     soldQty: number;
     soldTotal: number;
     soldCost: number;
@@ -191,6 +206,8 @@ interface AccumulatorCell {
   onHand: number;
   customerStock: number;
   onOrder: number;
+  onHandCost: number;
+  uncostedOnHand: number;
   soldQty: number;
   soldTotal: number;
   stockSoldQty: number;
@@ -228,6 +245,8 @@ function ensureCell(
       onHand: 0,
       customerStock: 0,
       onOrder: 0,
+      onHandCost: 0,
+      uncostedOnHand: 0,
       soldQty: 0,
       soldTotal: 0,
       stockSoldQty: 0,
@@ -253,6 +272,8 @@ function accumulate(into: AccumulatorCell, fact: ProductFact) {
   into.onHand += fact.onHand;
   into.customerStock += fact.customerStock;
   into.onOrder += fact.onOrder;
+  into.onHandCost += fact.onHandCost;
+  into.uncostedOnHand += fact.uncostedOnHand;
   into.soldQty += fact.soldQty;
   into.soldTotal += fact.soldTotal;
   into.stockSoldQty += fact.stockSoldQty;
@@ -296,6 +317,8 @@ function cellToNode(cell: AccumulatorCell, weeksInRange: number): BuyersNode {
     onHand: cell.onHand,
     customerStock: cell.customerStock,
     onOrder: cell.onOrder,
+    onHandCost: round2(cell.onHandCost),
+    uncostedOnHand: cell.uncostedOnHand,
     soldQty: cell.soldQty,
     soldTotal: round2(cell.soldTotal),
     stockSoldQty: cell.stockSoldQty,
@@ -341,6 +364,8 @@ export function buildBuyersRollup(
       acc.onHand += n.onHand;
       acc.customerStock += n.customerStock;
       acc.onOrder += n.onOrder;
+      acc.onHandCost += n.onHandCost;
+      acc.uncostedOnHand += n.uncostedOnHand;
       acc.soldQty += n.soldQty;
       acc.soldTotal += n.soldTotal;
       acc.soldCost += n.soldCost;
@@ -352,6 +377,8 @@ export function buildBuyersRollup(
       onHand: 0,
       customerStock: 0,
       onOrder: 0,
+      onHandCost: 0,
+      uncostedOnHand: 0,
       soldQty: 0,
       soldTotal: 0,
       soldCost: 0,
@@ -364,6 +391,7 @@ export function buildBuyersRollup(
     pivot,
     totals: {
       ...totals,
+      onHandCost: round2(totals.onHandCost),
       soldTotal: round2(totals.soldTotal),
       soldCost: round2(totals.soldCost),
       avgMarginPct: marginPct(totals.soldTotal, totals.soldCost),
