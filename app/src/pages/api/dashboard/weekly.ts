@@ -10,17 +10,17 @@
 
 import { NextApiRequest, NextApiResponse } from "next";
 import { prisma } from "@/lib/prisma";
-import { getMonth, getYear, getDaysInMonth, differenceInDays, addDays } from "date-fns";
 import { requirePermission } from "@/lib/auth/requireAuth";
 import {
   startOfRetailWeek,
   lastCompleteWeekStart,
   weekEnd,
-  weekEndExclusive,
+  weekRange,
   sameWeekLastYear,
   formatWeekRange,
-  formatYmd,
 } from "@/lib/weekOverWeek";
+import { getBusinessTimeZone } from "@/lib/appSettings";
+import { businessDayKey, isDayKey } from "@/lib/reports/businessDay";
 import { visitorsByStoreLocation } from "@/lib/storeTraffic";
 import { buildRows } from "@/lib/weeklySummaryRows";
 import { logError } from "@/lib/logger";
@@ -51,14 +51,16 @@ const getMonthName = (monthIndex: number) => {
   return months[monthIndex];
 };
 
+/** A window of instants, half-open: `{ gte, lt }`, ready for a Prisma date filter. */
+type Range = { gte: Date; lt: Date };
+
 /**
- * Net sales per entity (store / department / supplier) for the
- * inclusive window [startDate, endDate]. Company groups by store
- * location; department/supplier group by the product's taxonomy.
+ * Net sales per entity (store / department / supplier) for the window
+ * `range`. Company groups by store location; department/supplier group
+ * by the product's taxonomy.
  */
 async function groupSales(
-  startDate: Date,
-  endDate: Date,
+  range: Range,
   typeParam: string,
   deptFilter: string[],
 ): Promise<Map<string, number>> {
@@ -70,7 +72,7 @@ async function groupSales(
         // Cancelled and replaced lines don't count (rule 33), and a gift card sold isn't sales.
         ...COUNTED_ITEM_LINE,
         salesOrder: {
-          orderDate: { gte: startDate, lte: endDate },
+          orderDate: range,
           status: { in: [...SALES_STATUSES] },
         },
         product: { department: { name: { in: deptFilter } } },
@@ -92,7 +94,7 @@ async function groupSales(
     where: {
       ...COUNTED_ITEM_LINE,
       salesOrder: {
-        orderDate: { gte: startDate, lte: endDate },
+        orderDate: range,
         status: { in: [...SALES_STATUSES] },
       },
       product: { department: { name: { in: deptFilter } } },
@@ -130,13 +132,10 @@ async function groupSales(
  * compares whole-store transactions against whole-store visitors. Keyed
  * by the same entity name the company sales grouping uses.
  */
-async function transactionsByStore(
-  startDate: Date,
-  endDate: Date,
-): Promise<Record<string, number>> {
+async function transactionsByStore(range: Range): Promise<Record<string, number>> {
   const orders = await prisma.salesOrder.findMany({
     where: {
-      orderDate: { gte: startDate, lte: endDate },
+      orderDate: range,
       status: { in: ["ORDER", "FULFILLED"] },
     },
     select: { storeLocation: true, store: { select: { name: true } } },
@@ -149,29 +148,37 @@ async function transactionsByStore(
   return counts;
 }
 
+/** A week of store days (YYYY-MM-DD) and the instants it covers, with its week last year. */
 interface WeekWindow {
-  startDate: Date;
-  endDate: Date;
-  lyStart: Date;
-  lyEnd: Date;
+  start: string;
+  end: string;
+  range: Range;
+  lyStart: string;
+  lyEnd: string;
+  lyRange: Range;
 }
 
-/** Resolve the report window. wow snaps to a Sunday week (default: last
- *  complete week); legacy keeps its raw startDate / today. */
-function resolveWeekWindow(wow: boolean, selectedStartDate: string | undefined): WeekWindow {
-  let startDate: Date;
-  if (wow && selectedStartDate) {
-    startDate = startOfRetailWeek(new Date(`${selectedStartDate}T00:00:00Z`));
-  } else if (wow) {
-    startDate = lastCompleteWeekStart(new Date());
-  } else if (selectedStartDate) {
-    startDate = new Date(selectedStartDate);
-  } else {
-    startDate = new Date();
-  }
-  const endDate = wow ? weekEnd(startDate) : addDays(startDate, 6);
-  const lyStart = sameWeekLastYear(startDate);
-  return { startDate, endDate, lyStart, lyEnd: weekEnd(lyStart) };
+/** Resolve the report window on the store's calendar. wow snaps to a Sunday week (default:
+ *  last complete week); legacy runs seven days from its startDate, or from today. */
+function resolveWeekWindow(
+  wow: boolean,
+  selectedStartDate: string | undefined,
+  timeZone: string,
+): WeekWindow {
+  const today = businessDayKey(new Date(), timeZone);
+  let start: string;
+  if (wow)
+    start = selectedStartDate ? startOfRetailWeek(selectedStartDate) : lastCompleteWeekStart(today);
+  else start = selectedStartDate ?? today;
+  const lyStart = sameWeekLastYear(start);
+  return {
+    start,
+    end: weekEnd(start),
+    range: weekRange(start, timeZone),
+    lyStart,
+    lyEnd: weekEnd(lyStart),
+    lyRange: weekRange(lyStart, timeZone),
+  };
 }
 
 interface Comparisons {
@@ -194,12 +201,12 @@ async function loadComparisons(
   const emptyMap = Promise.resolve(new Map<string, number>());
   const emptyRec = Promise.resolve<Record<string, number>>({});
   const [thisWeek, lastYear, trafficThis, trafficLast, transThis, transLast] = await Promise.all([
-    groupSales(win.startDate, win.endDate, typeParam, deptFilter),
-    wow ? groupSales(win.lyStart, win.lyEnd, typeParam, deptFilter) : emptyMap,
-    wow ? visitorsByStoreLocation(win.startDate, weekEndExclusive(win.startDate)) : emptyRec,
-    wow ? visitorsByStoreLocation(win.lyStart, weekEndExclusive(win.lyStart)) : emptyRec,
-    wow ? transactionsByStore(win.startDate, win.endDate) : emptyRec,
-    wow ? transactionsByStore(win.lyStart, win.lyEnd) : emptyRec,
+    groupSales(win.range, typeParam, deptFilter),
+    wow ? groupSales(win.lyRange, typeParam, deptFilter) : emptyMap,
+    wow ? visitorsByStoreLocation(win.range.gte, win.range.lt) : emptyRec,
+    wow ? visitorsByStoreLocation(win.lyRange.gte, win.lyRange.lt) : emptyRec,
+    wow ? transactionsByStore(win.range) : emptyRec,
+    wow ? transactionsByStore(win.lyRange) : emptyRec,
   ]);
   return { thisWeek, lastYear, trafficThis, trafficLast, transThis, transLast };
 }
@@ -209,10 +216,10 @@ function buildWowExtras(wow: boolean, win: WeekWindow, cmp: Comparisons) {
   if (!wow) return {};
   const sum = (rec: Record<string, number>) => Object.values(rec).reduce((s, v) => s + v, 0);
   return {
-    weekLabel: formatWeekRange(win.startDate),
+    weekLabel: formatWeekRange(win.start),
     lastYear: {
-      weekStart: formatYmd(win.lyStart),
-      weekEnd: formatYmd(win.lyEnd),
+      weekStart: win.lyStart,
+      weekEnd: win.lyEnd,
       label: formatWeekRange(win.lyStart),
     },
     traffic: {
@@ -231,17 +238,21 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const selectedStartDate = req.query.startDate as string | undefined;
     const wow = req.query.wow === "1"; // week-over-week mode (weekly-summary)
 
-    const win = resolveWeekWindow(wow, selectedStartDate);
-    const reportDays = differenceInDays(win.endDate, win.startDate) + 1;
-    const reportYear = getYear(win.startDate);
-    const reportMonthName = getMonthName(getMonth(win.startDate));
-    const daysInMonth = getDaysInMonth(win.startDate);
+    if (selectedStartDate !== undefined && !isDayKey(selectedStartDate)) {
+      return res.status(400).json({ error: "startDate must be a date written YYYY-MM-DD." });
+    }
+
+    const win = resolveWeekWindow(wow, selectedStartDate, await getBusinessTimeZone());
+    const reportDays = 7;
+    const [reportYear, reportMonth] = win.start.split("-").map(Number);
+    const reportMonthName = getMonthName(reportMonth - 1);
+    const daysInMonth = new Date(Date.UTC(reportYear, reportMonth, 0)).getUTCDate();
 
     const distinctDepartments = await prisma.orderLineItem.findMany({
       where: {
         ...COUNTED_ITEM_LINE,
         salesOrder: {
-          orderDate: { gte: win.startDate, lte: win.endDate },
+          orderDate: win.range,
           status: { in: [...SALES_STATUSES] },
         },
       },
@@ -289,8 +300,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     });
 
     return res.status(200).json({
-      weekStart: formatYmd(win.startDate),
-      weekEnd: formatYmd(win.endDate),
+      weekStart: win.start,
+      weekEnd: win.end,
       rows,
       availableDepartments,
       ...buildWowExtras(wow, win, cmp),
