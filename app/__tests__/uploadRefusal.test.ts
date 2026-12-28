@@ -105,7 +105,7 @@ describe("uploadRefusal", () => {
     });
   });
 
-  // formidable 3.5.4 raises each of these on the caller's upload, with that
+  // formidable raises each of these on the caller's upload, with that
   // httpCode (src/Formidable.js, src/parsers/Multipart.js, src/plugins/multipart.js).
   it.each([
     ["an empty file", formidableErrors.noEmptyFiles, 400, 400, "The file is empty."],

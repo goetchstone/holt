@@ -63,7 +63,7 @@
     "clsx": "2.1.1",
     "csv-parser": "3.2.1",
     "date-fns": "^4.4.0",
-    "formidable": "3.5.4",
+    "formidable": "3.5.6",
     "googleapis": "^171.4.0",
     "handlebars": "4.7.10",
     "jsonwebtoken": "^9.0.3",
