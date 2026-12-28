@@ -246,7 +246,10 @@ REST routes answer errors through `lib/apiResponse.ts`: `{ error, code? }`.
     route's catch asks `uploadRefusal(err, preset)` (`lib/secureUpload.ts`)
     first. A file over the size limit or one too many files is a 413 that says
     the limit, an empty file a 400 "The file is empty.", too many form fields a
-    413, and a body it can't read as a form (cut off on its way, no boundary,
+    413, a compressed body a 415 "Send the file without compressing it."
+    (formidable inflates gzip, deflate and brotli bodies with no cap on what
+    they inflate to, so `createSecureForm`'s form refuses one unread), and a
+    body it can't read as a form (cut off on its way, no boundary,
     not multipart) a 4xx "The upload couldn't be read." formidable's
     `cannotCreateDir` is coded 409 but is the server's directory, so it stays
     a 500. A file of a type the preset does not take is dropped by its filter,

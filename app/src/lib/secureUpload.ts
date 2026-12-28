@@ -14,7 +14,12 @@
 // every fact about upload storage has one home.
 
 import type { NextApiResponse } from "next";
-import formidable, { errors as formidableErrors, type File } from "formidable";
+import formidable, {
+  errors as formidableErrors,
+  type Fields,
+  type File,
+  type Files,
+} from "formidable";
 import path from "path";
 import fs from "fs";
 import { randomBytes } from "node:crypto";
@@ -267,7 +272,7 @@ export function createSecureForm(preset: UploadPresetName, options: CreateFormOp
   // discards the user-supplied name entirely (crypto-random name + validated
   // ext). Verified-safe; mark the S2598 issue "Safe / False Positive" in the
   // Sonar UI (the analysis token has no issue-admin to do it programmatically).
-  return formidable({
+  const form = formidable({
     uploadDir: targetDir,
     keepExtensions: true,
     maxFileSize: p.maxFileSize,
@@ -291,6 +296,36 @@ export function createSecureForm(preset: UploadPresetName, options: CreateFormOp
       return `${stamp}-${rand}${ext}`;
     },
   });
+  return refuseCompressedBody(form);
+}
+
+type SecureForm = ReturnType<typeof formidable>;
+type IncomingMessage = Parameters<SecureForm["parse"]>[0];
+type ParseCallback = (err: unknown, fields: Fields, files: Files) => void;
+
+/** The code a compressed upload is refused with; formidable's own codes start at 1000. */
+const COMPRESSED_UPLOAD = 1900;
+const COMPRESSED_UPLOAD_MESSAGE = "Send the file without compressing it.";
+
+/**
+ * formidable inflates a gzip, deflate or brotli body before parsing it, and nothing caps what it
+ * inflates to. Browsers send uploads as they are, so a compressed body is refused unread.
+ */
+function refuseCompressedBody(form: SecureForm): SecureForm {
+  const parse = form.parse.bind(form) as (
+    req: IncomingMessage,
+    callback?: ParseCallback,
+  ) => unknown;
+  const guarded = (req: IncomingMessage, callback?: ParseCallback): unknown => {
+    const encoding = req.headers["content-encoding"]?.trim().toLowerCase();
+    if (!encoding || encoding === "identity") return parse(req, callback);
+    const refused = new formidableErrors.default(COMPRESSED_UPLOAD_MESSAGE, COMPRESSED_UPLOAD, 415);
+    if (!callback) return Promise.reject(refused);
+    process.nextTick(() => callback(refused, {}, {}));
+    return undefined;
+  };
+  form.parse = guarded as SecureForm["parse"];
+  return form;
 }
 
 /** A size limit as a person reads it: "30 MB". */
@@ -318,6 +353,7 @@ export interface UploadRefusal {
  *   - a file past maxFiles: 413, how many the preset takes;
  *   - an empty file (allowEmptyFiles is off, minFileSize 1): 400;
  *   - too many form fields, or fields too long: 413;
+ *   - a compressed body, which createSecureForm's form refuses unread: 415;
  *   - a body it can't read as a form (malformed or cut off on its way, no
  *     boundary, no content type, not multipart) and any 4xx refusal formidable
  *     adds later: its own 4xx, "couldn't be read".
@@ -352,6 +388,8 @@ export function uploadRefusal(err: unknown, preset: UploadPresetName): UploadRef
     case formidableErrors.maxFieldsExceeded:
     case formidableErrors.maxFieldsSizeExceeded:
       return { status: 413, error: "The upload's form has more fields than an upload takes." };
+    case COMPRESSED_UPLOAD:
+      return { status: 415, error: COMPRESSED_UPLOAD_MESSAGE };
     case formidableErrors.cannotCreateDir:
       return null;
     default: {
