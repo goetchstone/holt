@@ -12,11 +12,12 @@ import { isVendorNumber, toBarcode, toVendorNumber } from "@/lib/vendorNumbering
 import { hasOrderFlag, SKIP_SAME_DAY_REWRITE_CLEANUP } from "@/lib/adapters/legacyPos/orderFlags";
 import { prisma, TX_TIMEOUT } from "@/lib/prisma";
 import { getAppSettings, getBusinessTimeZone } from "@/lib/appSettings";
+import { businessDayStart } from "@/lib/reports/businessDay";
+import { consignmentBatchDay } from "@/lib/consignment";
 import { cacheGeneration } from "@/lib/cacheGeneration";
 import {
   safeString,
   safeFloat,
-  safeDate,
   findOrCreateCustomer,
   isUntrustedMergeEmail,
   normalizeEmail,
@@ -26,8 +27,9 @@ import {
   resolveTaxExemptReasonId,
   deriveSalesOrderStatus,
   findProduct,
-  parseDateFlexible,
+  posCalendarDay,
   posDay,
+  posDayKey,
   derivePOStatus,
   resolvePaymentMode,
   isRefundPayment,
@@ -1353,6 +1355,7 @@ export async function runPurchaseOrdersImport(
 
   const vendorCache = await buildVendorCache();
   const userEmail = createdBy || "auto-import";
+  const timeZone = await getBusinessTimeZone();
 
   // Track POs that transition to RECEIVED_FULL for consignment payment sync.
   const newlyReceivedPOs: { poId: number; poNumber: string; vendorId: number; orderDate: Date }[] =
@@ -1374,8 +1377,8 @@ export async function runPurchaseOrdersImport(
       }
 
       const vendorId = await findOrCreateVendor(supplierName, vendorCache);
-      const orderDate = parseDateFlexible(row["Podate"] || row["podate"]) || new Date();
-      const expectedDate = parseDateFlexible(row["Expecteddate"] || row["expecteddate"]);
+      const orderDate = posDay(row["Podate"] || row["podate"], timeZone) || new Date();
+      const expectedDate = posCalendarDay(row["Expecteddate"] || row["expecteddate"]);
       const status = derivePOStatus(row["Postatus"] || row["postatus"]);
 
       const existingPO = await prisma.purchaseOrder.findUnique({ where: { poNumber } });
@@ -1539,12 +1542,13 @@ export async function runPurchaseOrdersImport(
 
     const totalAmount = matchingItems.reduce((sum, item) => sum + Number(item.cost || 0), 0);
 
+    const batchDay = consignmentBatchDay(orderDate, timeZone);
     const batch = await prisma.consignmentPaymentBatch.create({
       data: {
         vendorId,
-        batchDate: orderDate,
-        periodStart: orderDate,
-        periodEnd: orderDate,
+        batchDate: batchDay,
+        periodStart: batchDay,
+        periodEnd: batchDay,
         totalAmount,
         itemCount: matchingItems.length,
         isPaid: true,
@@ -2293,6 +2297,7 @@ export async function runPaymentsImport(
   };
 
   const locationMap = await buildLocationMap();
+  const timeZone = await getBusinessTimeZone();
 
   for (const row of paymentData) {
     try {
@@ -2355,7 +2360,7 @@ export async function runPaymentsImport(
       const storeLocationStr = safeString(row.company) || null;
       const paymentFields = {
         salesOrderId,
-        paymentDate: safeDate(row["Payment Date"]) || new Date(),
+        paymentDate: posDay(row["Payment Date"], timeZone) || new Date(),
         paymentType,
         // The bounded enum alongside the source's own string. Both are derived
         // from the same resolved value, so they cannot disagree. Left NULL when
@@ -2419,6 +2424,7 @@ export async function runInvoicesImport(
     ordersPromoted: 0,
     errors: [],
   };
+  const timeZone = await getBusinessTimeZone();
 
   // Pre-group rows by invoiceNo so we can sum per-line tax across all lines before
   // upserting. The POS's invoice export allocates tax per line item, so we must
@@ -2435,7 +2441,7 @@ export async function runInvoicesImport(
 
   for (const row of invoiceData) {
     const invoiceNo = safeString(row["Invoice No"]);
-    const invoiceDate = safeDate(row["Invoice Date"]);
+    const invoiceDate = posDay(row["Invoice Date"], timeZone);
     if (!invoiceNo || !invoiceDate) {
       results.errors.push("Skipped: missing Invoice No or Date");
       continue;
@@ -2773,6 +2779,7 @@ export async function runReceivedItemsImport(
 
   const vendorCache = await buildVendorCache();
   const userEmail = createdBy || "auto-import";
+  const timeZone = await getBusinessTimeZone();
   // ReceivingRecord.receiverUserId is a FK to User.id (a CUID), NOT an
   // email. Look up the importing user's id once; fall back to the
   // automation user when the import was kicked off by the cron without
@@ -2800,8 +2807,8 @@ export async function runReceivedItemsImport(
 
       const supplierName = safeString(row["Supplier"] || row["supplier"]);
       const vendorId = supplierName ? await findOrCreateVendor(supplierName, vendorCache) : null;
-      const orderDate = parseDateFlexible(row["Podate"] || row["podate"]) || new Date();
-      const expectedDate = parseDateFlexible(row["Expecteddate"] || row["expecteddate"]);
+      const orderDate = posDay(row["Podate"] || row["podate"], timeZone) || new Date();
+      const expectedDate = posCalendarDay(row["Expecteddate"] || row["expecteddate"]);
       const status = derivePOStatus(row["Postatus"] || row["postatus"]);
 
       const existingPO = await prisma.purchaseOrder.findUnique({ where: { poNumber } });
@@ -2888,12 +2895,13 @@ export async function runReceivedItemsImport(
       }
 
       // Create ReceivingRecord
-      const receivedDate =
-        parseDateFlexible(row["Receiveddate"] || row["receiveddate"]) ||
-        parseDateFlexible(row["Receiveddate_lines"] || row["receiveddate_lines"]) ||
-        new Date();
+      // The receipt's day also names it (RCV-<por>-<yyyymmdd>), so a re-import finds it again.
+      const receivedDay =
+        posDayKey(row["Receiveddate"] || row["receiveddate"]) ||
+        posDayKey(row["Receiveddate_lines"] || row["receiveddate_lines"]);
+      const receivedDate = receivedDay ? businessDayStart(receivedDay, timeZone) : new Date();
       const receivedQty = safeFloat(row["Receivedqty"] || row["receivedqty"]);
-      const dateStr = receivedDate.toISOString().slice(0, 10).replace(/-/g, "");
+      const dateStr = (receivedDay ?? receivedDate.toISOString().slice(0, 10)).replace(/-/g, "");
       const gipNo = `RCV-${porNo}-${dateStr}`;
 
       const existingRecord = await prisma.receivingRecord.findUnique({
@@ -3059,12 +3067,13 @@ export async function runReceivedItemsImport(
     if (allItems.length === 0) continue;
 
     const totalAmount = allItems.reduce((sum, item) => sum + Number(item.cost || 0), 0);
+    const batchDay = consignmentBatchDay(orderDate, timeZone);
     const batch = await prisma.consignmentPaymentBatch.create({
       data: {
         vendorId,
-        batchDate: orderDate,
-        periodStart: orderDate,
-        periodEnd: orderDate,
+        batchDate: batchDay,
+        periodStart: batchDay,
+        periodEnd: batchDay,
         totalAmount,
         itemCount: allItems.length,
         isPaid: true,
@@ -3133,6 +3142,7 @@ export async function runInboundItemsImport(
 
   const vendorCache = await buildVendorCache();
   const userEmail = createdBy || "auto-import";
+  const timeZone = await getBusinessTimeZone();
   // One timestamp for the whole run so every PO in this export shares it —
   // the inbound report filters to MAX(lastSeenInInboundExport) to show only
   // the latest snapshot.
@@ -3148,8 +3158,8 @@ export async function runInboundItemsImport(
 
       const supplierName = safeString(row["Supplier"] || row["supplier"]);
       const vendorId = supplierName ? await findOrCreateVendor(supplierName, vendorCache) : null;
-      const orderDate = parseDateFlexible(row["Podate"] || row["podate"]) || new Date();
-      const expectedDate = parseDateFlexible(row["Expecteddate"] || row["expecteddate"]);
+      const orderDate = posDay(row["Podate"] || row["podate"], timeZone) || new Date();
+      const expectedDate = posCalendarDay(row["Expecteddate"] || row["expecteddate"]);
       const status = derivePOStatus(row["Postatus"] || row["postatus"]);
 
       const existingPO = await prisma.purchaseOrder.findUnique({ where: { poNumber } });
@@ -3285,6 +3295,7 @@ export async function runTempItemsImport(
 
   const vendorCache = await buildVendorCache();
   const userEmail = createdBy || "auto-import";
+  const timeZone = await getBusinessTimeZone();
 
   for (const row of records) {
     const porNo = safeString(row["Porno"] || row["porno"]);
@@ -3297,8 +3308,8 @@ export async function runTempItemsImport(
 
       const supplierName = safeString(row["Supplier"] || row["supplier"]);
       const vendorId = supplierName ? await findOrCreateVendor(supplierName, vendorCache) : null;
-      const orderDate = parseDateFlexible(row["Podate"] || row["podate"]) || new Date();
-      const expectedDate = parseDateFlexible(row["Expecteddate"] || row["expecteddate"]);
+      const orderDate = posDay(row["Podate"] || row["podate"], timeZone) || new Date();
+      const expectedDate = posCalendarDay(row["Expecteddate"] || row["expecteddate"]);
 
       const existingPO = await prisma.purchaseOrder.findUnique({ where: { poNumber } });
       let poId: number;

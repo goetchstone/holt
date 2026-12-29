@@ -7,6 +7,7 @@ import {
   getValidConsignmentTransitions,
   findWashedRugCustomerNumbers,
   parseRugCost,
+  consignmentBatchDay,
 } from "../src/lib/consignment";
 import type { VendorPrefixRule } from "../src/lib/vendorNumbering";
 
@@ -241,5 +242,18 @@ describe("parseRugCost", () => {
     ]) {
       expect({ value, parsed: parseRugCost(value) }).toEqual({ value, parsed: null });
     }
+  });
+});
+
+describe("consignmentBatchDay", () => {
+  it("is the PO's day on the store's clock, held at UTC midnight", () => {
+    // 22:00 on January 5 in New York is January 6 in UTC: the batch is January 5's.
+    expect(consignmentBatchDay(new Date("2026-01-06T03:00:00.000Z"), "America/New_York")).toEqual(
+      new Date("2026-01-05T00:00:00.000Z"),
+    );
+    // A PO's day as the import stores it, east of UTC: it began the evening before in UTC.
+    expect(consignmentBatchDay(new Date("2026-01-04T23:00:00.000Z"), "Europe/Berlin")).toEqual(
+      new Date("2026-01-05T00:00:00.000Z"),
+    );
   });
 });

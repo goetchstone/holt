@@ -53,7 +53,11 @@ the interface, so a new one is covered the moment it is registered.
 ## What an adapter owns
 
 **Transport and translation**: how to reach the source, how to recognise what it
-sent, how to turn that into holt rows.
+sent, how to turn that into holt rows. Translation includes what a source's dates
+mean. The legacy POS gives a day, never a time, so its adapter stores a day in a
+column that holds moments as the instant the day began in the store's zone
+(`posDay`), and in a column that holds only a day as that day at UTC midnight
+(`posCalendarDay`, `lib/adapters/legacyPos/shared.ts`).
 
 **Not holt's domain rules.** When source semantics leak past the boundary — a
 stock-location naming convention read by allocation code, a rewrite-chain notion

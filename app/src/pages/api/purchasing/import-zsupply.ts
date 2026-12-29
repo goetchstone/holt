@@ -29,7 +29,13 @@ import {
 import { pickFormFields } from "@/lib/importFormFields";
 import { logError } from "@/lib/logger";
 import { findOrCreateVendor } from "@/lib/vendors/vendorByName";
-import { importReplaceTarget, writeImportedPo } from "@/lib/purchasing/importedPurchaseOrder";
+import {
+  importReplaceTarget,
+  vendorDocumentDay,
+  writeImportedPo,
+} from "@/lib/purchasing/importedPurchaseOrder";
+import { getBusinessTimeZone } from "@/lib/appSettings";
+import { businessDayStart, dayKeyToDbDate } from "@/lib/reports/businessDay";
 import { PurchaseOrderError } from "@/lib/purchasing/stockPurchaseOrder";
 export const config = { api: { bodyParser: false } };
 
@@ -107,20 +113,12 @@ export default requirePermission(
         return res.status(400).json({ error: "Could not extract invoice number from PDF" });
       }
 
-      // Parse due date for expected delivery
-      let expectedDelivery: Date | null = null;
-      if (parsed.dueDate) {
-        const parts = parsed.dueDate.split("/");
-        if (parts.length === 3) {
-          const year = Number.parseInt(parts[2], 10);
-          const fullYear = year < 100 ? 2000 + year : year;
-          expectedDelivery = new Date(
-            fullYear,
-            Number.parseInt(parts[0]) - 1,
-            Number.parseInt(parts[1]),
-          );
-        }
-      }
+      // The due date is when it's expected; the invoice date is when it was ordered.
+      const timeZone = await getBusinessTimeZone();
+      const dueDay = vendorDocumentDay(parsed.dueDate);
+      const expectedDelivery = dueDay ? dayKeyToDbDate(dueDay) : null;
+      const orderDay = vendorDocumentDay(parsed.invoiceDate);
+      const orderDate = orderDay ? businessDayStart(orderDay, timeZone) : new Date();
 
       type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
@@ -213,21 +211,7 @@ export default requirePermission(
         const po = await writeImportedPo(tx, replaceId, {
           poNumber,
           vendorId: vendor.id,
-          orderDate: parsed.invoiceDate
-            ? (() => {
-                const parts = parsed.invoiceDate.split("/");
-                if (parts.length === 3) {
-                  const year = Number.parseInt(parts[2], 10);
-                  const fullYear = year < 100 ? 2000 + year : year;
-                  return new Date(
-                    fullYear,
-                    Number.parseInt(parts[0]) - 1,
-                    Number.parseInt(parts[1]),
-                  );
-                }
-                return new Date();
-              })()
-            : new Date(),
+          orderDate,
           expectedDelivery,
           vendorAckNumber: parsed.orderNumber || null,
           notes: noteParts.length ? noteParts.join("; ") : null,

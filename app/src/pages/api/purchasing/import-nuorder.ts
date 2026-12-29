@@ -29,7 +29,13 @@ import {
 import { pickFormFields } from "@/lib/importFormFields";
 import { logError } from "@/lib/logger";
 import { findOrCreateVendor } from "@/lib/vendors/vendorByName";
-import { importReplaceTarget, writeImportedPo } from "@/lib/purchasing/importedPurchaseOrder";
+import {
+  importReplaceTarget,
+  vendorDocumentDay,
+  writeImportedPo,
+} from "@/lib/purchasing/importedPurchaseOrder";
+import { getBusinessTimeZone } from "@/lib/appSettings";
+import { businessDayStart, dayKeyToDbDate } from "@/lib/reports/businessDay";
 import { PurchaseOrderError } from "@/lib/purchasing/stockPurchaseOrder";
 export const config = { api: { bodyParser: false } };
 
@@ -103,18 +109,12 @@ export default requirePermission(
       const apparelCat = await prisma.category.findUnique({ where: { id: categoryId } });
       if (!apparelCat) return res.status(400).json({ error: "Category not found" });
 
-      // Parse delivery dates
-      let expectedDelivery: Date | null = null;
-      if (parsed.deliveryEnd) {
-        const parts = parsed.deliveryEnd.split("/");
-        if (parts.length === 3) {
-          expectedDelivery = new Date(
-            Number.parseInt(parts[2]),
-            Number.parseInt(parts[0]) - 1,
-            Number.parseInt(parts[1]),
-          );
-        }
-      }
+      // The end of the delivery window is when it's expected.
+      const timeZone = await getBusinessTimeZone();
+      const deliveryDay = vendorDocumentDay(parsed.deliveryEnd);
+      const expectedDelivery = deliveryDay ? dayKeyToDbDate(deliveryDay) : null;
+      const orderDay = vendorDocumentDay(parsed.orderDate);
+      const orderDate = orderDay ? businessDayStart(orderDay, timeZone) : new Date();
 
       // Use the vendor's order number as the PO number
       const poNumber = parsed.poNumber || parsed.orderNumber;
@@ -223,7 +223,7 @@ export default requirePermission(
         const po = await writeImportedPo(tx, replaceId, {
           poNumber,
           vendorId: vendor.id,
-          orderDate: parsed.orderDate ? new Date(parsed.orderDate) : new Date(),
+          orderDate,
           expectedDelivery,
           vendorAckNumber: parsed.orderNumber !== poNumber ? parsed.orderNumber : null,
           notes: parsed.terms ? `Terms: ${parsed.terms}` : null,

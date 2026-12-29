@@ -10,6 +10,8 @@ import type { PrismaClient } from "@prisma/client";
 import { PurchaseOrderStatus } from "@prisma/client";
 import { computeTotalPaid, countedPaymentWhere } from "@/lib/paymentBalance";
 import { round2 } from "@/lib/money";
+import { getBusinessTimeZone } from "@/lib/appSettings";
+import { businessDayKey, dbDateToDayKey } from "@/lib/reports/businessDay";
 
 export interface OpenOrdersReport {
   purchaseOrders: Array<{
@@ -76,6 +78,8 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 export async function getOpenOrdersReport(prisma: PrismaClient): Promise<OpenOrdersReport> {
   const nowMs = Date.now();
+  const timeZone = await getBusinessTimeZone();
+  const today = businessDayKey(new Date(nowMs), timeZone);
 
   const [rawPOs, depositOrders] = await Promise.all([
     prisma.purchaseOrder.findMany({
@@ -112,15 +116,17 @@ export async function getOpenOrdersReport(prisma: PrismaClient): Promise<OpenOrd
     );
     const itemCount = po.lineItems.reduce((sum, li) => sum + Number(li.orderedQuantity || 0), 0);
     const daysOpen = Math.floor((nowMs - new Date(po.orderDate).getTime()) / MS_PER_DAY);
-    const isOverdue =
-      po.expectedDelivery !== null && new Date(po.expectedDelivery).getTime() < nowMs;
+    // The expected date holds a day: late once the store's today is past it, not from the
+    // evening before.
+    const expectedDay = dbDateToDayKey(po.expectedDelivery);
+    const isOverdue = expectedDay !== null && expectedDay < today;
 
     return {
       id: po.id,
       poNumber: po.poNumber,
       vendor: po.vendor.name,
-      orderDate: po.orderDate.toISOString().slice(0, 10),
-      expectedDate: po.expectedDelivery ? po.expectedDelivery.toISOString().slice(0, 10) : null,
+      orderDate: businessDayKey(po.orderDate, timeZone),
+      expectedDate: expectedDay,
       totalCost: round2(totalCost),
       itemCount: Math.round(itemCount),
       status: po.status,

@@ -17,7 +17,7 @@ export {
   findOrCreateCustomer,
 } from "@/lib/importHelpers";
 import { safeString, safeFloat } from "@/lib/importHelpers";
-import { businessDayStart, isDayKey } from "@/lib/reports/businessDay";
+import { businessDayStart, dayKeyToDbDate, isDayKey } from "@/lib/reports/businessDay";
 import type { PaymentMethod } from "@prisma/client";
 import { findOrCreateVendorId } from "@/lib/vendors/vendorByName";
 import { cacheGeneration } from "@/lib/cacheGeneration";
@@ -655,39 +655,8 @@ export async function findProduct(
 }
 
 // ---------------------------------------------------------------------------
-// Flexible date parsing for the POS exports
+// POS dates: the POS gives a day, never a time
 // ---------------------------------------------------------------------------
-
-export function parseDateFlexible(v: unknown): Date | undefined {
-  const s = safeString(v);
-  if (!s) return undefined;
-
-  // MM/DD/YYYY (receiving lines format)
-  const mdyMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (mdyMatch) {
-    const d = new Date(
-      Number.parseInt(mdyMatch[3]),
-      Number.parseInt(mdyMatch[1]) - 1,
-      Number.parseInt(mdyMatch[2]),
-    );
-    if (!Number.isNaN(d.getTime())) return d;
-  }
-
-  // YYYY-MM-DD (POR export format)
-  const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (isoMatch) {
-    const d = new Date(
-      Number.parseInt(isoMatch[1]),
-      Number.parseInt(isoMatch[2]) - 1,
-      Number.parseInt(isoMatch[3]),
-    );
-    if (!Number.isNaN(d.getTime())) return d;
-  }
-
-  // Fallback to native parser
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? undefined : d;
-}
 
 /**
  * The calendar day a POS date cell names, as YYYY-MM-DD: written YYYY-MM-DD or M/D/YYYY, with or
@@ -718,6 +687,15 @@ export function posDayKey(v: unknown): string | undefined {
 export function posDay(v: unknown, timeZone: string): Date | undefined {
   const key = posDayKey(v);
   return key ? businessDayStart(key, timeZone) : undefined;
+}
+
+/**
+ * A POS date for a column that holds only a day, such as a PO's expected delivery: the day at
+ * UTC midnight, as Holt's own PO screens store one. posDay is for a column that holds moments.
+ */
+export function posCalendarDay(v: unknown): Date | undefined {
+  const key = posDayKey(v);
+  return key ? dayKeyToDbDate(key) : undefined;
 }
 
 // ---------------------------------------------------------------------------

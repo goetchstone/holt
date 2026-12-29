@@ -4,10 +4,13 @@
 // from invoices (by invoice date, not payment date). Extracted from the Pages
 // API so the App Router page + tRPC procedure share one source of truth.
 // SALES_REVENUE_STATUSES equivalent: ORDER / FULFILLED / RETURNED — RETURNED is
-// included so refunded tax nets out.
+// included so refunded tax nets out. Days and months are the store's
+// (AppSettings.timezone): an invoice made on a December evening is December's.
 
 import { SalesOrderStatus, type PrismaClient } from "@prisma/client";
+import { getBusinessTimeZone } from "@/lib/appSettings";
 import { round2 } from "@/lib/money";
+import { businessDayKey, businessDayRange } from "@/lib/reports/businessDay";
 
 export interface TaxSummaryResponse {
   dateRange: { start: string; end: string };
@@ -27,8 +30,11 @@ export interface TaxSummaryResponse {
 }
 
 export interface TaxSummaryParams {
+  /** YYYY-MM-DD, store days, both ends included. */
   startDate?: string;
   endDate?: string;
+  /** The store's zone; read from AppSettings when not given. */
+  timeZone?: string;
 }
 
 const COUNTED_STATUSES: SalesOrderStatus[] = [
@@ -41,19 +47,17 @@ export async function getTaxSummary(
   prisma: PrismaClient,
   params: TaxSummaryParams = {},
 ): Promise<TaxSummaryResponse> {
-  const today = new Date();
-  const defaultStart = `${today.getFullYear()}-01-01`;
-  const defaultEnd = today.toISOString().slice(0, 10);
-
-  const startStr = params.startDate || defaultStart;
-  const endStr = params.endDate || defaultEnd;
-
-  const startDate = new Date(`${startStr}T00:00:00.000Z`);
-  const endDate = new Date(`${endStr}T23:59:59.999Z`);
+  const timeZone = params.timeZone ?? (await getBusinessTimeZone());
+  const today = businessDayKey(new Date(), timeZone);
+  const startStr = params.startDate || `${today.slice(0, 4)}-01-01`;
+  const endStr = params.endDate || today;
 
   const invoices = await prisma.invoice.findMany({
     where: {
-      invoiceDate: { gte: startDate, lte: endDate },
+      invoiceDate: {
+        gte: businessDayRange(startStr, timeZone).gte,
+        lt: businessDayRange(endStr, timeZone).lt,
+      },
       salesOrder: { status: { in: COUNTED_STATUSES } },
     },
     select: {
@@ -95,7 +99,7 @@ export async function getTaxSummary(
     totalTax += tax;
     orderIds.add(inv.salesOrderId);
 
-    const month = inv.invoiceDate.toISOString().slice(0, 7);
+    const month = businessDayKey(inv.invoiceDate, timeZone).slice(0, 7);
     const monthEntry = monthMap.get(month) ?? { taxCollected: 0, invoiceCount: 0 };
     monthEntry.taxCollected += tax;
     monthEntry.invoiceCount += 1;

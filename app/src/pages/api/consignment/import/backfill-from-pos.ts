@@ -9,6 +9,8 @@
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { consignmentVendorOr404 } from "@/lib/consignmentVendor";
+import { consignmentBatchDay } from "@/lib/consignment";
+import { getBusinessTimeZone } from "@/lib/appSettings";
 import { getVendorPrefixRules } from "@/lib/vendorPrefixService";
 import { toVendorNumber } from "@/lib/vendorNumbering";
 import { prisma } from "@/lib/prisma";
@@ -30,6 +32,7 @@ export default requirePermission(
       // 404 rather than a route that silently matches nothing.
       const consignmentVendorId = await consignmentVendorOr404(prisma, res);
       if (consignmentVendorId === null) return;
+      const timeZone = await getBusinessTimeZone();
 
       const results = {
         soldSynced: 0,
@@ -107,14 +110,15 @@ export default requirePermission(
 
         const totalAmount = matchingItems.reduce((sum, item) => sum + Number(item.cost || 0), 0);
 
+        const batchDay = consignmentBatchDay(po.orderDate, timeZone);
         let batchId: number;
         if (!dryRun) {
           const batch = await prisma.consignmentPaymentBatch.create({
             data: {
               vendorId: consignmentVendorId,
-              batchDate: po.orderDate,
-              periodStart: po.orderDate,
-              periodEnd: po.orderDate,
+              batchDate: batchDay,
+              periodStart: batchDay,
+              periodEnd: batchDay,
               totalAmount,
               itemCount: matchingItems.length,
               isPaid: true,
@@ -138,7 +142,7 @@ export default requirePermission(
               where: { id: item.id },
               data: {
                 status: "PAID",
-                paidDate: po.orderDate,
+                paidDate: batchDay,
                 consignmentPaymentBatchId: batchId,
                 updatedBy: userEmail,
               },

@@ -19,7 +19,7 @@ import {
   isValidEmail,
   normalizeEmail,
   parseLegacyPosAddress,
-  parseDateFlexible,
+  posCalendarDay,
   posDay,
   posDayKey,
   derivePOStatus,
@@ -567,39 +567,21 @@ describe("parseLegacyPosAddress", () => {
   });
 });
 
-// ─── parseDateFlexible ──────────────────────────────────────────────
+// ─── posCalendarDay ─────────────────────────────────────────────────
 
-describe("parseDateFlexible", () => {
-  it("parses MM/DD/YYYY format", () => {
-    const d = parseDateFlexible("03/15/2026");
-    expect(d).toBeInstanceOf(Date);
-    expect(d!.getFullYear()).toBe(2026);
-    expect(d!.getMonth()).toBe(2); // March = 2 (0-indexed)
-    expect(d!.getDate()).toBe(15);
+describe("posCalendarDay: a day for a column that holds only a day, at UTC midnight", () => {
+  it("reads each way the POS writes a day, whatever zone the server runs in", () => {
+    expect(posCalendarDay("03/15/2026")).toEqual(new Date("2026-03-15T00:00:00.000Z"));
+    expect(posCalendarDay("2026-03-15")).toEqual(new Date("2026-03-15T00:00:00.000Z"));
+    expect(posCalendarDay("1/5/2026")).toEqual(new Date("2026-01-05T00:00:00.000Z"));
+    expect(posCalendarDay("2026-03-15 14:30:00")).toEqual(new Date("2026-03-15T00:00:00.000Z"));
   });
 
-  it("parses YYYY-MM-DD format", () => {
-    const d = parseDateFlexible("2026-03-15");
-    expect(d).toBeInstanceOf(Date);
-    expect(d!.getFullYear()).toBe(2026);
-    expect(d!.getMonth()).toBe(2);
-    expect(d!.getDate()).toBe(15);
-  });
-
-  it("parses single-digit month/day", () => {
-    const d = parseDateFlexible("1/5/2026");
-    expect(d).toBeInstanceOf(Date);
-    expect(d!.getMonth()).toBe(0); // January
-    expect(d!.getDate()).toBe(5);
-  });
-
-  it("returns undefined for empty input", () => {
-    expect(parseDateFlexible(null)).toBeUndefined();
-    expect(parseDateFlexible("")).toBeUndefined();
-  });
-
-  it("returns undefined for garbage", () => {
-    expect(parseDateFlexible("not a date")).toBeUndefined();
+  it("is nothing for an empty or unreadable cell", () => {
+    expect(posCalendarDay(null)).toBeUndefined();
+    expect(posCalendarDay("")).toBeUndefined();
+    expect(posCalendarDay("not a date")).toBeUndefined();
+    expect(posCalendarDay("2026-02-30")).toBeUndefined();
   });
 });
 
