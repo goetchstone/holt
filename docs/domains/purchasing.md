@@ -458,7 +458,9 @@ says what has fallen below that. DECISIONS 41.
   - **On order** is what's left to come on stock POs shipping to this store: SUBMITTED,
     CONFIRMED or RECEIVED_PARTIAL. A line ordered for a customer doesn't count, nor
     does a PO for a sale or a return to the vendor, since that stock is spoken for. A
-    PO with no ship-to counts at no store.
+    PO with no ship-to counts at no store. The lines and what's left on each (never
+    below zero) are `lib/purchasing/stockOnOrder.ts`, which the Buyers Report counts
+    too, drafts in.
   - **On a draft** doesn't count toward the level: nothing has been ordered. So the
     item stays listed until the PO goes, but what the draft covers isn't suggested
     again.
@@ -799,4 +801,4 @@ The the POS "Daily Quote Temp Purchase Orders" report (formerly named "Prior_Day
 The owner-facing decision for "is this temp PO actionable yet?" is the `status = CONFIRMED` filter that already applies to most operational surfaces. No code changes needed beyond the runner fix itself.
 
 ---
-Last verified: 2026-12-12 (Dispatch board interplay); 2026-10-30 (stock POs by hand, landed cost and receipt corrections; sections before them 2026-05-21); "Parser warnings on the apparel PO import" and tags printed after a receipt 2026-11-21 against source
+Last verified: 2026-12-28 (Low Stock's on order, against `lowStock.ts` and `stockOnOrder.ts`); 2026-12-12 (Dispatch board interplay); 2026-10-30 (stock POs by hand, landed cost and receipt corrections; sections before them 2026-05-21); "Parser warnings on the apparel PO import" and tags printed after a receipt 2026-11-21 against source

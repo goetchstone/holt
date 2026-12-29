@@ -2,31 +2,21 @@
 //
 // Buyers Report data layer: the on-hand + on-order + sold-in-range merchant
 // pivot (getBuyersSummary) and the per-product location breakdown
-// (getBuyersPositions). Extracted verbatim from the Pages API
-// (buyers/summary.ts + buyers/positions.ts) so the App Router page + tRPC
-// procedures share one source of truth. buyersSummaryForCaller drops the
-// summary's sold cost and margin for a viewer without "View cost"; the
-// positions carry no cost.
+// (getBuyersPositions), shared by the page and its tRPC procedures.
+// buyersSummaryForCaller drops the cost fields (BUYERS_COST_FIELDS) for a viewer
+// without "View cost"; the positions carry no cost.
 //
-// The on-hand / customer-stock / on-order / stock-vs-special classification SQL
-// is load-bearing and copied as-is — every WHERE clause, the
-// counted-line filter (rule 33, now countedItemLineSqlText, which leaves a gift card
-// line out), the customer-hold
-// location split, the Issue #168 same-SO gates, and the cost waterfall are
-// preserved exactly. Do not change the classification, on-hand,
-// weeks-of-supply, or sell-through math here.
-//
-// The one thing that HAS changed: the customer-hold split used to test
-// `sl.name ILIKE 'customer%'` — a POS naming convention hardcoded into
-// shared reporting code (rule 61). It now reads
-// `StockLocation.holdsCommittedStock`, which migration
-// 20260806163000_stock_location_holds_committed_stock backfilled from
-// exactly that string test: same rows, same numbers, but a deployment that
-// names its locations differently can finally be classified correctly.
+// The customer-stock and stock-vs-special SQL is load-bearing: the counted-line
+// filter (rule 33), the same-SO gates (#168) and the cost waterfall each fixed a
+// wrong figure, so change one only with a test that shows the new number.
+// Committed stock is a flagged place (StockLocation.holdsCommittedStock), never a
+// place's name (rule 61). On order is lib/purchasing/stockOnOrder.ts.
 
 import type { PrismaClient } from "@prisma/client";
 import {
+  BUYERS_COST_FIELDS,
   buildBuyersRollup,
+  type BuyersCostField,
   type BuyersNode,
   type BuyersNodeForCaller,
   type BuyersPivot,
@@ -35,13 +25,23 @@ import {
 } from "@/lib/buyersRollup";
 import { buildFrameDecisions, type FrameInput } from "@/lib/frameRollup";
 import { freePositionSql } from "@/lib/inventory/allocation";
+import { productCostSql } from "@/lib/purchasing/landedCost";
+import { leftToComeSql, stockOnOrderLineSql } from "@/lib/purchasing/stockOnOrder";
 import { countedItemLineSqlText } from "@/lib/reports/revenueScope";
 
 export type { BuyersPivot } from "@/lib/buyersRollup";
 
+// The Buyers Report's on order adds drafts in: a draft is stock the buyer has
+// started ordering. Constant fragments, never caller input.
+const ON_ORDER_LINE = stockOnOrderLineSql("poi", "po", { drafts: true });
+const LEFT_TO_COME = leftToComeSql("poi", "rcv.qty");
+const UNIT_COST = productCostSql("p");
+
 interface OnHandRow {
   productId: number;
   floorQty: number;
+  floorCost: number;
+  floorUncosted: number;
   customerQty: number;
 }
 interface SoldRow {
@@ -102,6 +102,8 @@ function parseDate(v: string | undefined | null): Date | null {
 interface RawOnHandRow {
   productId: number;
   floor_qty: string;
+  floor_cost: string;
+  floor_uncosted: string;
   customer_loc_qty: string;
 }
 interface RawCustomerStockRow {
@@ -139,9 +141,14 @@ function mergeOnHand(
   customerStockRows: RawCustomerStockRow[],
 ): OnHandRow[] {
   const floorMap = new Map<number, number>();
+  const floorCostMap = new Map<number, { cost: number; uncosted: number }>();
   const customerMap = new Map<number, number>();
   for (const r of onHandRows) {
     floorMap.set(r.productId, Number(r.floor_qty));
+    floorCostMap.set(r.productId, {
+      cost: Number(r.floor_cost),
+      uncosted: Number(r.floor_uncosted),
+    });
     const loc = Number(r.customer_loc_qty);
     if (loc > 0) customerMap.set(r.productId, loc);
   }
@@ -152,6 +159,8 @@ function mergeOnHand(
   return Array.from(onHandProductIds).map((productId) => ({
     productId,
     floorQty: floorMap.get(productId) ?? 0,
+    floorCost: floorCostMap.get(productId)?.cost ?? 0,
+    floorUncosted: floorCostMap.get(productId)?.uncosted ?? 0,
     customerQty: customerMap.get(productId) ?? 0,
   }));
 }
@@ -199,8 +208,7 @@ type ProductMeta = {
 function buildFacts(
   productIds: Set<number>,
   productMeta: Map<number, ProductMeta>,
-  floorStockMap: Map<number, number>,
-  customerStockMap: Map<number, number>,
+  floorStock: Map<number, OnHandRow>,
   onOrderMap: Map<number, number>,
   soldMap: Map<number, SoldRow>,
 ): ProductFact[] {
@@ -209,6 +217,7 @@ function buildFacts(
     const meta = productMeta.get(pid);
     if (!meta) continue; // orphan product reference; skip
     const s = soldMap.get(pid);
+    const stock = floorStock.get(pid);
     facts.push({
       productId: pid,
       productNumber: meta.productNumber ?? null,
@@ -221,9 +230,11 @@ function buildFacts(
       typeName: meta.type?.name ?? null,
       vendorId: meta.vendor?.id ?? null,
       vendorName: meta.vendor?.name ?? null,
-      onHand: floorStockMap.get(pid) ?? 0,
-      customerStock: customerStockMap.get(pid) ?? 0,
+      onHand: stock?.floorQty ?? 0,
+      customerStock: stock?.customerQty ?? 0,
       onOrder: onOrderMap.get(pid) ?? 0,
+      onHandCost: stock?.floorCost ?? 0,
+      uncostedOnHand: stock?.floorUncosted ?? 0,
       soldQty: s?.soldQty ?? 0,
       soldTotal: s?.soldTotal ?? 0,
       stockSoldQty: s?.stockSoldQty ?? 0,
@@ -284,13 +295,19 @@ export async function getBuyersSummary(
     //
     //    Sums are sent as text, not ::bigint: a bigint cast rounds, so a
     //    12.625-yard roll read 13 and a 0.375-yard remnant read 0.
+    //
+    //    Floor stock at cost, valued as Inventory Health values it; a unit
+    //    with no cost is left out of the cost and counted in floor_uncosted.
     prisma.$queryRawUnsafe(
       `
           SELECT ip."productId" AS "productId",
                  COALESCE(SUM(CASE WHEN ${freePositionSql("ip", "sl")} THEN ip.quantity ELSE 0 END), 0)::text AS floor_qty,
+                 COALESCE(SUM(CASE WHEN ${freePositionSql("ip", "sl")} THEN ip.quantity * ${UNIT_COST} END), 0)::text AS floor_cost,
+                 COALESCE(SUM(CASE WHEN ${freePositionSql("ip", "sl")} AND COALESCE(${UNIT_COST}, 0) = 0 THEN ip.quantity ELSE 0 END), 0)::text AS floor_uncosted,
                  COALESCE(SUM(CASE WHEN sl."holdsCommittedStock" OR ip."salesOrderId" IS NOT NULL THEN ip.quantity ELSE 0 END), 0)::text AS customer_loc_qty
           FROM "InventoryPosition" ip
           JOIN "StockLocation" sl ON sl.id = ip."stockLocationId"
+          JOIN "Product" p ON p.id = ip."productId"
           WHERE 1=1
             AND ($1::int IS NULL OR ip."storeLocationId" = $1)
           GROUP BY ip."productId"
@@ -374,14 +391,9 @@ export async function getBuyersSummary(
           GROUP BY b."productId"
         `,
     ),
-    // 2) On-order per product: sum(orderedQuantity) - sum(received) across
-    //    open POs. FLOOR-STOCK ONLY -- excludes POs/items allocated to a
-    //    customer order. Store filter not applied (POs aren't store-scoped).
-    //
-    //    Prior version used a correlated subquery against ReceivingRecord
-    //    per PO item (N^2-ish). Now pre-aggregates ReceivingRecord once
-    //    in a CTE, LEFT JOINs by poi.id, aggregates to product level in
-    //    a single pass.
+    // 3) On order per product: what's left to come on stock POs
+    //    (lib/purchasing/stockOnOrder.ts). Company-wide whichever store is
+    //    picked: a PO imported from a POS names no ship-to store.
     prisma.$queryRawUnsafe(
       `
           WITH received AS (
@@ -390,18 +402,16 @@ export async function getBuyersSummary(
             GROUP BY "purchaseOrderItemId"
           )
           SELECT poi."productId" AS "productId",
-                 SUM(poi."orderedQuantity" - COALESCE(rcv.qty, 0))::text AS on_order
+                 SUM(${LEFT_TO_COME})::text AS on_order
           FROM "PurchaseOrderItem" poi
           JOIN "PurchaseOrder" po ON po.id = poi."purchaseOrderId"
           LEFT JOIN received rcv ON rcv."purchaseOrderItemId" = poi.id
-          WHERE po.status IN ('DRAFT','SUBMITTED','CONFIRMED','RECEIVED_PARTIAL')
-            AND po."salesOrderId" IS NULL
-            AND poi."orderLineItemId" IS NULL
+          WHERE ${ON_ORDER_LINE}
             AND poi."productId" IS NOT NULL
           GROUP BY poi."productId"
         `,
     ),
-    // 3) Sold qty + $ per product in date range. Respects CLAUDE.md rule
+    // 4) Sold qty + $ per product in date range. Respects CLAUDE.md rule
     //    33 (exclude CANCELLED). netPrice and cost are LINE TOTALS --
     //    do not multiply by orderedQuantity (netPrice invariant,
     //    docs/domains/reporting.md).
@@ -521,28 +531,21 @@ export async function getBuyersSummary(
     },
   });
   const productMeta = new Map(products.map((p) => [p.id, p]));
-  const floorStockMap = new Map(onHand.map((r) => [r.productId, r.floorQty]));
-  const customerStockMap = new Map(onHand.map((r) => [r.productId, r.customerQty]));
+  const floorStock = new Map(onHand.map((r) => [r.productId, r]));
   const soldMap = new Map(sold.map((r) => [r.productId, r]));
 
-  const facts = buildFacts(
-    productIds,
-    productMeta,
-    floorStockMap,
-    customerStockMap,
-    onOrderMap,
-    soldMap,
-  );
+  const facts = buildFacts(productIds, productMeta, floorStock, onOrderMap, soldMap);
 
-  // Frame rollup is data-driven (see lib/frameRollup.ts). When enabled,
-  // we classify each vendor by whether their SKUs share roots, and
-  // collapse sibling products that share a frame under the same leaf.
+  // Frame rollup is data-driven (see lib/frameRollup.ts): each vendor is
+  // classified by whether its SKUs share roots, and siblings that share a frame
+  // collapse under one leaf. Without it, no decisions: each leaf is a product,
+  // with the id its row opens its stock by place with.
   const frameInputs: FrameInput[] = facts.map((f) => ({
     productId: f.productId,
     productNumber: f.productNumber,
     vendorId: f.vendorId,
   }));
-  const frameDecisions = buildFrameDecisions(frameInputs, rollupFrames);
+  const frameDecisions = rollupFrames ? buildFrameDecisions(frameInputs) : undefined;
 
   return {
     ...buildBuyersRollup(facts, pivot, weeksInRange, frameDecisions),
@@ -550,11 +553,9 @@ export async function getBuyersSummary(
   };
 }
 
-type BuyersCostField = "soldCost" | "avgMarginPct" | "costEstimated";
-
-/** The summary as any viewer receives it: sold cost, margin % and the estimate
- *  flag, in every node and the totals, present only for a holder of "View
- *  cost". One type for both, as for the nodes (BuyersNodeForCaller). */
+/** The summary as any viewer receives it: the cost fields, in every node and
+ *  the totals, present only for a holder of "View cost". One type for both, as
+ *  for the nodes (BuyersNodeForCaller). */
 export interface BuyersSummaryForCaller extends Omit<BuyersSummary, "totals" | "groups"> {
   totals: Omit<BuyersSummary["totals"], BuyersCostField> &
     Partial<Pick<BuyersSummary["totals"], BuyersCostField>>;
@@ -563,18 +564,16 @@ export interface BuyersSummaryForCaller extends Omit<BuyersSummary, "totals" | "
 
 function nodeForCaller(node: BuyersNode): BuyersNodeForCaller {
   const copy: BuyersNodeForCaller = { ...node, children: node.children.map(nodeForCaller) };
-  delete copy.soldCost;
-  delete copy.avgMarginPct;
-  delete copy.costEstimated;
+  for (const field of BUYERS_COST_FIELDS) delete copy[field];
   return copy;
 }
 
 /**
- * The summary for one viewer: whole for a holder of "View cost"; without sold
- * cost, margin % and the retail/2 estimate flag (at every depth of the tree and
- * in the totals) for anyone else. The screen never reads the totals, but they
- * are on the wire. Nodes are ordered by sold $ either way (buildBuyersRollup),
- * so the order gives nothing away. The response says which (`costVisible`).
+ * The summary for one viewer: whole for a holder of "View cost"; without the
+ * cost fields (at every depth of the tree and in the totals) for anyone else.
+ * The screen never reads the totals, but they are on the wire. Nodes are
+ * ordered by sold $ either way (buildBuyersRollup), so the order gives nothing
+ * away. The response says which (`costVisible`).
  */
 export function buyersSummaryForCaller(
   result: BuyersSummary,
@@ -582,9 +581,7 @@ export function buyersSummaryForCaller(
 ): BuyersSummaryForCaller & { costVisible: boolean } {
   if (showCost) return { ...result, costVisible: true };
   const totals: BuyersSummaryForCaller["totals"] = { ...result.totals };
-  delete totals.soldCost;
-  delete totals.avgMarginPct;
-  delete totals.costEstimated;
+  for (const field of BUYERS_COST_FIELDS) delete totals[field];
   return {
     ...result,
     totals,
@@ -641,48 +638,26 @@ export async function getBuyersPositions(
         `,
       productId,
     ),
-    // On-order summary: floor-stock POs only (exclude customer-allocated
-    // via salesOrderId, orderLineItemId, externalPorNo). Earliest ESD
-    // tells the buyer "first arrival is X weeks out".
-    //
-    // `estimatedShipDate` is aliased off `po`, not `poi`. It lives on
-    // PurchaseOrder; PurchaseOrderItem has no such column, so this query
-    // threw `column poi.estimatedShipDate does not exist` and took the whole
-    // per-product drill-down with it (the four queries share a Promise.all).
-    // Found by the committed-stock integration test, which is the first thing
-    // to call getBuyersPositions against a real database.
+    // On order, counted as the summary counts it, and the soonest ship date
+    // among the lines still owed: "first arrival is X weeks out". The ship
+    // date is the PO's; PurchaseOrderItem has none.
     prisma.$queryRawUnsafe<Array<{ on_order: string; earliest_esd: Date | null }>>(
       `
           WITH received AS (
             SELECT "purchaseOrderItemId", SUM("quantityReceived") AS qty
             FROM "ReceivingRecord" GROUP BY "purchaseOrderItemId"
+          ),
+          owed AS (
+            SELECT ${LEFT_TO_COME} AS qty, po."estimatedShipDate" AS esd
+            FROM "PurchaseOrderItem" poi
+            JOIN "PurchaseOrder" po ON po.id = poi."purchaseOrderId"
+            LEFT JOIN received rcv ON rcv."purchaseOrderItemId" = poi.id
+            WHERE poi."productId" = $1
+              AND ${ON_ORDER_LINE}
           )
-          SELECT
-            COALESCE(SUM(poi."orderedQuantity" - COALESCE(rcv.qty, 0)), 0)::text AS on_order,
-            MIN(po."estimatedShipDate") AS earliest_esd
-          FROM "PurchaseOrderItem" poi
-          JOIN "PurchaseOrder" po ON po.id = poi."purchaseOrderId"
-          LEFT JOIN received rcv ON rcv."purchaseOrderItemId" = poi.id
-          WHERE poi."productId" = $1
-            AND po.status IN ('DRAFT','SUBMITTED','CONFIRMED','RECEIVED_PARTIAL')
-            AND po."salesOrderId" IS NULL
-            AND poi."orderLineItemId" IS NULL
-            -- Issue #168 hardening (2026-05-15): the POR-chain exclusion
-            -- below now requires the open-order line to match THIS poi's
-            -- productId. The POS reuses POR strings across totally
-            -- unrelated products (especially in apparel — see
-            -- buyersReport.ts getBuyersSummary comment block); without the
-            -- productId gate, legit floor-stock POs were being wrongly
-            -- excluded as "customer-allocated."
-            AND (poi."externalPorNo" IS NULL
-                 OR poi."externalPorNo" = ''
-                 OR NOT EXISTS (
-                   SELECT 1 FROM "OrderLineItem" li2
-                   JOIN "SalesOrder" so2 ON so2.id = li2."salesOrderId"
-                   WHERE li2."porNumber" = poi."externalPorNo"
-                     AND li2."productId" = poi."productId"
-                     AND so2.status = 'ORDER'
-                 ))
+          SELECT COALESCE(SUM(qty), 0)::text AS on_order,
+                 MIN(esd) FILTER (WHERE qty > 0) AS earliest_esd
+          FROM owed
         `,
       productId,
     ),
@@ -717,7 +692,7 @@ export async function getBuyersPositions(
     vendorName: product.vendor?.name ?? null,
     totalFloor,
     totalCustomer,
-    totalOnOrder: onOrderNum > 0 ? onOrderNum : 0,
+    totalOnOrder: onOrderNum,
     earliestEsd: earliestEsd ? earliestEsd.toISOString() : null,
     positions,
   };

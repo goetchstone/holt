@@ -4,11 +4,11 @@
 //
 // Buyers Report — App Router + tRPC client view. On-hand + on-order + sold in a
 // user-picked date range, pivoted by department or vendor. MANAGER/ADMIN (gated
-// server-side). Sold cost and margin (the Margin KPI, the Sold Cost and Margin
-// columns, their CSV columns and the dead-money tied-up figure) only for a
-// viewer holding "View cost": the response says which (costVisible), and the
-// server left them out otherwise. Without it the dead-money list is ordered by
-// units on hand instead of sold cost.
+// server-side). Cost (the Margin KPI, the Sold Cost and Margin columns, the cost
+// columns of the CSV and the dead-money tied-up cost) only for a viewer holding
+// "View cost": the response says which (costVisible), and the server left it out
+// otherwise. Without it the dead-money list is ordered by units on hand instead
+// of their cost.
 //
 // Drills 5 levels deep:
 //   department pivot: Department -> Category -> Type -> Vendor -> Part #
@@ -26,7 +26,8 @@
 //     route)
 //
 // The on-hand / classification / weeks-supply / sell-through math is all in
-// src/lib/reports/buyersReport.ts + src/lib/buyersRollup.ts — unchanged.
+// src/lib/reports/buyersReport.ts + src/lib/buyersRollup.ts, and the attention
+// cards' lists in src/lib/buyersAttention.ts.
 
 import { Fragment, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
@@ -48,6 +49,15 @@ import { getErrorMessage } from "@/lib/toastError";
 import { api } from "@/lib/trpc/client";
 import { CostHiddenNote } from "@/components/ui/CostHiddenNote";
 import type { BuyersNodeForCaller, BuyersPivot } from "@/lib/buyersRollup";
+import {
+  ATTENTION_SHOWN,
+  RUNNING_THIN_WEEKS,
+  type AttentionLists,
+  attentionLists,
+  itemsUnder,
+  onHandCostOf,
+  uncostedCount,
+} from "@/lib/buyersAttention";
 import type { PositionsResponse } from "@/lib/reports/buyersReport";
 import { csvRow } from "@/lib/csvExport";
 
@@ -235,18 +245,6 @@ function navigate(
   return { children: cursor, reachedDepth };
 }
 
-// Flatten all product-leaf nodes under a set of roots. Used to source the
-// Attention Panel lists.
-function flattenLeaves(nodes: BuyersNodeForCaller[]): BuyersNodeForCaller[] {
-  const out: BuyersNodeForCaller[] = [];
-  const walk = (n: BuyersNodeForCaller) => {
-    if (n.productId !== null) out.push(n);
-    else for (const c of n.children) walk(c);
-  };
-  for (const n of nodes) walk(n);
-  return out;
-}
-
 function sumBaseline() {
   return {
     productCount: 0,
@@ -287,7 +285,7 @@ function downloadCsv(
   // re-pivot in their own tools. The cost columns go only to a viewer holding
   // "View cost" -- and the rows come from the response, which has no cost for
   // anyone else, so a blind export cannot carry it even by mistake.
-  const leaves = flattenLeaves(nodes);
+  const leaves = itemsUnder(nodes);
   const header = [
     "Scope",
     "Pivot",
@@ -302,7 +300,9 @@ function downloadCsv(
     "Special Sold $",
     "Sold Qty",
     "Sold $",
-    ...(costVisible ? ["Sold Cost", "Margin %", "Cost Estimated"] : []),
+    ...(costVisible
+      ? ["Sold Cost", "Margin %", "Cost Estimated", "On Hand Cost", "On Hand Without Cost"]
+      : []),
     "Sell-through %",
     "Weeks Supply",
     "Last Sold",
@@ -326,7 +326,13 @@ function downloadCsv(
         l.soldQty,
         l.soldTotal,
         ...(costVisible
-          ? [l.soldCost ?? "", l.avgMarginPct ?? "", l.costEstimated ? "yes" : "no"]
+          ? [
+              l.soldCost ?? "",
+              l.avgMarginPct ?? "",
+              l.costEstimated ? "yes" : "no",
+              l.onHandCost ?? "",
+              l.uncostedOnHand ?? "",
+            ]
           : []),
         l.sellThroughPct,
         l.weeksSupply ?? "",
@@ -434,43 +440,12 @@ export function BuyersReportView() {
     return { ...t, avgMarginPct };
   }, [visibleRows, costVisible]);
 
-  // Attention Panel — top-5 "running thin" (selling fast, nearly out),
-  // top-5 "dead money" (on hand, not moving), and top-5 "hidden demand"
-  // (zero on floor, but customer stock/special orders prove people buy
-  // it -- keep a sample on the floor). All scoped to the current drilled
-  // context so the recommendations are actionable, not academic.
-  //
-  // Dead money is ordered by sold cost for a viewer holding "View cost", and
-  // by units on hand (then name) for anyone else, whose rows carry no cost.
-  // The name breaks ties so a tie does not fall back on the input order.
-  const attention = useMemo(() => {
-    const leaves = flattenLeaves(visibleRows);
-    const runningThin = leaves
-      .filter((l) => l.weeksSupply !== null && l.weeksSupply < 2 && l.soldQty > 0)
-      .sort((a, b) => b.soldQty - a.soldQty)
-      .slice(0, 5);
-    const deadMoney = leaves
-      .filter((l) => l.onHand > 0 && l.soldQty === 0)
-      .sort(
-        costVisible
-          ? (a, b) => (b.soldCost ?? 0) - (a.soldCost ?? 0)
-          : (a, b) =>
-              b.onHand - a.onHand ||
-              a.name.localeCompare(b.name) ||
-              // localeCompare calls some distinct names equal (a soft hyphen
-              // is ignored); a final code-unit compare keeps the order fixed.
-              Number(a.name > b.name) - Number(a.name < b.name),
-      )
-      .slice(0, 5);
-    const deadMoneyDollars = costVisible
-      ? deadMoney.reduce((s, l) => s + (l.soldCost ?? 0), 0)
-      : null;
-    const hiddenDemand = leaves
-      .filter((l) => l.onHand === 0 && (l.customerStock > 0 || l.specialSoldQty > 0))
-      .sort((a, b) => b.customerStock + b.specialSoldQty - (a.customerStock + a.specialSoldQty))
-      .slice(0, 5);
-    return { runningThin, deadMoney, deadMoneyDollars, hiddenDemand };
-  }, [visibleRows, costVisible]);
+  // The attention cards, scoped to where you've drilled so they're actionable.
+  // Each counts and totals its whole list (lib/buyersAttention.ts).
+  const attention = useMemo(
+    () => attentionLists(itemsUnder(visibleRows), costVisible),
+    [visibleRows, costVisible],
+  );
 
   async function drillInto(node: BuyersNodeForCaller) {
     if (node.productId !== null) {
@@ -733,14 +708,7 @@ export function BuyersReportView() {
           </div>
 
           {/* Attention Panel */}
-          <AttentionPanel
-            runningThin={attention.runningThin}
-            deadMoney={attention.deadMoney}
-            deadMoneyDollars={attention.deadMoneyDollars}
-            hiddenDemand={attention.hiddenDemand}
-            currency={currency}
-            costVisible={costVisible}
-          />
+          <AttentionPanel lists={attention} currency={currency} costVisible={costVisible} />
 
           <ReportSection
             title={sectionTitle(pivot, effectiveCrumbs, visibleRows.length)}
@@ -1049,23 +1017,69 @@ function PositionsRow({
   );
 }
 
+const plural = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
+
+// A card's list: the top few, or all of it, with the total under the whole list
+// only, where it matches the figure above.
+function AttentionList({
+  items,
+  detail,
+  total,
+}: Readonly<{
+  items: BuyersNodeForCaller[];
+  detail: (item: BuyersNodeForCaller) => string;
+  total?: string;
+}>) {
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, ATTENTION_SHOWN);
+  return (
+    <>
+      <ul className="space-y-1 text-xs">
+        {shown.map((l) => (
+          <li key={l.id} className="flex justify-between gap-2">
+            <span className="text-brand-black truncate">{l.name}</span>
+            <span className="text-brand-gray whitespace-nowrap tabular-nums">{detail(l)}</span>
+          </li>
+        ))}
+        {total !== undefined && shown.length === items.length && (
+          <li className="flex justify-between gap-2 border-t border-brand-gray/20 pt-1 font-semibold text-brand-navy">
+            <span>Total</span>
+            <span className="whitespace-nowrap tabular-nums">{total}</span>
+          </li>
+        )}
+      </ul>
+      {items.length > ATTENTION_SHOWN && (
+        <button
+          type="button"
+          className="mt-2 text-xs text-brand-blue hover:underline"
+          onClick={() => setAll(!all)}
+        >
+          {all ? "Show fewer" : `Show all ${num(items.length)}`}
+        </button>
+      )}
+    </>
+  );
+}
+
 function AttentionPanel({
-  runningThin,
-  deadMoney,
-  deadMoneyDollars,
-  hiddenDemand,
+  lists,
   currency,
   costVisible,
 }: Readonly<{
-  runningThin: BuyersNodeForCaller[];
-  deadMoney: BuyersNodeForCaller[];
-  // null without "View cost": there is no tied-up figure to show.
-  deadMoneyDollars: number | null;
-  hiddenDemand: BuyersNodeForCaller[];
+  lists: AttentionLists;
   currency: (v: number) => string;
   costVisible: boolean;
 }>) {
+  const { runningThin, deadMoney, hiddenDemand } = lists;
   if (runningThin.length === 0 && deadMoney.length === 0 && hiddenDemand.length === 0) return null;
+  const tiedUp = currency(onHandCostOf(deadMoney));
+  const uncosted = uncostedCount(deadMoney);
+  const deadDetail = (l: BuyersNodeForCaller) => {
+    const units = `${num(l.onHand)} on hand`;
+    if (!costVisible) return units;
+    const noCost = (l.uncostedOnHand ?? 0) > 0 && (l.onHandCost ?? 0) === 0;
+    return `${units} · ${noCost ? "no cost" : currency(l.onHandCost ?? 0)}`;
+  };
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <div className="bg-white border border-brand-gold/40 rounded-xl p-4">
@@ -1075,24 +1089,19 @@ function AttentionPanel({
         </div>
         {runningThin.length === 0 ? (
           <p className="text-xs text-brand-gray">
-            No products in this scope are selling fast with fewer than 2 weeks of stock. Good.
+            Nothing in this scope is selling fast with fewer than {RUNNING_THIN_WEEKS} weeks of
+            stock. Good.
           </p>
         ) : (
           <>
             <p className="text-xs text-brand-gray mb-2">
-              {runningThin.length} product{runningThin.length === 1 ? "" : "s"} selling fast with
-              less than 2 weeks of stock. Likely missing sales unless reordered soon.
+              {plural(runningThin.length, "item", "items")} selling fast with less than{" "}
+              {RUNNING_THIN_WEEKS} weeks of stock. Likely missing sales unless reordered soon.
             </p>
-            <ul className="space-y-1 text-xs">
-              {runningThin.map((l) => (
-                <li key={l.id} className="flex justify-between gap-2">
-                  <span className="text-brand-black truncate">{l.name}</span>
-                  <span className="text-brand-gray whitespace-nowrap tabular-nums">
-                    {num(l.soldQty)} sold · {l.weeksSupply?.toFixed(1)}w left
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <AttentionList
+              items={runningThin}
+              detail={(l) => `${num(l.soldQty)} sold · ${l.weeksSupply?.toFixed(1)}w left`}
+            />
           </>
         )}
       </div>
@@ -1111,30 +1120,24 @@ function AttentionPanel({
         ) : (
           <>
             <p className="text-xs text-brand-gray mb-2">
-              {deadMoney.length} product{deadMoney.length === 1 ? "" : "s"} with on-hand stock and
-              zero sales in range.
-              {costVisible && deadMoneyDollars !== null && (
+              {plural(deadMoney.length, "item", "items")} with on-hand stock and zero sales in
+              range.
+              {costVisible && (
                 <>
                   {" "}
-                  Tied-up cost:{" "}
-                  <span className="font-semibold text-brand-navy">
-                    {currency(deadMoneyDollars)}
-                  </span>
+                  Tied-up cost: <span className="font-semibold text-brand-navy">{tiedUp}</span>
+                  {uncosted > 0 && (
+                    <>, leaving out {plural(uncosted, "item", "items")} with no cost</>
+                  )}
                   .
                 </>
               )}
             </p>
-            <ul className="space-y-1 text-xs">
-              {deadMoney.map((l) => (
-                <li key={l.id} className="flex justify-between gap-2">
-                  <span className="text-brand-black truncate">{l.name}</span>
-                  <span className="text-brand-gray whitespace-nowrap tabular-nums">
-                    {num(l.onHand)} on hand
-                    {costVisible && ` · ${currency(l.soldCost ?? 0)}`}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <AttentionList
+              items={deadMoney}
+              detail={deadDetail}
+              total={costVisible ? tiedUp : undefined}
+            />
           </>
         )}
       </div>
@@ -1154,22 +1157,20 @@ function AttentionPanel({
         ) : (
           <>
             <p className="text-xs text-brand-gray mb-2">
-              {hiddenDemand.length} product{hiddenDemand.length === 1 ? "" : "s"} with zero on-hand
-              but proven demand (customer-allocated units or special-order sales). Candidates for a
-              floor sample.
+              {plural(hiddenDemand.length, "item", "items")} with zero on-hand but proven demand
+              (customer-allocated units or special-order sales). Candidates for a floor sample.
             </p>
-            <ul className="space-y-1 text-xs">
-              {hiddenDemand.map((l) => (
-                <li key={l.id} className="flex justify-between gap-2">
-                  <span className="text-brand-black truncate">{l.name}</span>
-                  <span className="text-brand-gray whitespace-nowrap tabular-nums">
-                    {l.customerStock > 0 ? `${num(l.customerStock)} cust` : ""}
-                    {l.customerStock > 0 && l.specialSoldQty > 0 ? " · " : ""}
-                    {l.specialSoldQty > 0 ? `${num(l.specialSoldQty)} special` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <AttentionList
+              items={hiddenDemand}
+              detail={(l) =>
+                [
+                  l.customerStock > 0 ? `${num(l.customerStock)} cust` : "",
+                  l.specialSoldQty > 0 ? `${num(l.specialSoldQty)} special` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              }
+            />
           </>
         )}
       </div>

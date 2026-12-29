@@ -316,7 +316,7 @@ async function buildFrameUniverse(
     productNumber: p.productNumber ?? null,
     vendorId: p.vendorId,
   }));
-  const decisions = buildFrameDecisions(inputs, true);
+  const decisions = buildFrameDecisions(inputs);
   const productToFrame = new Map<number, string>();
   const frameLabelByKey = new Map<string, string>();
   for (const [pid, d] of decisions) {

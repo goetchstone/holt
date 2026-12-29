@@ -24,6 +24,8 @@ function fact(overrides: Partial<ProductFact> = {}): ProductFact {
     onHand: 0,
     customerStock: 0,
     onOrder: 0,
+    onHandCost: 0,
+    uncostedOnHand: 0,
     soldQty: 0,
     soldTotal: 0,
     stockSoldQty: 0,
@@ -121,6 +123,29 @@ describe("buildBuyersRollup", () => {
   });
 
   describe("derived metrics", () => {
+    it("on-hand cost and the units without one add up the tree and into the totals", () => {
+      const r = buildBuyersRollup(
+        [
+          fact({ productId: 1, onHand: 2, onHandCost: 100.105, uncostedOnHand: 0 }),
+          fact({ productId: 2, typeId: 201, onHand: 3, onHandCost: 0, uncostedOnHand: 3 }),
+          fact({
+            productId: 3,
+            departmentId: 2,
+            departmentName: "Lighting",
+            onHand: 1,
+            onHandCost: 49.9,
+            uncostedOnHand: 0,
+          }),
+        ],
+        "department",
+        12,
+      );
+      const furniture = r.groups.find((g) => g.name === "Furniture")!;
+      expect(furniture).toMatchObject({ onHandCost: 100.11, uncostedOnHand: 3 });
+      expect(furniture.children[0].children.map((t) => t.uncostedOnHand).sort()).toEqual([0, 3]);
+      expect(r.totals).toMatchObject({ onHandCost: 150.01, uncostedOnHand: 3 });
+    });
+
     it("sell-through is sold / (sold + onHand + onOrder) as a percentage with one decimal", () => {
       const r = buildBuyersRollup(
         [fact({ soldQty: 25, onHand: 50, onOrder: 25 })],
@@ -479,7 +504,7 @@ describe("buildBuyersRollup", () => {
 });
 
 describe("buyersSummaryForCaller (View cost)", () => {
-  const COST_KEYS = ["soldCost", "avgMarginPct", "costEstimated"];
+  const COST_KEYS = ["soldCost", "avgMarginPct", "costEstimated", "onHandCost", "uncostedOnHand"];
   const summary: BuyersSummary = {
     ...buildBuyersRollup(
       [
@@ -490,6 +515,8 @@ describe("buyersSummaryForCaller (View cost)", () => {
           typeId: 201,
           typeName: "Sleeper",
           onHand: 3,
+          onHandCost: 300,
+          uncostedOnHand: 1,
           soldQty: 1,
           soldTotal: 600,
           soldCost: 300,
@@ -501,7 +528,7 @@ describe("buyersSummaryForCaller (View cost)", () => {
     ),
     frameRollupActive: false,
   };
-  // The summary with the three keys removed by a different route (a JSON
+  // The summary with the cost keys removed by a different route (a JSON
   // reviver), so the expectation does not share the code under test.
   const withoutCost = <T>(value: T): T =>
     JSON.parse(JSON.stringify(value), (k, v) => (COST_KEYS.includes(k) ? undefined : v));
@@ -510,10 +537,10 @@ describe("buyersSummaryForCaller (View cost)", () => {
     expect(buyersSummaryForCaller(summary, true)).toEqual({ ...summary, costVisible: true });
   });
 
-  it("anyone else gets no sold cost, margin % or estimate flag at depth 3", () => {
+  it("anyone else gets none of the cost fields at depth 3", () => {
     const blind = buyersSummaryForCaller(summary, false);
     expect(blind.costVisible).toBe(false);
-    // Department -> Category -> Type: the holder's node carries all three.
+    // Department -> Category -> Type: the holder's node carries them all.
     const holderType = summary.groups[0].children[0].children[0];
     const blindType: BuyersNodeForCaller = blind.groups[0].children[0].children[0];
     expect(holderType.soldCost).toBe(400);
@@ -525,7 +552,7 @@ describe("buyersSummaryForCaller (View cost)", () => {
     expect(summary.groups[0].children[0].children[0].soldCost).toBe(400);
   });
 
-  it("anyone else gets totals without sold cost, margin % or estimate flag", () => {
+  it("anyone else gets totals without the cost fields", () => {
     const blind = buyersSummaryForCaller(summary, false);
     expect(summary.totals.soldCost).toBe(700);
     expect(blind.totals).toEqual({
@@ -544,7 +571,7 @@ describe("buyersSummaryForCaller (View cost)", () => {
   });
 
   it("a blind node carries exactly the classified non-cost fields", () => {
-    // The strip deletes the three cost keys; this pins what is left, so a field
+    // The strip deletes the cost keys; this pins what is left, so a field
     // added to BuyersNode later fails here until someone says whether it is cost.
     const node = buyersSummaryForCaller(summary, false).groups[0].children[0].children[0];
     expect(Object.keys(node).sort()).toEqual(

@@ -115,15 +115,6 @@ describe("buildFrameDecisions", () => {
     return { productId, productNumber, vendorId };
   }
 
-  it("passes through each SKU when rollup is disabled", () => {
-    const inputs: FrameInput[] = [sku(1, "WH-SE-F21-XLS", 100), sku(2, "WH-SE-F21-LS", 100)];
-    const result = buildFrameDecisions(inputs, false);
-    expect(result.size).toBe(2);
-    expect(result.get(1)?.frameKey).toBe("100:WH-SE-F21-XLS");
-    expect(result.get(1)?.collapsed).toBe(false);
-    expect(result.get(2)?.frameKey).toBe("100:WH-SE-F21-LS");
-  });
-
   it("collapses configurable vendor SKUs when enabled", () => {
     const inputs: FrameInput[] = [
       sku(1, "WH-SE-F21-XLS", 100),
@@ -132,7 +123,7 @@ describe("buildFrameDecisions", () => {
       sku(4, "WH-SE-F22-XLS", 100),
       sku(5, "WH-SE-F22-LS", 100),
     ];
-    const result = buildFrameDecisions(inputs, true);
+    const result = buildFrameDecisions(inputs);
     expect(result.get(1)?.frameKey).toBe(result.get(2)?.frameKey);
     expect(result.get(1)?.frameKey).toBe(result.get(3)?.frameKey);
     expect(result.get(1)?.frameKey).not.toBe(result.get(4)?.frameKey);
@@ -142,7 +133,7 @@ describe("buildFrameDecisions", () => {
 
   it("keeps flat-SKU vendor products distinct when enabled", () => {
     const inputs: FrameInput[] = Array.from({ length: 10 }, (_, i) => sku(i, `UTT-1000${i}`, 200));
-    const result = buildFrameDecisions(inputs, true);
+    const result = buildFrameDecisions(inputs);
     const keys = new Set([...result.values()].map((v) => v.frameKey));
     expect(keys.size).toBe(10); // no collapsing
     expect([...result.values()].every((v) => !v.collapsed)).toBe(true);
@@ -164,7 +155,7 @@ describe("buildFrameDecisions", () => {
       sku(9, "CRL-F22-A", 200),
       sku(10, "CRL-F22-B", 200),
     ];
-    const result = buildFrameDecisions(inputs, true);
+    const result = buildFrameDecisions(inputs);
     // Both have a "F21" frame but different vendors -> different keys
     expect(result.get(1)?.frameKey).not.toBe(result.get(6)?.frameKey);
     // Different labels too since we preserve vendor prefix: WH-F21 vs CRL-F21
@@ -183,7 +174,7 @@ describe("buildFrameDecisions", () => {
       sku(5, "VEN-F2-B", 300),
       sku(6, "VEN-42", 300), // single-segment vendorSku
     ];
-    const result = buildFrameDecisions(inputs, true);
+    const result = buildFrameDecisions(inputs);
     // sku 6's vendorSku is "42", no hyphen -> stripLastSegment returns
     // "42" unchanged -> collapsed=false, label preserves prefix form
     expect(result.get(6)?.collapsed).toBe(false);
