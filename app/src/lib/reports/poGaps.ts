@@ -6,6 +6,8 @@
 // because accessories/apparel don't require ESD/ack.
 
 import type { PrismaClient } from "@prisma/client";
+import { getBusinessTimeZone } from "@/lib/appSettings";
+import { businessDayKey } from "@/lib/reports/businessDay";
 
 const FURNITURE_DEPTS = new Set([
   "Furniture",
@@ -73,6 +75,7 @@ export function poGapsForCaller(
 }
 
 export async function getPoGaps(prisma: PrismaClient): Promise<PoGapsResult> {
+  const timeZone = await getBusinessTimeZone();
   const openPOs = await prisma.purchaseOrder.findMany({
     where: { status: { in: ["CONFIRMED", "RECEIVED_PARTIAL"] } },
     include: {
@@ -100,7 +103,7 @@ export async function getPoGaps(prisma: PrismaClient): Promise<PoGapsResult> {
       id: po.id,
       poNumber: po.poNumber,
       vendorName: po.vendor.name,
-      orderDate: po.orderDate.toISOString().slice(0, 10),
+      orderDate: businessDayKey(po.orderDate, timeZone),
       expectedDelivery: po.expectedDelivery?.toISOString().slice(0, 10) ?? null,
       vendorAckNumber: po.vendorAckNumber,
       vendorAckDate: po.vendorAckDate?.toISOString().slice(0, 10) ?? null,

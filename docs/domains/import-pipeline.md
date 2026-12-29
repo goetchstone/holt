@@ -263,8 +263,18 @@ The sweep runs OUTSIDE the per-batch transaction — idempotent, and a single fa
   instant that day began in the store's zone, read once per run from `getBusinessTimeZone()`.
   Migration `20261228120000_imported_order_days_in_store_time` moved the orders already imported
   (`orderDate` and `quoteDate`, no `createdBy`, exactly on midnight UTC), each from the day it
-  held; `importedOrderDaysMigration.integration.test.ts` runs its SQL. The other POS dates
-  (purchase orders, receiving, payments, invoices) still read as midnight: ROADMAP, "A sale's day".
+  held; `importedOrderDaysMigration.integration.test.ts` runs its SQL.
+  The other POS dates followed (2026-12-29): a PO's `Podate` (the purchase order, received items,
+  inbound and temp items runners), a receipt's `Receiveddate`, a payment's `Payment Date` and an
+  invoice's `Invoice Date` are stored with `posDay` too. A PO's `Expecteddate` holds only a day, as
+  Holt's own PO screens store one, so it is that day at UTC midnight (`posCalendarDay`). A receipt
+  is named for its day (`RCV-<por>-<yyyymmdd>`, from `posDayKey`, never from the stored instant),
+  so a re-import finds the same one in a store east of UTC. A consignment batch made from an
+  imported PO holds the PO's day at UTC midnight (`consignmentBatchDay`, `lib/consignment.ts`).
+  Migration `20261229120000_imported_po_receipt_payment_invoice_days` moved the rows already
+  stored: in those four columns a row made in Holt holds the moment it happened, so a value exactly
+  on midnight UTC is a day. `importedPoReceiptPaymentInvoiceDaysMigration.integration.test.ts`
+  runs its SQL, and `posDaysImport.integration.test.ts` runs the runners.
 - **No order statuses.** the POS does not export order status. Statuses are derived by `deriveSalesOrderStatus()`. See `docs/domains/sales-orders.md`.
 - **`@` means empty.** `safeString()` returns undefined for the `@` character, which the POS uses as a placeholder.
 - **Column name inconsistency.** Same field appears as `Orderno`/`orderno`, `Barcode No`/`barcode_no`, `Part No`/`part_no` across reports. All runners check both cases.
@@ -304,7 +314,7 @@ The sweep runs OUTSIDE the per-batch transaction — idempotent, and a single fa
 
 ## Test Coverage
 
-Covered: `safeString`, `safeFloat`, `safeDate`, `deriveSalesOrderStatus`, `isReturnOrder`, `derivePOStatus`, `parseDateFlexible`, `posDayKey`, `posDay`
+Covered: `safeString`, `safeFloat`, `safeDate`, `deriveSalesOrderStatus`, `isReturnOrder`, `derivePOStatus`, `posDayKey`, `posDay`, `posCalendarDay`
 
 Gaps: `findProduct()` and its `autoCreate` behavior have no tests.
 

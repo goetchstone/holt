@@ -24,14 +24,18 @@
 // exactly the kind of helpfulness that puts money in the wrong account.
 
 import type { PrismaClient } from "@prisma/client";
+import { getBusinessTimeZone } from "@/lib/appSettings";
 import { POS_PAYMENTS_SECTION } from "@/lib/glMapping";
 import { round2 } from "@/lib/money";
+import { businessDayKey, businessDayRange } from "@/lib/reports/businessDay";
 
 export interface UnmappedPaymentsParams {
-  /** YYYY-MM-DD, inclusive. Omit both for all time — the default, because the
+  /** YYYY-MM-DD store days, inclusive. Omit both for all time — the default, because the
    *  question this answers is "how much is missing", not "how much this week". */
   startDate?: string;
   endDate?: string;
+  /** The store's zone; read from AppSettings when not given. */
+  timeZone?: string;
 }
 
 export interface UnmappedPaymentTypeRow {
@@ -65,19 +69,16 @@ export async function getUnmappedPayments(
   params: UnmappedPaymentsParams = {},
 ): Promise<UnmappedPaymentsResult> {
   const { startDate, endDate } = params;
+  const timeZone = params.timeZone ?? (await getBusinessTimeZone());
 
+  // Store days, both ends included: a payment taken on an evening is that day's.
   const where: {
     paymentDate?: { gte?: Date; lt?: Date };
   } = {};
   if (startDate || endDate) {
     where.paymentDate = {};
-    if (startDate) where.paymentDate.gte = new Date(`${startDate}T00:00:00.000Z`);
-    if (endDate) {
-      // endDate is inclusive; half-open upper bound on the next day.
-      const next = new Date(`${endDate}T00:00:00.000Z`);
-      next.setUTCDate(next.getUTCDate() + 1);
-      where.paymentDate.lt = next;
-    }
+    if (startDate) where.paymentDate.gte = businessDayRange(startDate, timeZone).gte;
+    if (endDate) where.paymentDate.lt = businessDayRange(endDate, timeZone).lt;
   }
 
   const [mappings, grouped] = await Promise.all([
@@ -115,8 +116,8 @@ export async function getUnmappedPayments(
       paymentType: raw,
       count: g._count._all,
       totalAmount: round2(Number(g._sum.paymentAmount ?? 0)),
-      firstSeen: (g._min.paymentDate ?? new Date(0)).toISOString().slice(0, 10),
-      lastSeen: (g._max.paymentDate ?? new Date(0)).toISOString().slice(0, 10),
+      firstSeen: businessDayKey(g._min.paymentDate ?? new Date(0), timeZone),
+      lastSeen: businessDayKey(g._max.paymentDate ?? new Date(0), timeZone),
     });
   }
 

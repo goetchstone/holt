@@ -54,6 +54,7 @@ import { getStaleQuotes } from "@/lib/reports/staleQuotes";
 import { getDormantCustomers } from "@/lib/reports/dormantCustomers";
 import { getCrossSell } from "@/lib/reports/crossSell";
 import { getTaxSummary } from "@/lib/reports/taxSummary";
+import { isDayKey } from "@/lib/reports/businessDay";
 import { getComparativeSales } from "@/lib/reports/comparativeSales";
 import { getSalesPerformance } from "@/lib/reports/salesPerformance";
 import { getMonthlyPerformance } from "@/lib/reports/monthlyPerformance";
@@ -191,8 +192,11 @@ const returnsInput = z.object({
 // report here. The question is "how much money is missing from the ledger",
 // which a bounded window answers wrongly by construction — a tender that
 // stopped being used last year is still absent from last year's books.
+// A store day, as the date pickers send it: anything else is the caller's mistake, not a 500.
+const dayKey = z.string().refine(isDayKey, { message: "A date must be written YYYY-MM-DD." });
+
 const unmappedPaymentsInput = z
-  .object({ startDate: z.string().nullish(), endDate: z.string().nullish() })
+  .object({ startDate: dayKey.nullish(), endDate: dayKey.nullish() })
   .nullish();
 
 const unclassifiedReturnsInput = z.object({
@@ -203,8 +207,8 @@ const unclassifiedReturnsInput = z.object({
 
 const taxSummaryInput = z
   .object({
-    startDate: z.string().optional(),
-    endDate: z.string().optional(),
+    startDate: dayKey.optional(),
+    endDate: dayKey.optional(),
   })
   .nullish();
 

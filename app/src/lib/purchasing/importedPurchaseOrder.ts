@@ -16,6 +16,39 @@
 import type { Prisma } from "@prisma/client";
 import { poReplaceProblem } from "@/lib/purchasing/purchaseOrderShared";
 import { PurchaseOrderError } from "@/lib/purchasing/stockPurchaseOrder";
+import { isDayKey } from "@/lib/reports/businessDay";
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const NUMERIC_DAY = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/;
+const NAMED_DAY = /^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})$/i;
+const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function dayKeyOf(year: number, month: number, day: number): string | null {
+  const two = (n: number) => String(n).padStart(2, "0");
+  const key = `${year}-${two(month)}-${two(day)}`;
+  return isDayKey(key) ? key : null;
+}
+
+/**
+ * The day a vendor's document names (M/D/YY, M/D/YYYY, "Mon D, YYYY" or YYYY-MM-DD), as
+ * YYYY-MM-DD, or null. A document gives a day, never a time: the PO's order date is that day's
+ * start in the store's zone, and an expected date holds the day itself (lib/reports/businessDay.ts).
+ */
+export function vendorDocumentDay(text: string | null | undefined): string | null {
+  const s = text?.trim() ?? "";
+  const numeric = NUMERIC_DAY.exec(s);
+  if (numeric) {
+    const year = Number(numeric[3]) + (numeric[3].length === 2 ? 2000 : 0);
+    return dayKeyOf(year, Number(numeric[1]), Number(numeric[2]));
+  }
+  const named = NAMED_DAY.exec(s);
+  if (named) {
+    const month = MONTHS.indexOf(named[1].toLowerCase()) + 1;
+    return month > 0 ? dayKeyOf(Number(named[3]), month, Number(named[2])) : null;
+  }
+  const iso = ISO_DAY.exec(s);
+  return iso ? dayKeyOf(Number(iso[1]), Number(iso[2]), Number(iso[3])) : null;
+}
 
 type Tx = Prisma.TransactionClient;
 

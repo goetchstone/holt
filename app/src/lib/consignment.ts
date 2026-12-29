@@ -3,6 +3,13 @@
 import type { ConsignmentItemStatus } from "@prisma/client";
 import { toVendorNumber, type VendorPrefixRule } from "@/lib/vendorNumbering";
 import { round2 } from "@/lib/money";
+import { businessDayKey, dayKeyToDbDate } from "@/lib/reports/businessDay";
+
+/** The day a consignment batch made from a PO holds: the PO's day at UTC midnight, as a typed-in
+ *  batch period holds one. A PO's order date is a moment, so its day is read in the store's zone. */
+export function consignmentBatchDay(orderDate: Date, timeZone: string): Date {
+  return dayKeyToDbDate(businessDayKey(orderDate, timeZone));
+}
 
 // Vendor number prefixes used to be hardcoded here -- isMarjanRug,
 // toMarjanBarcode, toMarjanCustomerNumber -- encoding ONE consignment vendor's
